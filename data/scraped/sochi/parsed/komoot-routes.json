@@ -1,0 +1,3015 @@
+{
+  "meta": {
+    "source": "komoot.com discover - Sochi hikes",
+    "source_file": "C:/Users/1/Downloads/sochi_hikes_104.csv",
+    "parsed": "2026-08-10",
+    "license_note": "Scraped from public Komoot listing pages for internal analysis. Komoot tour content is user-generated and subject to komoot terms; do not redistribute verbatim."
+  },
+  "count": 104,
+  "routes": [
+    {
+      "id": "7009584",
+      "index": 1,
+      "title": "Cave – Wooden Suspension Bridge loop from Khosta",
+      "start": {
+        "name": "Khosta",
+        "lat": 43.517626,
+        "lng": 39.872894
+      },
+      "distance_km": 10.21,
+      "duration_h": 2.933,
+      "duration_raw": "2:56",
+      "ascent_m": 242,
+      "descent_m": 242,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4.86,
+      "rating_count": 7,
+      "visit_count": 200,
+      "pois": [
+        "Автозаправочная станция",
+        "Cave",
+        "Wooden Suspension Bridge",
+        "Natural Swimming Spot in Tiso-Boxwood Grove",
+        "Canyon in the Yew-Boxwood Grove",
+        "River Beach on the Khosta River",
+        "Fresh Spring"
+      ],
+      "url": "https://www.komoot.com/smarttour/7009584",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "7046360",
+      "index": 2,
+      "title": "Alchurs Viewpoint loop from Rosa Khutor",
+      "start": {
+        "name": "Rosa Khutor",
+        "lat": 43.66207,
+        "lng": 40.318459
+      },
+      "distance_km": 8.35,
+      "duration_h": 2.55,
+      "duration_raw": "2:33",
+      "ascent_m": 291,
+      "descent_m": 291,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 5,
+      "visit_count": 143,
+      "pois": [
+        "Горная Олимпийская деревня",
+        "Alchurs Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/7046360",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020840",
+      "index": 3,
+      "title": "Rosa Khutor Resort loop from Estosadok",
+      "start": {
+        "name": "Estosadok",
+        "lat": 43.683566,
+        "lng": 40.267011
+      },
+      "distance_km": 7.63,
+      "duration_h": 2.05,
+      "duration_raw": "2:03",
+      "ascent_m": 93,
+      "descent_m": 93,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 108,
+      "pois": [
+        "Горная карусель",
+        "Rosa Khutor Resort"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020840",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31179244",
+      "index": 4,
+      "title": "Chara Waterfall – Golden Waterfall loop from Водопад \"Чара\"",
+      "start": {
+        "name": "Водопад \"Чара\"",
+        "lat": 43.610537,
+        "lng": 40.284522
+      },
+      "distance_km": 3.12,
+      "duration_h": 1.317,
+      "duration_raw": "1:19",
+      "ascent_m": 169,
+      "descent_m": 164,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4.5,
+      "rating_count": 4,
+      "visit_count": 105,
+      "pois": [
+        "Chara Waterfall",
+        "Golden Waterfall",
+        "Waterfall in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/31179244",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37049975",
+      "index": 5,
+      "title": "Wooden Suspension Bridge – Fresh Spring loop from Yew-and-Boxwood Tree Grove",
+      "start": {
+        "name": "Yew-and-Boxwood Tree Grove",
+        "lat": 43.52752,
+        "lng": 39.874672
+      },
+      "distance_km": 5.73,
+      "duration_h": 1.633,
+      "duration_raw": "1:38",
+      "ascent_m": 128,
+      "descent_m": 128,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": 4.83,
+      "rating_count": 6,
+      "visit_count": 82,
+      "pois": [
+        "Viewpoint",
+        "Wooden Suspension Bridge",
+        "Canyon in the Yew-Boxwood Grove",
+        "Natural Swimming Spot in Tiso-Boxwood Grove",
+        "River Beach on the Khosta River",
+        "Fresh Spring"
+      ],
+      "url": "https://www.komoot.com/smarttour/37049975",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31178012",
+      "index": 6,
+      "title": "Polikarya Waterfall loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.66722,
+        "lng": 40.261459
+      },
+      "distance_km": 6.2,
+      "duration_h": 2.567,
+      "duration_raw": "2:34",
+      "ascent_m": 495,
+      "descent_m": 499,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 57,
+      "pois": [
+        "Parking",
+        "Polikarya Waterfall",
+        "Купель"
+      ],
+      "url": "https://www.komoot.com/smarttour/31178012",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "10690071",
+      "index": 7,
+      "title": "Polikarya Waterfall – Poykarya Waterfall loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.670435,
+        "lng": 40.263696
+      },
+      "distance_km": 6.83,
+      "duration_h": 2.883,
+      "duration_raw": "2:53",
+      "ascent_m": 569,
+      "descent_m": 569,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 50,
+      "pois": [
+        "Parking",
+        "Polikarya Falls",
+        "Polikarya Waterfall",
+        "Poykarya Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/10690071",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31177179",
+      "index": 8,
+      "title": "Efremov's Viewpoint loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.678491,
+        "lng": 40.204617
+      },
+      "distance_km": 6.87,
+      "duration_h": 2.083,
+      "duration_raw": "2:05",
+      "ascent_m": 233,
+      "descent_m": 234,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 3,
+      "visit_count": 58,
+      "pois": [
+        "Школа 65",
+        "Trailhead in Sochi National Park",
+        "Efremov's Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/31177179",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37386252",
+      "index": 9,
+      "title": "Efremov's Viewpoint loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.683346,
+        "lng": 40.200336
+      },
+      "distance_km": 5.57,
+      "duration_h": 1.667,
+      "duration_raw": "1:40",
+      "ascent_m": 170,
+      "descent_m": 166,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": 4.8,
+      "rating_count": 5,
+      "visit_count": 65,
+      "pois": [
+        "Parking",
+        "Trailhead in Sochi National Park",
+        "Efremov's Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/37386252",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020993",
+      "index": 10,
+      "title": "Kamenniy Stolb loop from Height 2320",
+      "start": {
+        "name": "Height 2320",
+        "lat": 43.62497,
+        "lng": 40.310202
+      },
+      "distance_km": 5.31,
+      "duration_h": 2.017,
+      "duration_raw": "2:01",
+      "ascent_m": 359,
+      "descent_m": 362,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 5,
+      "visit_count": 47,
+      "pois": [
+        "Height 2320",
+        "Kamenniy Stolb"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020993",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37384763",
+      "index": 11,
+      "title": "Sochi National Park – Keivu Waterfall loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.682453,
+        "lng": 40.219418
+      },
+      "distance_km": 6.87,
+      "duration_h": 2.683,
+      "duration_raw": "2:41",
+      "ascent_m": 489,
+      "descent_m": 489,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 7,
+      "visit_count": 41,
+      "pois": [
+        "Пик Отель",
+        "Sochi National Park",
+        "Keyva Waterfall",
+        "Keivu Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/37384763",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "20685763",
+      "index": 12,
+      "title": "Polikarya Falls – Polikarya Waterfall loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.670435,
+        "lng": 40.263696
+      },
+      "distance_km": 6.68,
+      "duration_h": 2.75,
+      "duration_raw": "2:45",
+      "ascent_m": 533,
+      "descent_m": 533,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 51,
+      "pois": [
+        "Parking",
+        "Waterfall in Sochi National Park",
+        "Polikarya Falls",
+        "Polikarya Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/20685763",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37049656",
+      "index": 13,
+      "title": "Sochifornia Beach loop from Школа № 38",
+      "start": {
+        "name": "Школа № 38",
+        "lat": 43.392378,
+        "lng": 39.980728
+      },
+      "distance_km": 14.43,
+      "duration_h": 3.633,
+      "duration_raw": "3:38",
+      "ascent_m": 19,
+      "descent_m": 19,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 52,
+      "pois": [
+        "Школа № 38",
+        "Sochifornia Beach",
+        "Beach"
+      ],
+      "url": "https://www.komoot.com/smarttour/37049656",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385359",
+      "index": 14,
+      "title": "Keivu Waterfall loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.68249,
+        "lng": 40.219075
+      },
+      "distance_km": 8.7,
+      "duration_h": 3.117,
+      "duration_raw": "3:07",
+      "ascent_m": 502,
+      "descent_m": 502,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4.75,
+      "rating_count": 4,
+      "visit_count": 48,
+      "pois": [
+        "Пик Отель",
+        "Viewpoint",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Keivu Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385359",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "20686072",
+      "index": 15,
+      "title": "Keivu Waterfall loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.686725,
+        "lng": 40.25071
+      },
+      "distance_km": 10.65,
+      "duration_h": 3.633,
+      "duration_raw": "3:38",
+      "ascent_m": 520,
+      "descent_m": 520,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4.67,
+      "rating_count": 3,
+      "visit_count": 39,
+      "pois": [
+        "Мегафон",
+        "Keivu Waterfall",
+        "Viewpoint",
+        "Krasnaya Polyana – Esto-Sadok Trail"
+      ],
+      "url": "https://www.komoot.com/smarttour/20686072",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "15205270",
+      "index": 16,
+      "title": "Sochi National Park – Keivu Waterfall loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.685057,
+        "lng": 40.227199
+      },
+      "distance_km": 8.2,
+      "duration_h": 3.033,
+      "duration_raw": "3:02",
+      "ascent_m": 516,
+      "descent_m": 515,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 4,
+      "visit_count": 38,
+      "pois": [
+        "Крытая парковка",
+        "Sochi National Park",
+        "Keivu Waterfall",
+        "Keyva Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/15205270",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37384935",
+      "index": 17,
+      "title": "Kamenniy Stolb – Rosa Peak – Polyana 2200 loop from Приют Ветров",
+      "start": {
+        "name": "Приют Ветров",
+        "lat": 43.629889,
+        "lng": 40.296106
+      },
+      "distance_km": 9.32,
+      "duration_h": 3.15,
+      "duration_raw": "3:09",
+      "ascent_m": 449,
+      "descent_m": 449,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 37,
+      "pois": [
+        "Приют ветров",
+        "Kamenniy Stolb",
+        "Rosa Peak – Polyana 2200"
+      ],
+      "url": "https://www.komoot.com/smarttour/37384935",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020896",
+      "index": 18,
+      "title": "Зеркальное – Смотровая Дальняя loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.678491,
+        "lng": 40.204617
+      },
+      "distance_km": 18.09,
+      "duration_h": 7.167,
+      "duration_raw": "7:10",
+      "ascent_m": 1358,
+      "descent_m": 1358,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 4,
+      "visit_count": 36,
+      "pois": [
+        "Школа 65",
+        "Trailhead in Sochi National Park",
+        "Зеркальное",
+        "Смотровая Дальняя"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020896",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "24793875",
+      "index": 19,
+      "title": "Sochi Arboretum – Svetlana Guesthouse loop from Sochi",
+      "start": {
+        "name": "Sochi",
+        "lat": 43.579066,
+        "lng": 39.725631
+      },
+      "distance_km": 9.56,
+      "duration_h": 2.633,
+      "duration_raw": "2:38",
+      "ascent_m": 161,
+      "descent_m": 161,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 35,
+      "pois": [
+        "Органный зал",
+        "Sochi Arboretum",
+        "Viewpoint",
+        "Svetlana Guesthouse"
+      ],
+      "url": "https://www.komoot.com/smarttour/24793875",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "24793957",
+      "index": 20,
+      "title": "Prometheus Statue – Agura Waterfalls loop from Agur Waterfalls",
+      "start": {
+        "name": "Agur Waterfalls",
+        "lat": 43.54723,
+        "lng": 39.810456
+      },
+      "distance_km": 7.63,
+      "duration_h": 2.683,
+      "duration_raw": "2:41",
+      "ascent_m": 415,
+      "descent_m": 415,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 2,
+      "visit_count": 37,
+      "pois": [
+        "Parking",
+        "Viewpoint",
+        "Waterfall and Pool in Sochi National Park",
+        "Suspension Bridge in Sochi National Park",
+        "Prometheus Statue",
+        "Agura Waterfalls"
+      ],
+      "url": "https://www.komoot.com/smarttour/24793957",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "24582156",
+      "index": 21,
+      "title": "Svetlana Guesthouse loop from Sochi",
+      "start": {
+        "name": "Sochi",
+        "lat": 43.59148,
+        "lng": 39.727278
+      },
+      "distance_km": 8.98,
+      "duration_h": 2.317,
+      "duration_raw": "2:19",
+      "ascent_m": 44,
+      "descent_m": 44,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 38,
+      "pois": [
+        "Железнодорожный вокзал",
+        "Svetlana Guesthouse",
+        "Поющией фонтан"
+      ],
+      "url": "https://www.komoot.com/smarttour/24582156",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050411",
+      "index": 22,
+      "title": "Hiking loop from Agur Waterfalls",
+      "start": {
+        "name": "Agur Waterfalls",
+        "lat": 43.54723,
+        "lng": 39.810456
+      },
+      "distance_km": 4.17,
+      "duration_h": 1.383,
+      "duration_raw": "1:23",
+      "ascent_m": 191,
+      "descent_m": 191,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 39,
+      "pois": [
+        "Parking",
+        "Viewpoint",
+        "Waterfall and Pool in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050411",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "20169638",
+      "index": 23,
+      "title": "Orekhovsky Waterfall – Bridge Over the Agva River loop from Orekhovskiy",
+      "start": {
+        "name": "Orekhovskiy",
+        "lat": 43.70399,
+        "lng": 39.761746
+      },
+      "distance_km": 12.53,
+      "duration_h": 3.6,
+      "duration_raw": "3:36",
+      "ascent_m": 303,
+      "descent_m": 303,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4.33,
+      "rating_count": 3,
+      "visit_count": 32,
+      "pois": [
+        "Ореховка",
+        "Orekhovsky Waterfall",
+        "Sochi River",
+        "Bridge Over the Agva River",
+        "Svanidze Waterfall",
+        "Панорамное местечко"
+      ],
+      "url": "https://www.komoot.com/smarttour/20169638",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385466",
+      "index": 24,
+      "title": "Sochi National Park – Keivu Waterfall loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.678491,
+        "lng": 40.204617
+      },
+      "distance_km": 10.46,
+      "duration_h": 3.633,
+      "duration_raw": "3:38",
+      "ascent_m": 537,
+      "descent_m": 537,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 28,
+      "pois": [
+        "Школа 65",
+        "Keivu Waterfall",
+        "Sochi National Park",
+        "Keyva Waterfall",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385466",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020687",
+      "index": 25,
+      "title": "Купель loop from Горный хрусталь",
+      "start": {
+        "name": "Горный хрусталь",
+        "lat": 43.697281,
+        "lng": 40.191544
+      },
+      "distance_km": 5.07,
+      "duration_h": 1.633,
+      "duration_raw": "1:38",
+      "ascent_m": 238,
+      "descent_m": 238,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": 3,
+      "rating_count": 1,
+      "visit_count": 31,
+      "pois": [
+        "Горный хрусталь",
+        "Купель"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020687",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020966",
+      "index": 26,
+      "title": "Keivu Waterfall loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.686725,
+        "lng": 40.25071
+      },
+      "distance_km": 22.83,
+      "duration_h": 8.117,
+      "duration_raw": "8:07",
+      "ascent_m": 1293,
+      "descent_m": 1293,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 2,
+      "visit_count": 25,
+      "pois": [
+        "Мегафон",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Keivu Waterfall",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020966",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "24794326",
+      "index": 27,
+      "title": "Mount Akhun Tower – Agura Waterfalls loop from Agur Waterfalls",
+      "start": {
+        "name": "Agur Waterfalls",
+        "lat": 43.54723,
+        "lng": 39.810456
+      },
+      "distance_km": 11.4,
+      "duration_h": 4.333,
+      "duration_raw": "4:20",
+      "ascent_m": 772,
+      "descent_m": 772,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4.5,
+      "rating_count": 2,
+      "visit_count": 24,
+      "pois": [
+        "Parking",
+        "Viewpoint",
+        "View of the Cliffs and the Sea, Sochi National Park",
+        "Cave in Sochi National Park",
+        "Mount Akhun Tower",
+        "Trail to Mount Akhun",
+        "Agura Waterfalls"
+      ],
+      "url": "https://www.komoot.com/smarttour/24794326",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "15205178",
+      "index": 28,
+      "title": "Cirque 1, Sochi National Park loop from Аибга 1",
+      "start": {
+        "name": "Аибга 1",
+        "lat": 43.647128,
+        "lng": 40.251359
+      },
+      "distance_km": 3.59,
+      "duration_h": 1.8,
+      "duration_raw": "1:48",
+      "ascent_m": 220,
+      "descent_m": 220,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 2,
+      "visit_count": 25,
+      "pois": [
+        "Vershina",
+        "Suspension Bridge at 2200 Meters, Sochi National Park",
+        "Cirque 1, Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/15205178",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "15097331",
+      "index": 29,
+      "title": "Prometheus Statue – Trail to Mount Akhun loop from Akhun tower",
+      "start": {
+        "name": "Akhun tower",
+        "lat": 43.548991,
+        "lng": 39.845823
+      },
+      "distance_km": 10.57,
+      "duration_h": 4.25,
+      "duration_raw": "4:15",
+      "ascent_m": 779,
+      "descent_m": 779,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4,
+      "rating_count": 1,
+      "visit_count": 23,
+      "pois": [
+        "Parking",
+        "Cave in Sochi National Park",
+        "View of the Cliffs and the Sea, Sochi National Park",
+        "Prometheus Statue",
+        "Suspension Bridge in Sochi National Park",
+        "Viewpoint",
+        "Trail to Mount Akhun"
+      ],
+      "url": "https://www.komoot.com/smarttour/15097331",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020799",
+      "index": 30,
+      "title": "Купель – Дольмен loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.688041,
+        "lng": 40.196715
+      },
+      "distance_km": 6.93,
+      "duration_h": 2.267,
+      "duration_raw": "2:16",
+      "ascent_m": 336,
+      "descent_m": 336,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 3,
+      "rating_count": 1,
+      "visit_count": 26,
+      "pois": [
+        "Parking",
+        "Дольмен",
+        "Купель",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020799",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "24794424",
+      "index": 31,
+      "title": "Sochifornia Beach loop from Adler",
+      "start": {
+        "name": "Adler",
+        "lat": 43.430839,
+        "lng": 39.917376
+      },
+      "distance_km": 13,
+      "duration_h": 3.283,
+      "duration_raw": "3:17",
+      "ascent_m": 17,
+      "descent_m": 17,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 24,
+      "pois": [
+        "Южное взморье",
+        "Sochifornia Beach"
+      ],
+      "url": "https://www.komoot.com/smarttour/24794424",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37019375",
+      "index": 32,
+      "title": "Поющией фонтан – Хвойный лес loop from Sochi",
+      "start": {
+        "name": "Sochi",
+        "lat": 43.594594,
+        "lng": 39.727095
+      },
+      "distance_km": 6.05,
+      "duration_h": 1.567,
+      "duration_raw": "1:34",
+      "ascent_m": 30,
+      "descent_m": 30,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 23,
+      "pois": [
+        "Sun City",
+        "Хвойный лес",
+        "Viewpoint",
+        "Поющией фонтан"
+      ],
+      "url": "https://www.komoot.com/smarttour/37019375",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37384910",
+      "index": 33,
+      "title": "Cirque 2, Sochi National Park – Polikarya Waterfall loop from Роза Хутор",
+      "start": {
+        "name": "Роза Хутор",
+        "lat": 43.676822,
+        "lng": 40.279553
+      },
+      "distance_km": 25.2,
+      "duration_h": 11.233,
+      "duration_raw": "11:14",
+      "ascent_m": 2325,
+      "descent_m": 2325,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 20,
+      "pois": [
+        "Roza Khutor",
+        "Wooden Bridge and Mountain View in Sochi National Park",
+        "Cirque 2, Sochi National Park",
+        "Suspension Bridge at 2200 Meters, Sochi National Park",
+        "Видовая",
+        "Waterfall in Sochi National Park",
+        "View of the Mountains in Sochi National Park",
+        "Polikarya Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/37384910",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25021080",
+      "index": 34,
+      "title": "Верхнее loop from Rosa Khutor",
+      "start": {
+        "name": "Rosa Khutor",
+        "lat": 43.66207,
+        "lng": 40.318459
+      },
+      "distance_km": 7.19,
+      "duration_h": 2.083,
+      "duration_raw": "2:05",
+      "ascent_m": 188,
+      "descent_m": 188,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 20,
+      "pois": [
+        "Горная Олимпийская деревня",
+        "Viewpoint",
+        "Верхнее"
+      ],
+      "url": "https://www.komoot.com/smarttour/25021080",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020972",
+      "index": 35,
+      "title": "Achishko Waterfalls loop from Дольмен",
+      "start": {
+        "name": "Дольмен",
+        "lat": 43.697758,
+        "lng": 40.185702
+      },
+      "distance_km": 18.56,
+      "duration_h": 8,
+      "duration_raw": "8:00",
+      "ascent_m": 1651,
+      "descent_m": 1651,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 2,
+      "visit_count": 12,
+      "pois": [
+        "Parking",
+        "Ачишхо Восточная Вторая",
+        "Восточное плечо Ачишхо",
+        "Achishko Waterfalls",
+        "Медвежьи Ворота"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020972",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "15205226",
+      "index": 36,
+      "title": "Hiking loop from Height 2320",
+      "start": {
+        "name": "Height 2320",
+        "lat": 43.62497,
+        "lng": 40.310202
+      },
+      "distance_km": 10.48,
+      "duration_h": 4.183,
+      "duration_raw": "4:11",
+      "ascent_m": 785,
+      "descent_m": 792,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 13,
+      "pois": [
+        "Height 2320",
+        "Waterfall in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/15205226",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31177457",
+      "index": 37,
+      "title": "Efremov's Viewpoint loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.669972,
+        "lng": 40.191045
+      },
+      "distance_km": 7.7,
+      "duration_h": 2.583,
+      "duration_raw": "2:35",
+      "ascent_m": 309,
+      "descent_m": 309,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 16,
+      "pois": [
+        "Озеро",
+        "Efremov's Viewpoint",
+        "Trailhead in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/31177457",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020510",
+      "index": 38,
+      "title": "Fisht Shelter loop from ручей Ярмолинского",
+      "start": {
+        "name": "ручей Ярмолинского",
+        "lat": 43.959357,
+        "lng": 39.929715
+      },
+      "distance_km": 11.31,
+      "duration_h": 7.433,
+      "duration_raw": "7:26",
+      "ascent_m": 1233,
+      "descent_m": 1233,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 17,
+      "pois": [
+        "Приют Фишт",
+        "Fisht Shelter",
+        "Cave Entrance",
+        "Mount Fisht"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020510",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31179803",
+      "index": 39,
+      "title": "Kamenniy Stolb – Chara Waterfall loop from Height 2320",
+      "start": {
+        "name": "Height 2320",
+        "lat": 43.62497,
+        "lng": 40.310202
+      },
+      "distance_km": 15.73,
+      "duration_h": 6.8,
+      "duration_raw": "6:48",
+      "ascent_m": 1306,
+      "descent_m": 1312,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 4.5,
+      "rating_count": 2,
+      "visit_count": 22,
+      "pois": [
+        "Height 2320",
+        "Kamenniy Stolb",
+        "Waterfall in Sochi National Park",
+        "Chara Waterfall",
+        "Golden Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/31179803",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "20685898",
+      "index": 40,
+      "title": "Cirque 1, Sochi National Park – Sedaya Rock Formation loop from Аибга 1",
+      "start": {
+        "name": "Аибга 1",
+        "lat": 43.647128,
+        "lng": 40.251359
+      },
+      "distance_km": 8.13,
+      "duration_h": 3.583,
+      "duration_raw": "3:35",
+      "ascent_m": 628,
+      "descent_m": 628,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 11,
+      "pois": [
+        "Vershina",
+        "Suspension Bridge at 2200 Meters, Sochi National Park",
+        "Cirque 1, Sochi National Park",
+        "Sedaya Rock Formation"
+      ],
+      "url": "https://www.komoot.com/smarttour/20685898",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31177646",
+      "index": 41,
+      "title": "Hiking loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.677161,
+        "lng": 40.206525
+      },
+      "distance_km": 8.85,
+      "duration_h": 2.833,
+      "duration_raw": "2:50",
+      "ascent_m": 406,
+      "descent_m": 406,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 19,
+      "pois": [
+        "Вертодром",
+        "Trailhead in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/31177646",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020785",
+      "index": 42,
+      "title": "Sochi National Park loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.682678,
+        "lng": 40.213046
+      },
+      "distance_km": 9.47,
+      "duration_h": 2.833,
+      "duration_raw": "2:50",
+      "ascent_m": 303,
+      "descent_m": 304,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 2,
+      "visit_count": 19,
+      "pois": [
+        "Горный воздух",
+        "Viewpoint",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Sochi National Park",
+        "Trailhead in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020785",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "15205229",
+      "index": 43,
+      "title": "View of Rosa Khutor loop from Height 2320",
+      "start": {
+        "name": "Height 2320",
+        "lat": 43.62497,
+        "lng": 40.310202
+      },
+      "distance_km": 6.58,
+      "duration_h": 2.05,
+      "duration_raw": "2:03",
+      "ascent_m": 236,
+      "descent_m": 236,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 18,
+      "pois": [
+        "Height 2320",
+        "View of Rosa Khutor",
+        "Rosa valley view"
+      ],
+      "url": "https://www.komoot.com/smarttour/15205229",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37049741",
+      "index": 44,
+      "title": "Prometheus Statue – Agura Waterfalls loop from Малый Ахун (в сторону Адлера)",
+      "start": {
+        "name": "Малый Ахун (в сторону Адлера)",
+        "lat": 43.532559,
+        "lng": 39.819323
+      },
+      "distance_km": 20.55,
+      "duration_h": 6.833,
+      "duration_raw": "6:50",
+      "ascent_m": 910,
+      "descent_m": 910,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 8,
+      "pois": [
+        "Малый Ахун (в сторону Адлера)",
+        "Сосна Пицундская",
+        "Мацестинский пляж",
+        "Viewpoint",
+        "Suspension Bridge in Sochi National Park",
+        "Prometheus Statue",
+        "View of the Cliffs and the Sea, Sochi National Park",
+        "Cave in Sochi National Park",
+        "Mount Akhun Tower",
+        "Trail to Mount Akhun",
+        "Agura Waterfalls",
+        "Waterfall and Pool in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/37049741",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385154",
+      "index": 45,
+      "title": "Rosa Khutor Resort loop from Rosa Khutor",
+      "start": {
+        "name": "Rosa Khutor",
+        "lat": 43.673092,
+        "lng": 40.290973
+      },
+      "distance_km": 4,
+      "duration_h": 1.283,
+      "duration_raw": "1:17",
+      "ascent_m": 158,
+      "descent_m": 158,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 20,
+      "pois": [
+        "Парковка P6",
+        "Rosa Khutor Resort"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385154",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "24793892",
+      "index": 46,
+      "title": "Prometheus Statue loop from Agur Waterfalls",
+      "start": {
+        "name": "Agur Waterfalls",
+        "lat": 43.562133,
+        "lng": 39.810669
+      },
+      "distance_km": 3.43,
+      "duration_h": 1.3,
+      "duration_raw": "1:18",
+      "ascent_m": 241,
+      "descent_m": 241,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 18,
+      "pois": [
+        "Viewpoint",
+        "Suspension Bridge in Sochi National Park",
+        "Prometheus Statue"
+      ],
+      "url": "https://www.komoot.com/smarttour/24793892",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31178901",
+      "index": 47,
+      "title": "Sochi National Park loop from Дольмен",
+      "start": {
+        "name": "Дольмен",
+        "lat": 43.697758,
+        "lng": 40.185702
+      },
+      "distance_km": 11.34,
+      "duration_h": 3.417,
+      "duration_raw": "3:25",
+      "ascent_m": 373,
+      "descent_m": 373,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 2,
+      "visit_count": 15,
+      "pois": [
+        "Parking",
+        "Viewpoint",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/31178901",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050489",
+      "index": 48,
+      "title": "Sochifornia Beach loop from Научный парк",
+      "start": {
+        "name": "Научный парк",
+        "lat": 43.41752,
+        "lng": 39.946063
+      },
+      "distance_km": 11.06,
+      "duration_h": 2.8,
+      "duration_raw": "2:48",
+      "ascent_m": 21,
+      "descent_m": 21,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 15,
+      "pois": [
+        "Научный парк",
+        "Sochifornia Beach",
+        "Beach"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050489",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "15205179",
+      "index": 49,
+      "title": "Hiking loop from Аибга 1",
+      "start": {
+        "name": "Аибга 1",
+        "lat": 43.647128,
+        "lng": 40.251359
+      },
+      "distance_km": 2.87,
+      "duration_h": 1.3,
+      "duration_raw": "1:18",
+      "ascent_m": 245,
+      "descent_m": 245,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 14,
+      "pois": [
+        "Vershina",
+        "Suspension Bridge at 2200 Meters, Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/15205179",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050083",
+      "index": 50,
+      "title": "Prometheus Statue loop from Staraya Matsesta",
+      "start": {
+        "name": "Staraya Matsesta",
+        "lat": 43.566968,
+        "lng": 39.802643
+      },
+      "distance_km": 5.55,
+      "duration_h": 1.933,
+      "duration_raw": "1:56",
+      "ascent_m": 317,
+      "descent_m": 317,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 19,
+      "pois": [
+        "Старая Мацеста",
+        "Viewpoint",
+        "Prometheus Statue",
+        "Suspension Bridge in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050083",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37386031",
+      "index": 51,
+      "title": "Polikarya Waterfall loop from Bobsleigh track \"Sanki\"",
+      "start": {
+        "name": "Bobsleigh track \"Sanki\"",
+        "lat": 43.656399,
+        "lng": 40.268102
+      },
+      "distance_km": 1.76,
+      "duration_h": 0.533,
+      "duration_raw": "0:32",
+      "ascent_m": 57,
+      "descent_m": 57,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 15,
+      "pois": [
+        "Polikarya Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/37386031",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37049683",
+      "index": 52,
+      "title": "A. P. Brazol's Dacha (1904) – Sochi Arboretum loop from Sochi",
+      "start": {
+        "name": "Sochi",
+        "lat": 43.574348,
+        "lng": 39.732251
+      },
+      "distance_km": 17.11,
+      "duration_h": 4.633,
+      "duration_raw": "4:38",
+      "ascent_m": 232,
+      "descent_m": 228,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 14,
+      "pois": [
+        "Театральная",
+        "Dacha of P.A. Krasyuk",
+        "A. P. Brazol's Dacha (1904)",
+        "Pokrovsky Dacha (Sanatorium Moscow)",
+        "Sochi Arboretum",
+        "Beach",
+        "Хвойные",
+        "Uspensky Dacha (1884)"
+      ],
+      "url": "https://www.komoot.com/smarttour/37049683",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020956",
+      "index": 53,
+      "title": "Ачишхо Восточная Первая loop from Дольмен",
+      "start": {
+        "name": "Дольмен",
+        "lat": 43.697758,
+        "lng": 40.185702
+      },
+      "distance_km": 16.09,
+      "duration_h": 6.95,
+      "duration_raw": "6:57",
+      "ascent_m": 1453,
+      "descent_m": 1453,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 2,
+      "visit_count": 10,
+      "pois": [
+        "Parking",
+        "Ачишхо Восточная Первая"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020956",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37386421",
+      "index": 54,
+      "title": "Sochi National Park – Keivu Waterfall loop from Эсто-Садок",
+      "start": {
+        "name": "Эсто-Садок",
+        "lat": 43.683739,
+        "lng": 40.232013
+      },
+      "distance_km": 14.65,
+      "duration_h": 5.65,
+      "duration_raw": "5:39",
+      "ascent_m": 1006,
+      "descent_m": 1006,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 13,
+      "pois": [
+        "Эсто-Садок",
+        "Sochi National Park",
+        "Keyva Waterfall",
+        "Viewpoint",
+        "Keivu Waterfall",
+        "Krasnaya Polyana – Esto-Sadok Trail"
+      ],
+      "url": "https://www.komoot.com/smarttour/37386421",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050466",
+      "index": 55,
+      "title": "Uspensky Dacha (1884) – Sochi Arboretum loop from Sochi",
+      "start": {
+        "name": "Sochi",
+        "lat": 43.584161,
+        "lng": 39.720142
+      },
+      "distance_km": 9.96,
+      "duration_h": 2.717,
+      "duration_raw": "2:43",
+      "ascent_m": 146,
+      "descent_m": 146,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 13,
+      "pois": [
+        "Платановая Аллея",
+        "Старый Овраг",
+        "Phytophantasy Garden Corner by S. I. Venchagov",
+        "Uspensky Dacha (1884)",
+        "Sochi Arboretum",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050466",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37049941",
+      "index": 56,
+      "title": "Agura Waterfalls – Prometheus Statue loop from Мацеста",
+      "start": {
+        "name": "Мацеста",
+        "lat": 43.544575,
+        "lng": 39.789078
+      },
+      "distance_km": 13.76,
+      "duration_h": 4.2,
+      "duration_raw": "4:12",
+      "ascent_m": 417,
+      "descent_m": 415,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4,
+      "rating_count": 1,
+      "visit_count": 10,
+      "pois": [
+        "Matsesta",
+        "Мацестинский пляж",
+        "Waterfall and Pool in Sochi National Park",
+        "Agura Waterfalls",
+        "View of the Cliffs and the Sea, Sochi National Park",
+        "Prometheus Statue",
+        "Suspension Bridge in Sochi National Park",
+        "Viewpoint",
+        "Matsesta Embankment",
+        "Священное дерево Мацесты"
+      ],
+      "url": "https://www.komoot.com/smarttour/37049941",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "10594618",
+      "index": 57,
+      "title": "Agura Waterfalls – Mount Akhun Tower loop from Мацеста",
+      "start": {
+        "name": "Мацеста",
+        "lat": 43.544575,
+        "lng": 39.789078
+      },
+      "distance_km": 20.72,
+      "duration_h": 6.583,
+      "duration_raw": "6:35",
+      "ascent_m": 770,
+      "descent_m": 770,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 10,
+      "pois": [
+        "Matsesta",
+        "Beach",
+        "Viewpoint",
+        "Waterfall and Pool in Sochi National Park",
+        "Agura Waterfalls",
+        "Cave in Sochi National Park",
+        "Mount Akhun Tower",
+        "Мацестинский пляж"
+      ],
+      "url": "https://www.komoot.com/smarttour/10594618",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "24585099",
+      "index": 58,
+      "title": "Uspensky Dacha (1884) loop from Сочи",
+      "start": {
+        "name": "Сочи",
+        "lat": 43.591278,
+        "lng": 39.728519
+      },
+      "distance_km": 11,
+      "duration_h": 2.9,
+      "duration_raw": "2:54",
+      "ascent_m": 98,
+      "descent_m": 98,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 9,
+      "pois": [
+        "Sochi",
+        "Phytophantasy Garden Corner by S. I. Venchagov",
+        "Uspensky Dacha (1884)",
+        "Поющией фонтан"
+      ],
+      "url": "https://www.komoot.com/smarttour/24585099",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "10594649",
+      "index": 59,
+      "title": "Psakho River – Waterfall in the Canyon loop from Galitsyno",
+      "start": {
+        "name": "Galitsyno",
+        "lat": 43.555213,
+        "lng": 39.963931
+      },
+      "distance_km": 5.21,
+      "duration_h": 1.667,
+      "duration_raw": "1:40",
+      "ascent_m": 217,
+      "descent_m": 217,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 2,
+      "pois": [
+        "Parking",
+        "Forest Stream in Sochi National Park",
+        "Psakho River",
+        "Waterfall in the Canyon"
+      ],
+      "url": "https://www.komoot.com/smarttour/10594649",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37384866",
+      "index": 60,
+      "title": "Hiking loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.67263,
+        "lng": 40.197096
+      },
+      "distance_km": 11.34,
+      "duration_h": 3.15,
+      "duration_raw": "3:09",
+      "ascent_m": 210,
+      "descent_m": 210,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 15,
+      "pois": [
+        "Часовня",
+        "Viewpoint",
+        "Krasnaya Polyana – Esto-Sadok Trail"
+      ],
+      "url": "https://www.komoot.com/smarttour/37384866",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "17683189",
+      "index": 61,
+      "title": "Poykarya Waterfall – Polikarya Waterfall loop from Роза Хутор",
+      "start": {
+        "name": "Роза Хутор",
+        "lat": 43.676822,
+        "lng": 40.279553
+      },
+      "distance_km": 12.77,
+      "duration_h": 5,
+      "duration_raw": "5:00",
+      "ascent_m": 922,
+      "descent_m": 922,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 11,
+      "pois": [
+        "Roza Khutor",
+        "Poykarya Waterfall",
+        "Polikarya Waterfall",
+        "Polikarya Falls"
+      ],
+      "url": "https://www.komoot.com/smarttour/17683189",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31179861",
+      "index": 62,
+      "title": "Nakhazo Camping Area loop from Height 2320",
+      "start": {
+        "name": "Height 2320",
+        "lat": 43.62497,
+        "lng": 40.310202
+      },
+      "distance_km": 14.17,
+      "duration_h": 4.617,
+      "duration_raw": "4:37",
+      "ascent_m": 652,
+      "descent_m": 652,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 9,
+      "pois": [
+        "Height 2320",
+        "Nakhazo Camping Area"
+      ],
+      "url": "https://www.komoot.com/smarttour/31179861",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385051",
+      "index": 63,
+      "title": "Hiking loop from Роза Хутор",
+      "start": {
+        "name": "Роза Хутор",
+        "lat": 43.676822,
+        "lng": 40.279553
+      },
+      "distance_km": 16.57,
+      "duration_h": 5.283,
+      "duration_raw": "5:17",
+      "ascent_m": 679,
+      "descent_m": 679,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 12,
+      "pois": [
+        "Roza Khutor",
+        "View of the Mountains in Sochi National Park",
+        "Waterfall in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385051",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "10690065",
+      "index": 64,
+      "title": "Hiking loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.668731,
+        "lng": 40.259474
+      },
+      "distance_km": 2.22,
+      "duration_h": 0.883,
+      "duration_raw": "0:53",
+      "ascent_m": 164,
+      "descent_m": 164,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 6,
+      "pois": [
+        "Каштан",
+        "Waterfall in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/10690065",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37019505",
+      "index": 65,
+      "title": "Bridge Over the Agva River – Orekhovsky Waterfall loop from Ореховка",
+      "start": {
+        "name": "Ореховка",
+        "lat": 43.70399,
+        "lng": 39.761746
+      },
+      "distance_km": 6.21,
+      "duration_h": 1.733,
+      "duration_raw": "1:44",
+      "ascent_m": 119,
+      "descent_m": 119,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 12,
+      "pois": [
+        "Ореховка",
+        "Sochi River",
+        "Bridge Over the Agva River",
+        "Orekhovsky Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/37019505",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31182501",
+      "index": 66,
+      "title": "Fisht Shelter – Maly Fishtinsky Glacier loop from ручей Ярмолинского",
+      "start": {
+        "name": "ручей Ярмолинского",
+        "lat": 43.959144,
+        "lng": 39.929879
+      },
+      "distance_km": 5.78,
+      "duration_h": 2.167,
+      "duration_raw": "2:10",
+      "ascent_m": 276,
+      "descent_m": 276,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 11,
+      "pois": [
+        "Гостиница",
+        "Fisht Shelter",
+        "Viewpoint",
+        "Fisht Minor Glacier",
+        "Maly Fishtinsky Glacier"
+      ],
+      "url": "https://www.komoot.com/smarttour/31182501",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37386465",
+      "index": 67,
+      "title": "Купель loop from Дольмен",
+      "start": {
+        "name": "Дольмен",
+        "lat": 43.697758,
+        "lng": 40.185702
+      },
+      "distance_km": 4.4,
+      "duration_h": 1.4,
+      "duration_raw": "1:24",
+      "ascent_m": 191,
+      "descent_m": 191,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": 3,
+      "rating_count": 1,
+      "visit_count": 11,
+      "pois": [
+        "Parking",
+        "Купель"
+      ],
+      "url": "https://www.komoot.com/smarttour/37386465",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31179772",
+      "index": 68,
+      "title": "Alchurs Viewpoint loop from Rosa Khutor",
+      "start": {
+        "name": "Rosa Khutor",
+        "lat": 43.66207,
+        "lng": 40.318459
+      },
+      "distance_km": 11.73,
+      "duration_h": 4.3,
+      "duration_raw": "4:18",
+      "ascent_m": 747,
+      "descent_m": 747,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 7,
+      "pois": [
+        "Горная Олимпийская деревня",
+        "Alchurs Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/31179772",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37019362",
+      "index": 69,
+      "title": "Богиня навигации Исида – Старый Овраг loop from Mamaisky Forest Park",
+      "start": {
+        "name": "Mamaisky Forest Park",
+        "lat": 43.615626,
+        "lng": 39.725874
+      },
+      "distance_km": 12.81,
+      "duration_h": 3.333,
+      "duration_raw": "3:20",
+      "ascent_m": 86,
+      "descent_m": 86,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 10,
+      "pois": [
+        "Мясокомбинат",
+        "Богиня навигации Исида",
+        "Старый Овраг",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/37019362",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050036",
+      "index": 70,
+      "title": "A. P. Brazol's Dacha (1904) – Sochi Arboretum loop from Мацеста",
+      "start": {
+        "name": "Мацеста",
+        "lat": 43.544575,
+        "lng": 39.789078
+      },
+      "distance_km": 23.25,
+      "duration_h": 6.333,
+      "duration_raw": "6:20",
+      "ascent_m": 349,
+      "descent_m": 349,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 10,
+      "pois": [
+        "Matsesta",
+        "Svetlana Guesthouse",
+        "Поющией фонтан",
+        "Nikolai Ostrovsky Museum",
+        "Phytophantasy Garden Corner by S. I. Venchagov",
+        "Uspensky Dacha (1884)",
+        "Dacha of P.A. Krasyuk",
+        "A. P. Brazol's Dacha (1904)",
+        "Pokrovsky Dacha (Sanatorium Moscow)",
+        "Sochi Arboretum"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050036",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31182525",
+      "index": 71,
+      "title": "Fisht Shelter – Fisht-Oshten Pass loop from ручей Ярмолинского",
+      "start": {
+        "name": "ручей Ярмолинского",
+        "lat": 43.959357,
+        "lng": 39.929715
+      },
+      "distance_km": 12.57,
+      "duration_h": 7.183,
+      "duration_raw": "7:11",
+      "ascent_m": 1190,
+      "descent_m": 1190,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 6,
+      "pois": [
+        "Приют Фишт",
+        "Fisht Shelter",
+        "Fisht-Oshten Pass",
+        "Viewpoint",
+        "Оштен"
+      ],
+      "url": "https://www.komoot.com/smarttour/31182525",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050424",
+      "index": 72,
+      "title": "White Cliffs Canyon loop from Krasnaya Volya",
+      "start": {
+        "name": "Krasnaya Volya",
+        "lat": 43.560147,
+        "lng": 39.901157
+      },
+      "distance_km": 6.68,
+      "duration_h": 2.05,
+      "duration_raw": "2:03",
+      "ascent_m": 232,
+      "descent_m": 232,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 3,
+      "pois": [
+        "White Cliffs Canyon"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050424",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25021186",
+      "index": 73,
+      "title": "Achipsinskaya Fortress – Rosa Khutor Resort loop from Rosa Khutor",
+      "start": {
+        "name": "Rosa Khutor",
+        "lat": 43.672516,
+        "lng": 40.299762
+      },
+      "distance_km": 12.09,
+      "duration_h": 3.817,
+      "duration_raw": "3:49",
+      "ascent_m": 442,
+      "descent_m": 442,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 7,
+      "pois": [
+        "Роза Хутор",
+        "Achipsinskaya Fortress",
+        "Rosa Khutor Resort"
+      ],
+      "url": "https://www.komoot.com/smarttour/25021186",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020807",
+      "index": 74,
+      "title": "Hiking loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.682572,
+        "lng": 40.212872
+      },
+      "distance_km": 7.54,
+      "duration_h": 2.317,
+      "duration_raw": "2:19",
+      "ascent_m": 273,
+      "descent_m": 276,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 6,
+      "pois": [
+        "Горный воздух",
+        "Trailhead in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020807",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050000",
+      "index": 75,
+      "title": "Matsesta Embankment loop from Slava Metreveli Central Stadium",
+      "start": {
+        "name": "Slava Metreveli Central Stadium",
+        "lat": 43.56228,
+        "lng": 39.758672
+      },
+      "distance_km": 10.26,
+      "duration_h": 2.767,
+      "duration_raw": "2:46",
+      "ascent_m": 124,
+      "descent_m": 124,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 5,
+      "pois": [
+        "Санаторий \"Металлург\"",
+        "Хвойные",
+        "Священное дерево Мацесты",
+        "Matsesta Embankment"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050000",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385620",
+      "index": 76,
+      "title": "Sochi National Park loop from Дольмен",
+      "start": {
+        "name": "Дольмен",
+        "lat": 43.697758,
+        "lng": 40.185702
+      },
+      "distance_km": 11.1,
+      "duration_h": 3.35,
+      "duration_raw": "3:21",
+      "ascent_m": 368,
+      "descent_m": 368,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 8,
+      "pois": [
+        "Parking",
+        "Sochi National Park",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385620",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385184",
+      "index": 77,
+      "title": "Chara Waterfall – Golden Waterfall loop from Rosa Khutor",
+      "start": {
+        "name": "Rosa Khutor",
+        "lat": 43.66207,
+        "lng": 40.318459
+      },
+      "distance_km": 23.49,
+      "duration_h": 10.85,
+      "duration_raw": "10:51",
+      "ascent_m": 2266,
+      "descent_m": 2266,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 9,
+      "pois": [
+        "Горная Олимпийская деревня",
+        "Waterfall in Sochi National Park",
+        "Chara Waterfall",
+        "Golden Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385184",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31179124",
+      "index": 78,
+      "title": "Sochi National Park – Keivu Waterfall loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.686694,
+        "lng": 40.211756
+      },
+      "distance_km": 27.43,
+      "duration_h": 10.1,
+      "duration_raw": "10:06",
+      "ascent_m": 1713,
+      "descent_m": 1713,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 6,
+      "pois": [
+        "Parking",
+        "Trailhead in Sochi National Park",
+        "Sochi National Park",
+        "Зеркальное",
+        "Keivu Waterfall",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/31179124",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050203",
+      "index": 79,
+      "title": "Hiking loop from Зелёная Роща",
+      "start": {
+        "name": "Зелёная Роща",
+        "lat": 43.542014,
+        "lng": 39.796943
+      },
+      "distance_km": 8.47,
+      "duration_h": 2.533,
+      "duration_raw": "2:32",
+      "ascent_m": 242,
+      "descent_m": 242,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": 4.5,
+      "rating_count": 2,
+      "visit_count": 8,
+      "pois": [
+        "Зелёная Роща",
+        "Viewpoint",
+        "Waterfall and Pool in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050203",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37384745",
+      "index": 80,
+      "title": "Keivu Waterfall loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.685065,
+        "lng": 40.245996
+      },
+      "distance_km": 24.23,
+      "duration_h": 8.8,
+      "duration_raw": "8:48",
+      "ascent_m": 1436,
+      "descent_m": 1436,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 4,
+      "pois": [
+        "Дубравная",
+        "Observation Deck at 1,822 Meters",
+        "Keivu Waterfall",
+        "Viewpoint",
+        "Krasnaya Polyana – Esto-Sadok Trail"
+      ],
+      "url": "https://www.komoot.com/smarttour/37384745",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31177948",
+      "index": 81,
+      "title": "Hiking loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.671704,
+        "lng": 40.262488
+      },
+      "distance_km": 4.41,
+      "duration_h": 1.417,
+      "duration_raw": "1:25",
+      "ascent_m": 184,
+      "descent_m": 184,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 7,
+      "pois": [
+        "Parking",
+        "Waterfall in Sochi National Park",
+        "View of the Mountains in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/31177948",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020753",
+      "index": 82,
+      "title": "Achipsinskaya Fortress loop from Estosadok",
+      "start": {
+        "name": "Estosadok",
+        "lat": 43.683327,
+        "lng": 40.269307
+      },
+      "distance_km": 4.93,
+      "duration_h": 1.867,
+      "duration_raw": "1:52",
+      "ascent_m": 297,
+      "descent_m": 297,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 3,
+      "pois": [
+        "Горная карусель",
+        "Achipsinskaya Fortress"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020753",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "15097375",
+      "index": 83,
+      "title": "Quarry in Sochi National Park – Waterfall on the Mzymta River loop from Akhshtyrskaya Cave",
+      "start": {
+        "name": "Akhshtyrskaya Cave",
+        "lat": 43.517508,
+        "lng": 39.992334
+      },
+      "distance_km": 4.51,
+      "duration_h": 1.617,
+      "duration_raw": "1:37",
+      "ascent_m": 265,
+      "descent_m": 265,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 4,
+      "pois": [
+        "Форелевое хозяйство",
+        "Quarry in Sochi National Park",
+        "Waterfall on the Mzymta River",
+        "Privalny Waterfall",
+        "Dzykhra Reservoir"
+      ],
+      "url": "https://www.komoot.com/smarttour/15097375",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385740",
+      "index": 84,
+      "title": "Sochi National Park loop from Estosadok",
+      "start": {
+        "name": "Estosadok",
+        "lat": 43.684118,
+        "lng": 40.259617
+      },
+      "distance_km": 9.96,
+      "duration_h": 2.733,
+      "duration_raw": "2:44",
+      "ascent_m": 158,
+      "descent_m": 158,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 10,
+      "pois": [
+        "Эстосадок",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Sochi National Park",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385740",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050409",
+      "index": 85,
+      "title": "Prometheus Statue – Agura Waterfalls loop from Agur Waterfalls",
+      "start": {
+        "name": "Agur Waterfalls",
+        "lat": 43.561997,
+        "lng": 39.810532
+      },
+      "distance_km": 7.26,
+      "duration_h": 2.667,
+      "duration_raw": "2:40",
+      "ascent_m": 459,
+      "descent_m": 459,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 7,
+      "pois": [
+        "Viewpoint",
+        "Prometheus Statue",
+        "View of the Cliffs and the Sea, Sochi National Park",
+        "Agura Waterfalls",
+        "Waterfall and Pool in Sochi National Park",
+        "Suspension Bridge in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050409",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31182555",
+      "index": 86,
+      "title": "Fisht Shelter – Lake Psenodakh loop from ручей Ярмолинского",
+      "start": {
+        "name": "ручей Ярмолинского",
+        "lat": 43.959357,
+        "lng": 39.929715
+      },
+      "distance_km": 14.54,
+      "duration_h": 6.583,
+      "duration_raw": "6:35",
+      "ascent_m": 897,
+      "descent_m": 897,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 7,
+      "pois": [
+        "Приют Фишт",
+        "Fisht Shelter",
+        "Fisht-Oshten Pass",
+        "Lake Psenodakh"
+      ],
+      "url": "https://www.komoot.com/smarttour/31182555",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "24585171",
+      "index": 87,
+      "title": "Семёновский Шпиль – Тригопункт loop from Semyonovka",
+      "start": {
+        "name": "Semyonovka",
+        "lat": 43.642306,
+        "lng": 39.849109
+      },
+      "distance_km": 13.37,
+      "duration_h": 5,
+      "duration_raw": "5:00",
+      "ascent_m": 839,
+      "descent_m": 840,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 1,
+      "pois": [
+        "Семёновка",
+        "Семёновский Шпиль",
+        "Тригопункт"
+      ],
+      "url": "https://www.komoot.com/smarttour/24585171",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37019429",
+      "index": 88,
+      "title": "Orekhovsky Waterfall loop from Ореховка",
+      "start": {
+        "name": "Ореховка",
+        "lat": 43.70399,
+        "lng": 39.761746
+      },
+      "distance_km": 2.96,
+      "duration_h": 0.867,
+      "duration_raw": "0:52",
+      "ascent_m": 88,
+      "descent_m": 88,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 6,
+      "pois": [
+        "Ореховка",
+        "Orekhovsky Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/37019429",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385875",
+      "index": 89,
+      "title": "Hiking loop from Водопад Менделя",
+      "start": {
+        "name": "Водопад Менделя",
+        "lat": 43.61138,
+        "lng": 40.286421
+      },
+      "distance_km": 0.67,
+      "duration_h": 0.35,
+      "duration_raw": "0:21",
+      "ascent_m": 59,
+      "descent_m": 57,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 7,
+      "pois": [
+        "Waterfall in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385875",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385688",
+      "index": 90,
+      "title": "Hiking loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.686725,
+        "lng": 40.25071
+      },
+      "distance_km": 11.1,
+      "duration_h": 3.083,
+      "duration_raw": "3:05",
+      "ascent_m": 205,
+      "descent_m": 206,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 6,
+      "pois": [
+        "Мегафон",
+        "Krasnaya Polyana – Esto-Sadok Trail",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385688",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31179211",
+      "index": 91,
+      "title": "Chara Waterfall loop from Водопад Менделя",
+      "start": {
+        "name": "Водопад Менделя",
+        "lat": 43.610847,
+        "lng": 40.285845
+      },
+      "distance_km": 1.54,
+      "duration_h": 0.6,
+      "duration_raw": "0:36",
+      "ascent_m": 69,
+      "descent_m": 69,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 5,
+      "pois": [
+        "Chara Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/31179211",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37049649",
+      "index": 92,
+      "title": "Mount Akhun Tower – Agura Waterfalls loop from Akhun tower",
+      "start": {
+        "name": "Akhun tower",
+        "lat": 43.548991,
+        "lng": 39.845823
+      },
+      "distance_km": 8.76,
+      "duration_h": 3.467,
+      "duration_raw": "3:28",
+      "ascent_m": 647,
+      "descent_m": 647,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 1,
+      "pois": [
+        "Parking",
+        "Mount Akhun Tower",
+        "Cave in Sochi National Park",
+        "Agura Waterfalls",
+        "Waterfall and Pool in Sochi National Park",
+        "Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/37049649",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37050450",
+      "index": 93,
+      "title": "Svetlana Guesthouse loop from Sochi",
+      "start": {
+        "name": "Sochi",
+        "lat": 43.581857,
+        "lng": 39.719845
+      },
+      "distance_km": 5.88,
+      "duration_h": 1.55,
+      "duration_raw": "1:33",
+      "ascent_m": 49,
+      "descent_m": 49,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 3,
+      "pois": [
+        "Морпорт",
+        "Viewpoint",
+        "Svetlana Guesthouse"
+      ],
+      "url": "https://www.komoot.com/smarttour/37050450",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "20169650",
+      "index": 94,
+      "title": "Hiking loop from Verkhniy Yurt",
+      "start": {
+        "name": "Verkhniy Yurt",
+        "lat": 43.631629,
+        "lng": 39.768294
+      },
+      "distance_km": 16.3,
+      "duration_h": 5.6,
+      "duration_raw": "5:36",
+      "ascent_m": 858,
+      "descent_m": 856,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": 5,
+      "rating_count": 1,
+      "visit_count": 4,
+      "pois": [
+        "Посёлок",
+        "Viewpoint",
+        "View of the Mountains in Sochi National Park",
+        "Last Waterfall, Sochi National Park",
+        "Waterfall in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/20169650",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020850",
+      "index": 95,
+      "title": "Achipsinskaya Fortress loop from RusSki Gorki Jumping Center",
+      "start": {
+        "name": "RusSki Gorki Jumping Center",
+        "lat": 43.686725,
+        "lng": 40.25071
+      },
+      "distance_km": 8,
+      "duration_h": 2.95,
+      "duration_raw": "2:57",
+      "ascent_m": 477,
+      "descent_m": 477,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 1,
+      "pois": [
+        "Мегафон",
+        "Achipsinskaya Fortress"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020850",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31179845",
+      "index": 96,
+      "title": "Stone Pillar Viewpoint – Chara Waterfall loop from Приют Ветров",
+      "start": {
+        "name": "Приют Ветров",
+        "lat": 43.629889,
+        "lng": 40.296106
+      },
+      "distance_km": 16.98,
+      "duration_h": 6.95,
+      "duration_raw": "6:57",
+      "ascent_m": 1306,
+      "descent_m": 1307,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 1,
+      "pois": [
+        "Приют ветров",
+        "Kamenniy Stolb",
+        "Stone Pillar Viewpoint",
+        "Waterfall in Sochi National Park",
+        "Chara Waterfall"
+      ],
+      "url": "https://www.komoot.com/smarttour/31179845",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31177678",
+      "index": 97,
+      "title": "Efremov's Viewpoint loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.678491,
+        "lng": 40.204617
+      },
+      "distance_km": 10.35,
+      "duration_h": 3.783,
+      "duration_raw": "3:47",
+      "ascent_m": 619,
+      "descent_m": 619,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 2,
+      "pois": [
+        "Школа 65",
+        "Efremov's Viewpoint",
+        "Trailhead in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/31177678",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37385681",
+      "index": 98,
+      "title": "Achipsinskaya Fortress loop from Estosadok",
+      "start": {
+        "name": "Estosadok",
+        "lat": 43.683566,
+        "lng": 40.267011
+      },
+      "distance_km": 6.38,
+      "duration_h": 2.2,
+      "duration_raw": "2:12",
+      "ascent_m": 321,
+      "descent_m": 320,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 2,
+      "pois": [
+        "Горная карусель",
+        "Achipsinskaya Fortress"
+      ],
+      "url": "https://www.komoot.com/smarttour/37385681",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37049784",
+      "index": 99,
+      "title": "Sochifornia Beach loop from Сириус",
+      "start": {
+        "name": "Сириус",
+        "lat": 43.411989,
+        "lng": 39.973375
+      },
+      "distance_km": 13.25,
+      "duration_h": 3.367,
+      "duration_raw": "3:22",
+      "ascent_m": 38,
+      "descent_m": 38,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 2,
+      "pois": [
+        "Sirius",
+        "Sochifornia Beach"
+      ],
+      "url": "https://www.komoot.com/smarttour/37049784",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37019566",
+      "index": 100,
+      "title": "Uspensky Dacha (1884) loop from Sochi",
+      "start": {
+        "name": "Sochi",
+        "lat": 43.575218,
+        "lng": 39.73151
+      },
+      "distance_km": 5.55,
+      "duration_h": 1.467,
+      "duration_raw": "1:28",
+      "ascent_m": 46,
+      "descent_m": 46,
+      "difficulty": "easy",
+      "difficulty_raw": "Легкий",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 2,
+      "pois": [
+        "Театральная",
+        "Uspensky Dacha (1884)",
+        "Поющией фонтан"
+      ],
+      "url": "https://www.komoot.com/smarttour/37019566",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37386377",
+      "index": 101,
+      "title": "Hiking loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.678491,
+        "lng": 40.204617
+      },
+      "distance_km": 9.09,
+      "duration_h": 3.5,
+      "duration_raw": "3:30",
+      "ascent_m": 614,
+      "descent_m": 613,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 1,
+      "pois": [
+        "Школа 65",
+        "Trailhead in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/37386377",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "37049559",
+      "index": 102,
+      "title": "Cave in Sochi National Park – Prometheus Statue loop from Agur Waterfalls",
+      "start": {
+        "name": "Agur Waterfalls",
+        "lat": 43.54723,
+        "lng": 39.810456
+      },
+      "distance_km": 8.72,
+      "duration_h": 3.583,
+      "duration_raw": "3:35",
+      "ascent_m": 672,
+      "descent_m": 672,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": 1,
+      "pois": [
+        "Parking",
+        "Cave in Sochi National Park",
+        "Suspension Bridge in Sochi National Park",
+        "Prometheus Statue"
+      ],
+      "url": "https://www.komoot.com/smarttour/37049559",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "31179761",
+      "index": 103,
+      "title": "Alchurs Viewpoint loop from Rosa Khutor",
+      "start": {
+        "name": "Rosa Khutor",
+        "lat": 43.66207,
+        "lng": 40.318459
+      },
+      "distance_km": 8.79,
+      "duration_h": 3.117,
+      "duration_raw": "3:07",
+      "ascent_m": 493,
+      "descent_m": 493,
+      "difficulty": "moderate",
+      "difficulty_raw": "Средний",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": null,
+      "pois": [
+        "Горная Олимпийская деревня",
+        "Alchurs Viewpoint"
+      ],
+      "url": "https://www.komoot.com/smarttour/31179761",
+      "sport": "hike",
+      "source": "komoot"
+    },
+    {
+      "id": "25020952",
+      "index": 104,
+      "title": "Efremov's Viewpoint loop from Krasnaya Polyana",
+      "start": {
+        "name": "Krasnaya Polyana",
+        "lat": 43.678491,
+        "lng": 40.204617
+      },
+      "distance_km": 13.86,
+      "duration_h": 5.05,
+      "duration_raw": "5:03",
+      "ascent_m": 821,
+      "descent_m": 821,
+      "difficulty": "difficult",
+      "difficulty_raw": "difficult",
+      "rating": null,
+      "rating_count": null,
+      "visit_count": null,
+      "pois": [
+        "Школа 65",
+        "Efremov's Viewpoint",
+        "Trailhead in Sochi National Park"
+      ],
+      "url": "https://www.komoot.com/smarttour/25020952",
+      "sport": "hike",
+      "source": "komoot"
+    }
+  ]
+}

@@ -1,0 +1,495 @@
+{
+  "meta": {
+    "source": "komoot.com discover - Sochi hikes",
+    "source_file": "C:/Users/1/Downloads/sochi_hikes_104.csv",
+    "parsed": "2026-08-10",
+    "license_note": "Scraped from public Komoot listing pages for internal analysis. Komoot tour content is user-generated and subject to komoot terms; do not redistribute verbatim."
+  },
+  "count": 38,
+  "trailheads": [
+    {
+      "name": "Krasnaya Polyana",
+      "lat": 43.680238,
+      "lng": 40.207223,
+      "pin_count": 17,
+      "route_count": 17,
+      "route_ids": [
+        "31177179",
+        "37386252",
+        "37384763",
+        "37385359",
+        "15205270",
+        "25020896",
+        "37385466",
+        "25020799",
+        "31177457",
+        "31177646",
+        "25020785",
+        "37384866",
+        "25020807",
+        "31179124",
+        "31177678",
+        "37386377",
+        "25020952"
+      ],
+      "total_distance_km": 177.32
+    },
+    {
+      "name": "RusSki Gorki Jumping Center",
+      "lat": 43.678049,
+      "lng": 40.255965,
+      "pin_count": 10,
+      "route_count": 10,
+      "route_ids": [
+        "31178012",
+        "10690071",
+        "20685763",
+        "20686072",
+        "25020966",
+        "10690065",
+        "37384745",
+        "31177948",
+        "37385688",
+        "25020850"
+      ],
+      "total_distance_km": 103.15
+    },
+    {
+      "name": "Rosa Khutor",
+      "lat": 43.665137,
+      "lng": 40.311861,
+      "pin_count": 7,
+      "route_count": 7,
+      "route_ids": [
+        "7046360",
+        "25021080",
+        "37385154",
+        "31179772",
+        "25021186",
+        "37385184",
+        "31179761"
+      ],
+      "total_distance_km": 75.64
+    },
+    {
+      "name": "Sochi",
+      "lat": 43.582961,
+      "lng": 39.72625,
+      "pin_count": 7,
+      "route_count": 7,
+      "route_ids": [
+        "24793875",
+        "24582156",
+        "37019375",
+        "37049683",
+        "37050466",
+        "37050450",
+        "37019566"
+      ],
+      "total_distance_km": 63.09
+    },
+    {
+      "name": "Agur Waterfalls",
+      "lat": 43.552175,
+      "lng": 39.810504,
+      "pin_count": 6,
+      "route_count": 6,
+      "route_ids": [
+        "24793957",
+        "37050411",
+        "24794326",
+        "24793892",
+        "37050409",
+        "37049559"
+      ],
+      "total_distance_km": 42.61
+    },
+    {
+      "name": "Дольмен",
+      "lat": 43.697758,
+      "lng": 40.185702,
+      "pin_count": 5,
+      "route_count": 5,
+      "route_ids": [
+        "25020972",
+        "31178901",
+        "25020956",
+        "37386465",
+        "37385620"
+      ],
+      "total_distance_km": 61.49
+    },
+    {
+      "name": "Height 2320",
+      "lat": 43.62497,
+      "lng": 40.310202,
+      "pin_count": 5,
+      "route_count": 5,
+      "route_ids": [
+        "25020993",
+        "15205226",
+        "31179803",
+        "15205229",
+        "31179861"
+      ],
+      "total_distance_km": 52.27
+    },
+    {
+      "name": "ручей Ярмолинского",
+      "lat": 43.959304,
+      "lng": 39.929756,
+      "pin_count": 4,
+      "route_count": 4,
+      "route_ids": [
+        "25020510",
+        "31182501",
+        "31182525",
+        "31182555"
+      ],
+      "total_distance_km": 44.2
+    },
+    {
+      "name": "Estosadok",
+      "lat": 43.683644,
+      "lng": 40.265736,
+      "pin_count": 4,
+      "route_count": 4,
+      "route_ids": [
+        "25020840",
+        "25020753",
+        "37385740",
+        "37385681"
+      ],
+      "total_distance_km": 28.9
+    },
+    {
+      "name": "Аибга 1",
+      "lat": 43.647128,
+      "lng": 40.251359,
+      "pin_count": 3,
+      "route_count": 3,
+      "route_ids": [
+        "15205178",
+        "20685898",
+        "15205179"
+      ],
+      "total_distance_km": 14.59
+    },
+    {
+      "name": "Мацеста",
+      "lat": 43.544575,
+      "lng": 39.789078,
+      "pin_count": 3,
+      "route_count": 3,
+      "route_ids": [
+        "37049941",
+        "10594618",
+        "37050036"
+      ],
+      "total_distance_km": 57.73
+    },
+    {
+      "name": "Роза Хутор",
+      "lat": 43.676822,
+      "lng": 40.279553,
+      "pin_count": 3,
+      "route_count": 3,
+      "route_ids": [
+        "37384910",
+        "17683189",
+        "37385051"
+      ],
+      "total_distance_km": 54.54
+    },
+    {
+      "name": "Водопад Менделя",
+      "lat": 43.611114,
+      "lng": 40.286133,
+      "pin_count": 2,
+      "route_count": 2,
+      "route_ids": [
+        "37385875",
+        "31179211"
+      ],
+      "total_distance_km": 2.21
+    },
+    {
+      "name": "Ореховка",
+      "lat": 43.70399,
+      "lng": 39.761746,
+      "pin_count": 2,
+      "route_count": 2,
+      "route_ids": [
+        "37019505",
+        "37019429"
+      ],
+      "total_distance_km": 9.17
+    },
+    {
+      "name": "Приют Ветров",
+      "lat": 43.629889,
+      "lng": 40.296106,
+      "pin_count": 2,
+      "route_count": 2,
+      "route_ids": [
+        "37384935",
+        "31179845"
+      ],
+      "total_distance_km": 26.3
+    },
+    {
+      "name": "Akhun tower",
+      "lat": 43.548991,
+      "lng": 39.845823,
+      "pin_count": 2,
+      "route_count": 2,
+      "route_ids": [
+        "15097331",
+        "37049649"
+      ],
+      "total_distance_km": 19.33
+    },
+    {
+      "name": "Водопад \"Чара\"",
+      "lat": 43.610537,
+      "lng": 40.284522,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "31179244"
+      ],
+      "total_distance_km": 3.12
+    },
+    {
+      "name": "Горный хрусталь",
+      "lat": 43.697281,
+      "lng": 40.191544,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "25020687"
+      ],
+      "total_distance_km": 5.07
+    },
+    {
+      "name": "Зелёная Роща",
+      "lat": 43.542014,
+      "lng": 39.796943,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37050203"
+      ],
+      "total_distance_km": 8.47
+    },
+    {
+      "name": "Малый Ахун (в сторону Адлера)",
+      "lat": 43.532559,
+      "lng": 39.819323,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37049741"
+      ],
+      "total_distance_km": 20.55
+    },
+    {
+      "name": "Научный парк",
+      "lat": 43.41752,
+      "lng": 39.946063,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37050489"
+      ],
+      "total_distance_km": 11.06
+    },
+    {
+      "name": "Сириус",
+      "lat": 43.411989,
+      "lng": 39.973375,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37049784"
+      ],
+      "total_distance_km": 13.25
+    },
+    {
+      "name": "Сочи",
+      "lat": 43.591278,
+      "lng": 39.728519,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "24585099"
+      ],
+      "total_distance_km": 11
+    },
+    {
+      "name": "Школа № 38",
+      "lat": 43.392378,
+      "lng": 39.980728,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37049656"
+      ],
+      "total_distance_km": 14.43
+    },
+    {
+      "name": "Эсто-Садок",
+      "lat": 43.683739,
+      "lng": 40.232013,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37386421"
+      ],
+      "total_distance_km": 14.65
+    },
+    {
+      "name": "Adler",
+      "lat": 43.430839,
+      "lng": 39.917376,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "24794424"
+      ],
+      "total_distance_km": 13
+    },
+    {
+      "name": "Akhshtyrskaya Cave",
+      "lat": 43.517508,
+      "lng": 39.992334,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "15097375"
+      ],
+      "total_distance_km": 4.51
+    },
+    {
+      "name": "Bobsleigh track \"Sanki\"",
+      "lat": 43.656399,
+      "lng": 40.268102,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37386031"
+      ],
+      "total_distance_km": 1.76
+    },
+    {
+      "name": "Galitsyno",
+      "lat": 43.555213,
+      "lng": 39.963931,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "10594649"
+      ],
+      "total_distance_km": 5.21
+    },
+    {
+      "name": "Khosta",
+      "lat": 43.517626,
+      "lng": 39.872894,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "7009584"
+      ],
+      "total_distance_km": 10.21
+    },
+    {
+      "name": "Krasnaya Volya",
+      "lat": 43.560147,
+      "lng": 39.901157,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37050424"
+      ],
+      "total_distance_km": 6.68
+    },
+    {
+      "name": "Mamaisky Forest Park",
+      "lat": 43.615626,
+      "lng": 39.725874,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37019362"
+      ],
+      "total_distance_km": 12.81
+    },
+    {
+      "name": "Orekhovskiy",
+      "lat": 43.70399,
+      "lng": 39.761746,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "20169638"
+      ],
+      "total_distance_km": 12.53
+    },
+    {
+      "name": "Semyonovka",
+      "lat": 43.642306,
+      "lng": 39.849109,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "24585171"
+      ],
+      "total_distance_km": 13.37
+    },
+    {
+      "name": "Slava Metreveli Central Stadium",
+      "lat": 43.56228,
+      "lng": 39.758672,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37050000"
+      ],
+      "total_distance_km": 10.26
+    },
+    {
+      "name": "Staraya Matsesta",
+      "lat": 43.566968,
+      "lng": 39.802643,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37050083"
+      ],
+      "total_distance_km": 5.55
+    },
+    {
+      "name": "Verkhniy Yurt",
+      "lat": 43.631629,
+      "lng": 39.768294,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "20169650"
+      ],
+      "total_distance_km": 16.3
+    },
+    {
+      "name": "Yew-and-Boxwood Tree Grove",
+      "lat": 43.52752,
+      "lng": 39.874672,
+      "pin_count": 1,
+      "route_count": 1,
+      "route_ids": [
+        "37049975"
+      ],
+      "total_distance_km": 5.73
+    }
+  ]
+}

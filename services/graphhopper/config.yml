@@ -1,0 +1,68 @@
+# GraphHopper 10.x config. Elevation ON - Caucasus terrain is the killer feature.
+#
+# NOTE ON VERSIONS: GraphHopper 9 removed `vehicle`/`weighting` from profiles in
+# favour of `custom_model_files`. If you bump GH_VERSION, re-check this file
+# against the upstream config-example.yml for that tag.
+graphhopper:
+  datareader.file: ''
+  graph.location: /gh/graph-cache
+
+  # GH 9+ requires this to be explicit. It must stay EMPTY here: a car-only
+  # setup would skip footway/path/steps, but we also serve foot and bike
+  # profiles, and those are exactly the trails the product is built around.
+  import.osm.ignored_highways: []
+
+  # Default is 200, and that default deleted the entire Fisht trail cluster:
+  # ~330 edges of mapped path/track around Приют Фишт with no continuous OSM
+  # link to the coastal network, so subnetwork removal marked it as an island
+  # and every route there failed with "Cannot find point" (import log: "Marked
+  # ... biggest: 328 edges -> 2 components remain, smallest: 416"). A mountain
+  # product must keep self-contained alpine networks. 60 resurrected the main
+  # cluster (Psenodakh snapped again) but the OSM mapping around Приют Фишт is
+  # FRAGMENTED - probes showed pieces of ~56 undirected edges (logged as 112
+  # directed) still being marked, and the pass/shelter stayed unroutable. 10
+  # keeps everything down to 5-segment scraps. Trade-off: a snap into a scrap
+  # yields "no route between points" instead of snapping to a road - for
+  # trails, the honest answer of the two.
+  prepare.min_network_size: 10
+
+  # Widen the location-index snap search (default 4). Alpine trailheads sit
+  # hundreds of metres from the nearest mapped way - ручей Ярмолинского snaps
+  # to nothing at the default radius even with its trail cluster alive.
+  index.max_region_search: 8
+
+  # Exact list demanded by the three custom models above; GraphHopper prints it
+  # at startup if it drifts. `average_slope` is the elevation-derived value that
+  # makes the *_elevation models actually penalise climbs.
+  graph.encoded_values: foot_access, hike_rating, mtb_rating, foot_priority, foot_average_speed, average_slope, bike_priority, bike_access, roundabout, bike_average_speed, car_access, car_average_speed
+
+  # The *_elevation.json models fold ascent into the routing weight, so a
+  # mountain detour is preferred over a brutal climb. This is the whole point
+  # of choosing GraphHopper over OSRM/Valhalla for Sochi (ADR-002).
+  profiles:
+    - name: foot
+      custom_model_files: [foot.json, foot_elevation.json]
+    - name: bike
+      custom_model_files: [bike.json, bike_elevation.json]
+    - name: car
+      custom_model_files: [car.json]
+
+  # Contraction Hierarchies: slower one-time prep, much faster queries.
+  profiles_ch:
+    - profile: foot
+    - profile: bike
+    - profile: car
+
+  # SRTM tiles are fetched on first build and cached inside the graph volume.
+  graph.elevation.provider: srtm
+  graph.elevation.cache_dir: /gh/graph-cache/elevation-cache
+
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 0.0.0.0
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: 0.0.0.0

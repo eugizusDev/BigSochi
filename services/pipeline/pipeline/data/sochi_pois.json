@@ -1,0 +1,123 @@
+[
+  {
+    "slug": "agurskie-vodopady",
+    "name": "Агурские водопады",
+    "category": "waterfall",
+    "lng": 39.8969,
+    "lat": 43.5416,
+    "elevation_m": 30,
+    "description": "Каскад водопадов в Агурском ущелье Сочинского национального парка.",
+    "factual_attrs": { "height_m": 30, "trail_length_m": 3500 },
+    "tier": "gem"
+  },
+  {
+    "slug": "orlinye-skaly",
+    "name": "Орлиные скалы",
+    "category": "viewpoint",
+    "lng": 39.8785,
+    "lat": 43.5566,
+    "elevation_m": 379,
+    "description": "Белые известняковые скалы над Агурским ущельем.",
+    "factual_attrs": { "height_m": 379 },
+    "tier": "standard"
+  },
+  {
+    "slug": "roza-khutor",
+    "name": "Роза Хутор",
+    "category": "resort",
+    "lng": 40.302,
+    "lat": 43.6602,
+    "elevation_m": 560,
+    "description": "Горный курорт в Красной Поляне.",
+    "factual_attrs": { "top_elevation_m": 2320 },
+    "tier": "anchor"
+  },
+  {
+    "slug": "krasnaya-polyana",
+    "name": "Красная Поляна",
+    "category": "resort",
+    "lng": 40.2065,
+    "lat": 43.6797,
+    "elevation_m": 550,
+    "description": "Горнолыжный кластер Большого Сочи.",
+    "factual_attrs": {},
+    "tier": "anchor"
+  },
+  {
+    "slug": "olimpiyskiy-park",
+    "name": "Олимпийский парк",
+    "category": "park",
+    "lng": 39.956,
+    "lat": 43.4058,
+    "elevation_m": 3,
+    "description": "Прибрежный олимпийский кластер в Адлере.",
+    "factual_attrs": {},
+    "tier": "anchor"
+  },
+  {
+    "slug": "sochinskiy-dendrariy",
+    "name": "Сочинский дендрарий",
+    "category": "park",
+    "lng": 39.744,
+    "lat": 43.5726,
+    "elevation_m": 80,
+    "description": "Памятник садово-паркового искусства с канатной дорогой.",
+    "factual_attrs": { "area_ha": 49 },
+    "tier": "anchor"
+  },
+  {
+    "slug": "gora-akhun",
+    "name": "Гора Ахун",
+    "category": "viewpoint",
+    "lng": 39.8419,
+    "lat": 43.5497,
+    "elevation_m": 663,
+    "description": "Смотровая башня на вершине горы Большой Ахун.",
+    "factual_attrs": { "tower_height_m": 30.5 },
+    "tier": "standard"
+  },
+  {
+    "slug": "vorontsovskie-peshchery",
+    "name": "Воронцовские пещеры",
+    "category": "cave",
+    "lng": 39.931,
+    "lat": 43.5386,
+    "elevation_m": 420,
+    "description": "Крупнейшая карстовая пещерная система Краснодарского края.",
+    "factual_attrs": { "length_m": 11720 },
+    "tier": "gem"
+  },
+  {
+    "slug": "skaypark",
+    "name": "Скайпарк",
+    "category": "viewpoint",
+    "lng": 39.976,
+    "lat": 43.479,
+    "elevation_m": 200,
+    "description": "Парк приключений с подвесным мостом над Ахштырским ущельем.",
+    "factual_attrs": { "bridge_length_m": 439 },
+    "tier": "standard"
+  },
+  {
+    "slug": "tiso-samshitovaya-roshcha",
+    "name": "Тисо-самшитовая роща",
+    "category": "trail",
+    "lng": 39.876,
+    "lat": 43.533,
+    "elevation_m": 150,
+    "description": "Реликтовый лес с настильными тропами в Хосте.",
+    "factual_attrs": { "trail_length_m": 1600 },
+    "tier": "gem"
+  },
+  {
+    "slug": "plyazh-riviera",
+    "name": "Пляж Ривьера",
+    "category": "beach",
+    "lng": 39.719,
+    "lat": 43.591,
+    "elevation_m": 2,
+    "description": "Центральный городской пляж рядом с парком Ривьера.",
+    "factual_attrs": {},
+    "tier": "standard"
+  }
+]

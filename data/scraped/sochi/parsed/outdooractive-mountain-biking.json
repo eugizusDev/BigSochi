@@ -1,0 +1,19 @@
+{
+  "source": "https://www.outdooractive.com/en/mountain-biking-trails/sochi/mountain-biking-trails-in-sochi/265694313/",
+  "fetched": "2026-08-10",
+  "method": "WebFetch (SSR)",
+  "category": "mountain-biking",
+  "total_count": 10,
+  "tours": [
+    { "id": "269849155", "title": "Bike ride Krasnaya Polyana-Medoveyevka and back", "distance_km": 37.5, "ascent_m": 1201, "difficulty": null },
+    { "id": "275451791", "title": "Mountain biking on August 11, 2023 at 06:55", "distance_km": 33.0, "ascent_m": 1323, "difficulty": null },
+    { "id": "275589395", "title": "Mountain biking on August 12, 2023, at 08:44", "distance_km": 57.0, "ascent_m": 1746, "difficulty": null },
+    { "id": "276946441", "title": "Mountain biking on August 23, 2023 at 11:44", "distance_km": 53.7, "ascent_m": 2127, "difficulty": null },
+    { "id": "269689498", "title": "Hikes June 10, 2023 at 12:54 PM", "distance_km": 26.2, "ascent_m": 494, "difficulty": null },
+    { "id": "808199110", "title": "Long mountain bike trip Даховское -> Абадзешский, Инструкторское окно, Гузерипльский -> Лазаревский", "distance_km": 49.8, "ascent_m": 1762, "difficulty": "difficult" },
+    { "id": "275077931", "title": "Mountain biking on August 8, 2023 at 09:52", "distance_km": 28.5, "ascent_m": 1357, "difficulty": null },
+    { "id": "275216921", "title": "Mountain biking on August 9, 2023 at 06:59", "distance_km": 65.0, "ascent_m": 2160, "difficulty": null },
+    { "id": "269677944", "title": "Mountain biking June 11, 2023 at 09:42", "distance_km": 36.6, "ascent_m": 1019, "difficulty": null },
+    { "id": "808173411", "title": "Mountain bike Лазаревский -> Пластунка через Хостинский", "distance_km": 14.2, "ascent_m": 626, "difficulty": "moderate" }
+  ]
+}

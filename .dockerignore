@@ -1,0 +1,61 @@
+# node_modules at every level - Docker build copies only what is needed.
+**/node_modules
+
+# Next.js build output - rebuilt inside the image from source.
+**/.next
+
+# Turbo cache - not needed inside Docker; build starts clean.
+**/.turbo
+
+# Git history - no value in the image, adds hundreds of MB for large repos.
+.git
+.gitignore
+
+# Local env files - secrets must come from runtime env, never baked in.
+.env
+.env.*
+!.env.example
+
+# Python virtual environments - not used in Node stages; Python stage uses uv.
+**/.venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+
+# Large binary/geospatial data files - mounted at runtime or object storage.
+infra/data
+**/*.osm.pbf
+**/*.pmtiles
+**/*.mbtiles
+
+# Development tooling and editor metadata.
+**/.idea
+**/.vscode
+**/*.swp
+**/*.swo
+.DS_Store
+Thumbs.db
+
+# Documentation - not needed at runtime.
+docs
+
+# CI configuration - not needed inside the image.
+.github
+
+# Test output and coverage reports.
+**/coverage
+**/.nyc_output
+
+# TypeScript incremental build info - rebuilt inside Docker.
+**/*.tsbuildinfo
+
+# Log files.
+**/*.log
+**/npm-debug.log*
+**/pnpm-debug.log*
+
+# Local infra data mounts (postgres data, minio data).
+infra/data
+
+# Scripts that are only used for local developer tooling.
+scripts

@@ -1,0 +1,12 @@
+{
+  "source": "https://www.outdooractive.com/en/crags/sochi/climbing-in-sochi/228148295/",
+  "fetched": "2026-08-10",
+  "method": "WebFetch (SSR)",
+  "category": "crags",
+  "total_count": 1,
+  "crags": [
+    { "id": "225707791", "name": "Adler Rocks", "routes_count": 26, "rating": null, "difficulty_range": null }
+  ],
+  "mentions_in_prose": ["Akhshtyr Gorge", "Krasnaya Polyana", "Alushta Rocks"],
+  "notes": "Only Adler Rocks has structured crag data; other names appear only in descriptive text."
+}

@@ -1,0 +1,105 @@
+# BigSochi production Caddyfile.
+# Termination point for all public HTTPS traffic on a single-VM deployment.
+# Internal services (postgres, graphhopper) are NOT exposed here intentionally:
+#   - Postgres must never be reachable from the internet (152-FZ + attack surface).
+#   - GraphHopper has no auth layer; internal routing calls come from the web
+#     container over the Docker bridge, not from browsers.
+#
+# TLS / Let's Encrypt in Russia (August 2026 situation):
+#   Let's Encrypt Subscriber Agreement v1.7 (effective June 4, 2026) and ZeroSSL
+#   both block certificate issuance for .RU and .SU domain zones.
+#   Buypass Go SSL shut down October 16, 2025 - do not reference it.
+#   Russian national CA (NCA via Gosuslugi) is NOT trusted by Chrome/Firefox/Safari.
+#   Resolution: register the public-facing hostname as a non-.ru TLD (.com, .io,
+#   etc.) and point it at the Russian VPS. LE works fine for non-.ru domains
+#   served from a Russian IP - the restriction is on the domain zone, not server IP.
+#   Caddy's automatic chain tries LE -> ZeroSSL; both work for non-.ru domains.
+#   Manual cert fallback: uncomment the tls directive below and mount the cert+key.
+#
+# Required env vars:
+#   DOMAIN      - public hostname, e.g. bigsochi.com (non-.ru TLD; see note above)
+#   ACME_EMAIL  - contact email for Let's Encrypt account
+
+{
+	# Global options block.
+	email {$ACME_EMAIL}
+
+	# Retain the default automatic HTTPS behaviour (LE -> ZeroSSL fallback).
+	# For non-.ru TLDs this works without any extra config.
+
+	# Remove the X-Powered-By header and Caddy's "Server" header leakage.
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$DOMAIN} {
+	# Compression. Caddy skips double-compression when upstream already sent
+	# Content-Encoding, so this is safe even when Next.js gzips responses.
+	encode zstd gzip
+
+	# Manual TLS cert fallback for edge cases (see comment block above).
+	# To activate: bind-mount the directory containing cert.pem and key.pem to
+	# /etc/caddy/certs/ (read-only) in the caddy service, uncomment the line
+	# below, and comment out the {$ACME_EMAIL} line in the global block above.
+	# tls /etc/caddy/certs/cert.pem /etc/caddy/certs/key.pem
+
+	# Security headers applied to ALL responses, regardless of which handle
+	# branch below serves the request.
+	# WHY route instead of a bare header block: in Caddy v2 a site-level header
+	# directive is its own handler and does NOT wrap the handle sub-routes that
+	# follow it - responses returned by an inner handle block bypass the
+	# site-level header handler entirely. Wrapping everything in a single route
+	# block guarantees the header directive executes first for every request
+	# before branching to the appropriate reverse_proxy.
+	route {
+		header {
+			Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			# Remove server identification.
+			-Server
+		}
+
+		# --- Tile delivery (PMTiles) ---
+		# Range requests are critical: MapLibre fetches arbitrary byte ranges from
+		# the .pmtiles archive. Caddy's reverse_proxy passes Range headers through
+		# to the tiles nginx service, which responds with 206 Partial Content.
+		# CORS headers let browser map clients (any origin) fetch tiles directly.
+		handle /tiles/* {
+			reverse_proxy tiles:8080 {
+				# Propagate the Range header so 206 responses flow correctly.
+				header_up Range {http.request.header.Range}
+				# Surface upstream health; remove the upstream from pool after 3 fails.
+				health_uri /
+				health_interval 15s
+				health_timeout 5s
+			}
+
+			# Long cache: tile files are immutable between deploys.
+			header Cache-Control "public, max-age=86400, immutable"
+
+			# CORS for tile clients (browsers fetching tiles cross-origin).
+			header Access-Control-Allow-Origin "*"
+			header Access-Control-Allow-Headers "Range, Content-Type"
+			header Access-Control-Expose-Headers "Content-Length, Content-Range"
+		}
+
+		# --- Next.js application ---
+		handle {
+			reverse_proxy web:3000 {
+				health_uri /api/health
+				health_interval 15s
+				health_timeout 5s
+			}
+		}
+	}
+
+	log {
+		output stderr
+		format json
+		level INFO
+	}
+}

@@ -1,0 +1,61 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.egg-info/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Data / generated artifacts (never commit heavy geo data)
+*.osm.pbf
+*.pmtiles
+*.mbtiles
+infra/data/
+services/graphhopper/data/
+services/graphhopper/graph-cache/
+services/tiles/data/
+
+# Generated deliverables
+sochi-design-system.zip
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Python tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local-only credentials written by tooling when running the stack in Docker.
+# The admin cabinet is gated by ADMIN_PASSWORD; when a container is started with
+# a generated one, it is dropped here so it survives the terminal scrollback.
+# NEVER commit it - it is a live credential for whatever host runs that image.
+.admin-password.local
+
+# Personal Claude Code tool-permission grants - machine-local, not shared config.
+.claude/settings.local.json
+
+# Raw Komoot API cache (scripts/fetch-komoot-tours.mjs). Fully regenerable and
+# holds user-generated Komoot content verbatim, which is ToS-sensitive to
+# redistribute (see data/scraped/sochi/README.md). The derived parsed/*.json
+# layers are the actual product and stay tracked.
+data/scraped/sochi/raw/komoot-api/

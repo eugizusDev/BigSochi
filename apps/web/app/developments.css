@@ -1,0 +1,540 @@
+/* Developments ("застройщики") layer: explorer page, cards, map popup.
+   Kept out of pages.css, which is already past the size where a reader can
+   find anything in it.
+
+   Visual direction: an editorial dossier next to a live map. The warm class
+   ramp (violet -> bronze) is the layer's identity and is the ONLY place these
+   hues appear, so a development never reads as a POI. */
+
+.page--developments {
+  padding: 0;
+  max-width: none;
+}
+
+.dev-explorer {
+  display: grid;
+  /* Panel is a fixed reading column; the map takes whatever is left. A fluid
+     panel would let card text reflow every time the window nudges. */
+  grid-template-columns: minmax(360px, 27vw) 1fr;
+  height: calc(100dvh - var(--header-h, 64px));
+  min-height: 520px;
+}
+
+.dev-explorer__panel {
+  overflow-y: auto;
+  padding: 1.75rem 1.5rem 3rem;
+  background: var(--color-quartz);
+  border-right: 1px solid var(--color-border);
+  /* Scroll shadow cue: the panel is a separate scroll context from the page. */
+  box-shadow: inset -12px 0 16px -16px rgb(15 23 42 / 0.25);
+}
+
+.dev-explorer__head {
+  margin-bottom: 1.5rem;
+}
+
+.dev-explorer__title {
+  font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0.35rem 0 0.5rem;
+  color: var(--color-text);
+}
+
+.dev-explorer__lead {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dev-explorer__lead--warn {
+  color: var(--color-terracotta);
+}
+
+.dev-explorer__empty {
+  margin: 2rem 0;
+  padding: 1.25rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-panel);
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+/* --- Filters ------------------------------------------------------------- */
+
+.dev-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+}
+
+.dev-filters__group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.dev-filters__legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.dev-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.dev-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--color-text);
+  background: var(--color-quartz-dim);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-out-expo),
+    border-color var(--duration-fast) var(--ease-out-expo),
+    transform var(--duration-fast) var(--ease-out-expo);
+}
+
+.dev-chip:hover {
+  border-color: oklch(70% 0.02 240);
+  transform: translateY(-1px);
+}
+
+.dev-chip:focus-visible {
+  outline: 2px solid var(--color-azure);
+  outline-offset: 2px;
+}
+
+.dev-chip--active {
+  background: var(--color-slate-deep);
+  border-color: var(--color-slate-deep);
+  color: #fff;
+}
+
+.dev-chip__count {
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+
+.dev-filters__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.dev-filters__toggle input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-slate-deep);
+  cursor: pointer;
+}
+
+.dev-filters__reset {
+  align-self: flex-start;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--color-azure);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- Card list ----------------------------------------------------------- */
+
+.dev-explorer__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dev-card {
+  position: relative;
+  padding: 1rem 1rem 0.875rem 1.25rem;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  transition:
+    border-color var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-normal) var(--ease-out-expo),
+    transform var(--duration-fast) var(--ease-out-expo);
+}
+
+/* The class colour enters as a left rail rather than as a filled card: it must
+   read as a category marker, not as a mood. */
+.dev-card::before {
+  content: '';
+  position: absolute;
+  inset: 0.75rem auto 0.75rem 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--dev-tone, var(--color-slate-raised));
+}
+
+.dev-card:hover,
+.dev-card--active {
+  border-color: var(--dev-tone, var(--color-slate-raised));
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-2px);
+}
+
+/* Wraps as a unit rather than letting a long type label ("Гостиничный
+   комплекс") break mid-phrase and shove the star rating onto a ragged second
+   line. If the row cannot fit, the stars move down whole. */
+.dev-card__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.dev-card__class {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--dev-tone, var(--color-slate-raised));
+}
+
+.dev-card__type {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.dev-card__stars {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: #ca8a04;
+  letter-spacing: 0.05em;
+}
+
+.dev-card__title {
+  margin: 0 0 0.15rem;
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.dev-card__link {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dev-card__link:hover {
+  color: var(--dev-tone, var(--color-azure));
+}
+
+.dev-card__link:focus-visible {
+  outline: 2px solid var(--color-azure);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.dev-card__developer {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+/* Price is the field a buyer triages on, so it gets the largest type on the
+   card - hierarchy by scale contrast, not by colour alone. */
+.dev-card__price {
+  margin: 0 0 0.625rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+}
+
+.dev-card__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.4rem 0.75rem;
+  margin: 0 0 0.625rem;
+}
+
+.dev-card__fact dt {
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.dev-card__fact dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text);
+}
+
+.dev-card__address {
+  margin: 0 0 0.625rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.dev-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.dev-card__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border-radius: var(--radius-badge);
+  white-space: nowrap;
+}
+
+.dev-card__badge--escrow {
+  color: oklch(45% 0.11 163);
+  background: oklch(95% 0.04 163);
+}
+
+.dev-card__badge--approx {
+  color: var(--color-muted);
+  background: var(--color-quartz-dim);
+  border: 1px dashed var(--color-border);
+}
+
+.dev-card__note {
+  margin: 0.625rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--color-border);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+/* --- Map pane ------------------------------------------------------------ */
+
+.dev-explorer__map {
+  position: relative;
+  min-height: 320px;
+}
+
+/* --- Map popup ----------------------------------------------------------- */
+
+.dev-popup {
+  min-width: 200px;
+}
+
+.dev-popup__badge {
+  display: inline-block;
+  margin-bottom: 0.4rem;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--dev-tone, var(--color-slate-raised));
+  border-radius: var(--radius-badge);
+}
+
+.dev-popup__title {
+  margin: 0 0 0.15rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+
+.dev-popup__developer {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.dev-popup__meta {
+  margin: 0 0 0.35rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.dev-popup__address {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.dev-popup__approx {
+  margin: 0.4rem 0 0;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+.dev-popup__open {
+  margin-top: 0.625rem;
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--color-slate-deep);
+  border: 0;
+  border-radius: var(--radius-badge);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out-expo);
+}
+
+.dev-popup__open:hover {
+  background: var(--color-slate-raised);
+}
+
+/* --- Planner layer toggle ------------------------------------------------ */
+
+/* Floats over the planner map at the BOTTOM of the existing top-right stack.
+   Measured, not guessed: that column already holds the basemap switcher, the
+   zoom group, the offline-pack button and the geolocate control, whose lowest
+   edge sits ~117px below the map's top. Anything higher overlaps them.
+   Glass, because docs/design/01 s.3 reserves that treatment for surfaces
+   ABOVE the map. */
+.dev-layer-toggle {
+  position: absolute;
+  top: 7.75rem;
+  right: 0.75rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--glass-light);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-out-expo),
+    color var(--duration-fast) var(--ease-out-expo);
+}
+
+.dev-layer-toggle:hover {
+  background: #fff;
+}
+
+.dev-layer-toggle:focus-visible {
+  outline: 2px solid var(--color-azure);
+  outline-offset: 2px;
+}
+
+.dev-layer-toggle--on {
+  color: #fff;
+  background: #831843;
+  border-color: #831843;
+}
+
+/* Colour swatch doubles as the legend: this hue is the developments layer. */
+.dev-layer-toggle__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #be123c;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.6);
+}
+
+.dev-layer-toggle--on .dev-layer-toggle__dot {
+  background: #fff;
+  box-shadow: none;
+}
+
+.dev-layer-toggle__count {
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+@media (max-width: 780px) {
+  .dev-layer-toggle {
+    top: auto;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    right: auto;
+  }
+}
+
+/* --- Responsive ---------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .dev-explorer {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  /* Map first on small screens: it is the thing that does not survive being
+     scrolled past, and a 60vh pane is still a usable map. */
+  .dev-explorer__map {
+    order: -1;
+    height: 60vh;
+  }
+
+  .dev-explorer__panel {
+    border-right: 0;
+    border-top: 1px solid var(--color-border);
+    box-shadow: none;
+    overflow-y: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dev-chip,
+  .dev-card {
+    transition: none;
+  }
+
+  .dev-chip:hover,
+  .dev-card:hover,
+  .dev-card--active {
+    transform: none;
+  }
+}

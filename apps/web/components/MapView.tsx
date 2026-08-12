@@ -1,0 +1,94 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import type { PaddingOptions } from 'maplibre-gl';
+import type {
+  Poi,
+  PoiCategory,
+  LngLat,
+  ComputedRoute,
+  BasemapId,
+  Isochrone,
+  DevelopmentWithDeveloper,
+} from '@bigsochi/domain';
+import type { OverviewRoute } from '@bigsochi/ui';
+
+// MapLibre touches window at import time, so load the map client-only.
+const CityMap = dynamic(() => import('@bigsochi/ui').then((m) => m.CityMap), {
+  ssr: false,
+  loading: () => <div className="map-skeleton" />,
+});
+
+export type MapViewProps = {
+  readonly pois: Poi[];
+  readonly tilesUrl: string;
+  readonly basemap?: BasemapId;
+  readonly route?: ComputedRoute | null;
+  readonly waypoints?: readonly LngLat[];
+  readonly onClickPoint?: (point: LngLat) => void;
+  readonly onSelectPoi?: (poiId: string) => void;
+  readonly highlightPoiId?: string | null;
+  readonly scrubProgress?: number | null;
+  readonly isochrone?: Isochrone | null;
+  readonly visibleCategories?: readonly PoiCategory[];
+  readonly developments?: readonly DevelopmentWithDeveloper[];
+  readonly showDevelopments?: boolean;
+  readonly onSelectDevelopment?: (slug: string) => void;
+  readonly highlightDevelopmentId?: string | null;
+  readonly overviewRoutes?: readonly OverviewRoute[];
+  readonly onSelectOverviewRoute?: (id: string) => void;
+  readonly overviewFitKey?: string;
+  readonly initialCenter?: readonly [number, number];
+  readonly initialZoom?: number;
+  readonly fitPadding?: number | PaddingOptions;
+};
+
+export function MapView({
+  pois,
+  tilesUrl,
+  basemap = 'schematic',
+  route = null,
+  waypoints = [],
+  onClickPoint,
+  onSelectPoi,
+  highlightPoiId = null,
+  scrubProgress = null,
+  isochrone = null,
+  visibleCategories,
+  developments,
+  showDevelopments = false,
+  onSelectDevelopment,
+  highlightDevelopmentId = null,
+  overviewRoutes,
+  onSelectOverviewRoute,
+  overviewFitKey,
+  initialCenter = [39.92, 43.6],
+  initialZoom = 10,
+  fitPadding,
+}: MapViewProps) {
+  return (
+    <CityMap
+      tilesUrl={tilesUrl}
+      basemap={basemap}
+      pois={pois}
+      route={route}
+      waypoints={waypoints}
+      onClickPoint={onClickPoint}
+      onSelectPoi={onSelectPoi}
+      highlightPoiId={highlightPoiId}
+      scrubProgress={scrubProgress}
+      isochrone={isochrone}
+      visibleCategories={visibleCategories}
+      developments={developments}
+      showDevelopments={showDevelopments}
+      onSelectDevelopment={onSelectDevelopment}
+      highlightDevelopmentId={highlightDevelopmentId}
+      overviewRoutes={overviewRoutes}
+      onSelectOverviewRoute={onSelectOverviewRoute}
+      overviewFitKey={overviewFitKey}
+      initialCenter={initialCenter}
+      initialZoom={initialZoom}
+      fitPadding={fitPadding}
+    />
+  );
+}

@@ -1,0 +1,303 @@
+# BigSochi production compose - single-VM deployment (Yandex Cloud / Selectel).
+#
+# Scale-out checklist (when you outgrow one VM):
+#   1. Extract postgres to a managed DB (Yandex Managed PostgreSQL) - update
+#      DATABASE_URL in .env.production and remove the postgres service here.
+#   2. Extract tiles volume to object storage (Yandex Object Storage / S3-compat).
+#   3. Move pipeline to a separate VM or managed batch service.
+#   4. Put Caddy behind a load balancer and run multiple web replicas.
+#   5. Replace named volumes with network-attached block devices.
+# For now: one VM, one operator, validate fast.
+#
+# Required before first deploy:
+#   cp .env.example .env.production && $EDITOR .env.production
+#   docker compose -f infra/docker-compose.prod.yml pull
+#   docker compose -f infra/docker-compose.prod.yml build
+#   docker compose -f infra/docker-compose.prod.yml up -d
+#
+# Secrets: all via env_file: .env.production - no hardcoded credentials here.
+# 152-FZ: postgres must run on a Russian cloud host (see ADR-007).
+
+name: bigsochi-prod
+
+networks:
+  # internal: true - service mesh with no internet egress. Every service except
+  # caddy sits here. Outbound access is only needed during image build and the
+  # one-time GraphHopper OSM import (run manually before first deploy).
+  internal:
+    internal: true
+  # edge: caddy-only network that needs outbound internet for ACME/Let's Encrypt.
+  # Attach caddy to BOTH networks; all other services stay on internal only.
+  edge: {}
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  # gh-data removed: OSM input is a bind mount (./data/osm) produced by
+  # infra/scripts/prepare-osm.sh and pre-seeded before first deploy.
+  gh-cache:
+  tile-data:
+
+services:
+  # --------------------------------------------------------------------------
+  # Caddy - sole public entry point. Only service with host port bindings.
+  # --------------------------------------------------------------------------
+  caddy:
+    image: caddy:2.11.4-alpine
+    restart: unless-stopped
+    ports:
+      # Port 80 must be open for HTTP-01 ACME challenge (Let's Encrypt).
+      # Caddy upgrades to HTTPS automatically; don't block 80 at the firewall.
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Persist TLS certs across restarts (avoids LE rate-limit on re-issue).
+      - caddy_data:/data
+      # Mounted at /etc/caddy so manual cert files can be dropped here if needed.
+      - caddy_config:/config
+    env_file:
+      - ../.env.production
+    networks:
+      - internal
+      - edge
+    depends_on:
+      web:
+        condition: service_healthy
+      tiles:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+        reservations:
+          memory: 64m
+
+  # --------------------------------------------------------------------------
+  # Next.js web application (built from apps/web/Dockerfile).
+  # --------------------------------------------------------------------------
+  web:
+    build:
+      # Context must be the monorepo root: apps/web/Dockerfile copies
+      # pnpm-lock.yaml, pnpm-workspace.yaml, turbo.json, and package.json
+      # files from the root, which are not reachable from apps/web/.
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        # NEXT_PUBLIC_* vars are baked into the JS bundle at build time by
+        # Next.js. Passing them only via env_file at runtime has no effect.
+        NEXT_PUBLIC_TILES_URL: ${NEXT_PUBLIC_TILES_URL}
+        NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL}
+    restart: unless-stopped
+    # No ports: key - reachable from caddy over the internal network only.
+    expose:
+      - '3000'
+    env_file:
+      - ../.env.production
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --spider http://localhost:3000/api/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+        reservations:
+          memory: 256m
+
+  # --------------------------------------------------------------------------
+  # PostgreSQL + PostGIS. PRIMARY personal-data DB - must stay on Russian cloud.
+  # Never expose port 5432 to the host interface on a public VPS.
+  # --------------------------------------------------------------------------
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    # expose (no ports key) - reachable only within the internal network.
+    expose:
+      - '5432'
+    env_file:
+      - ../.env.production
+    # postgis image does NOT parse DATABASE_URL; individual vars are required.
+    # Keep POSTGRES_USER/PASSWORD/DB in sync with the DATABASE_URL in .env.production.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - internal
+    healthcheck:
+      # Uses the same vars exposed above so the check survives a credential rotation.
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: '2.0'
+        reservations:
+          memory: 512m
+
+  # --------------------------------------------------------------------------
+  # GraphHopper routing engine. Internal only - no auth layer, never expose.
+  # Memory limit here is for SERVING mode (clipped ~17 MB Sochi extract).
+  # OSM data must be pre-seeded before first deploy:
+  #   infra/scripts/prepare-osm.sh  -> produces infra/data/osm/sochi.osm.pbf
+  # Mount that directory so GraphHopper reads the local extract instead of
+  # downloading the full ~300 MB federal-district file inside the container.
+  # For the one-time graph import raise memory via docker-compose.override.yml
+  # (JAVA_OPTS=-Xmx4g), then restore the default after import completes.
+  # --------------------------------------------------------------------------
+  graphhopper:
+    build:
+      context: ../services/graphhopper
+    restart: unless-stopped
+    expose:
+      - '8989'
+    env_file:
+      - ../.env.production
+    environment:
+      # -Xmx1g matches the clipped extract size; override for initial import.
+      JAVA_OPTS: -Xmx1g
+    volumes:
+      - ./data/osm:/gh/data
+      - gh-cache:/gh/graph-cache
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --spider http://localhost:8989/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # First graph build from a fresh extract can take several minutes.
+      start_period: 300s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          memory: 1500m
+          cpus: '1.0'
+        reservations:
+          memory: 768m
+
+  # --------------------------------------------------------------------------
+  # Tile server (nginx) - serves the sochi.pmtiles archive with Range support.
+  # Internal only; Caddy proxies /tiles/* here and passes Range headers through.
+  # Elevation: generate tiles once with services/tiles/generate.sh, then mount
+  # the output directory as tile-data volume.
+  # --------------------------------------------------------------------------
+  tiles:
+    build:
+      context: ../services/tiles
+    restart: unless-stopped
+    expose:
+      - '8080'
+    volumes:
+      - tile-data:/usr/share/nginx/html:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --spider http://localhost:8080/ || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+        reservations:
+          memory: 64m
+
+  # --------------------------------------------------------------------------
+  # Pipeline ETL worker. Runs idle by default; seed on demand:
+  #   docker compose -f infra/docker-compose.prod.yml run --rm pipeline \
+  #     uv run --no-dev python -m pipeline.etl.seed
+  # on-failure:3 prevents infinite restart loops on bad ETL data.
+  # Higher log budget because seed runs emit volume import logs.
+  # --------------------------------------------------------------------------
+  pipeline:
+    build:
+      context: ../services/pipeline
+    restart: on-failure:3
+    expose: []
+    env_file:
+      - ../.env.production
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: '20m'
+        max-file: '3'
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+        reservations:
+          memory: 128m
+
+  # --------------------------------------------------------------------------
+  # DB migration runner. One-shot: runs forward-only SQL in packages/db/drizzle/
+  # and exits 0. Invoke before bringing up web for the first time or after a
+  # schema change:
+  #   docker compose -f infra/docker-compose.prod.yml run --rm migrate
+  # restart: "no" ensures it never loops on success.
+  # --------------------------------------------------------------------------
+  migrate:
+    build:
+      context: ..
+      dockerfile: packages/db/Dockerfile
+    restart: 'no'
+    env_file:
+      - ../.env.production
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: '5m'
+        max-file: '3'

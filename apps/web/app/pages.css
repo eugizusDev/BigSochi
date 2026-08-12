@@ -1,0 +1,1599 @@
+/* ===== landing ===== */
+/* === Landing page (lp-) ================================================== */
+
+.lp-page {
+  width: 100%;
+  /* The hero contour texture bleeds past its 1240px box on purpose (see
+     .lp-hero::before), which added ~360px of real horizontal scroll at a
+     1262px viewport. Clipping here - on the element that is exactly viewport
+     width - keeps the full-bleed look and kills the scrollbar.
+     `clip`, not `hidden`: `hidden` would make this a scroll container, and a
+     scroll-container ancestor silently breaks the sticky site header. `clip`
+     also legally pairs with `visible` on the other axis, which `hidden`
+     does not - `overflow-x: hidden` would force overflow-y to auto. */
+  overflow-x: clip;
+}
+
+/* --- Hero ---------------------------------------------------------------- */
+
+.lp-hero {
+  position: relative;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-section) 1.25rem 3rem;
+  isolation: isolate;
+  /* The 3D canvas child (.lp-hero3d) is now interactive; if this parent box kept
+     intercepting, it would swallow terrain hover over bare areas. none here makes
+     the parent transparent to events - the controls below opt back in. */
+  pointer-events: none;
+}
+
+/* --- Hero atmosphere ------------------------------------------------------
+   Two scroll-parallaxed layers behind the hero (see HeroAtmosphere.tsx). The
+   depth cue is that they separate at different rates as you scroll; a single
+   moving layer just reads as the page sliding.
+
+   Both are pointer-events: none and aria-hidden - pure atmosphere. They live
+   in a wrapper rather than on ::before so the scroll transform can be applied
+   to real elements (a pseudo-element cannot take a motion value). */
+.lp-atmo {
+  position: absolute;
+  inset: -10% -30% auto -30%;
+  height: 150%;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Far layer: the topographic contour field. */
+.lp-atmo__contour {
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    circle at 22% 32%,
+    transparent 0 38px,
+    oklch(59% 0.13 240 / 0.07) 38px 39px
+  );
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+  will-change: transform;
+}
+
+/* Near layer: a soft colour wash sampled from the elevation scale - coast azure
+   into alpine violet, the same semantic gradient the map uses. Blurred hard
+   enough to read as light rather than as shapes. */
+.lp-atmo__aurora {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 90%;
+  filter: blur(90px);
+  opacity: 0.55;
+  background:
+    radial-gradient(38% 46% at 18% 22%, oklch(59% 0.13 240 / 0.5), transparent 70%),
+    radial-gradient(34% 40% at 72% 12%, oklch(60% 0.11 183 / 0.42), transparent 72%),
+    radial-gradient(30% 38% at 52% 48%, oklch(60% 0.15 295 / 0.28), transparent 74%);
+  will-change: transform, opacity;
+}
+
+/* --- 3D terrain layer -----------------------------------------------------
+   Sits in the same slot as .lp-atmo and directly on top of it, so the WebGPU
+   terrain cross-fades in over the CSS gradient rather than replacing it. Both
+   are inside .lp-hero's `isolation: isolate` stacking context, so the negative
+   z-index stays behind the hero text without escaping to the page root.
+
+   pointer-events: AUTO here is what makes the terrain interactive (cursor
+   parallax, the ripple + glow on the surface, marker hover). On its own that
+   would let the canvas eat clicks meant for the headline's CTAs - so .lp-hero
+   itself is pointer-events:none (its box stops intercepting over bare terrain)
+   and only the interactive controls (.lp-hero__actions) re-enable events above
+   the canvas. Buttons stay clickable; the terrain becomes hoverable. */
+.lp-hero3d {
+  position: absolute;
+  inset: -10% -30% auto -30%;
+  height: 150%;
+  z-index: -1;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.lp-hero3d__canvas {
+  position: absolute;
+  inset: 0;
+  /* TWO masks, intersected (mask-composite: intersect).
+
+     Vertical: dissolves the terrain into the stat band instead of ending on a
+     hard rectangular edge.
+
+     Horizontal: this one is a legibility fix, not decoration. The headline and
+     lead sit in the left ~45% of the hero, and the terrain was rendering
+     straight through them - "до вершин" in teal over green ridges, and the grey
+     lead paragraph over mid-tones, were both close to unreadable. Fading the
+     canvas out across the text column means the type always lands on the page
+     background while the massif still fills the right side.
+
+     Doing this in the mask rather than by adding a scrim ON TOP keeps the
+     terrain's own silhouette intact - a scrim would flatten the ridgeline into
+     a grey wash exactly where it is most legible. */
+  mask-image: linear-gradient(to bottom, black 58%, transparent 94%),
+    linear-gradient(to right, transparent 4%, rgb(0 0 0 / 0.35) 26%, black 52%);
+  -webkit-mask-image: linear-gradient(to bottom, black 58%, transparent 94%),
+    linear-gradient(to right, transparent 4%, rgb(0 0 0 / 0.35) 26%, black 52%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+
+/* Below 780px the hero text spans the full width, so a horizontal fade would
+   erase the terrain entirely. There the vertical dissolve alone does the job,
+   and the terrain reads as a band under the copy. */
+@media (max-width: 780px) {
+  .lp-hero3d__canvas {
+    mask-image: linear-gradient(to bottom, transparent 6%, black 46%, transparent 96%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 6%, black 46%, transparent 96%);
+    mask-composite: add;
+    -webkit-mask-composite: source-over;
+  }
+}
+
+.lp-hero3d__canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Hover label for a hero marker: real place, real elevation. Non-interactive so
+   it never steals the pointer from the terrain underneath it. */
+.lp-hero-marker-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.28rem 0.6rem;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: rgb(255 255 255 / 0.94);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-badge);
+  box-shadow: var(--shadow-lift);
+  pointer-events: none;
+}
+
+.lp-hero-marker-label em {
+  font-style: normal;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+/* Scroll affordance: a hairline that drains downward on a loop. Absolute, so it
+   adds no layout height. Hidden on short viewports where it would collide with
+   the stat band, and killed entirely under reduced motion. */
+.lp-hero__scroll-cue {
+  position: absolute;
+  left: 1.25rem;
+  bottom: 0.35rem;
+  width: 1px;
+  height: 46px;
+  overflow: hidden;
+  background: var(--color-border);
+}
+
+.lp-hero__scroll-line {
+  display: block;
+  width: 100%;
+  height: 46px;
+  background: linear-gradient(to bottom, transparent, var(--color-azure));
+  animation: lp-scroll-drain 2.4s var(--ease-out-expo) infinite;
+}
+
+@keyframes lp-scroll-drain {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero__scroll-cue {
+    display: none;
+  }
+}
+
+@media (max-height: 700px), (max-width: 780px) {
+  .lp-hero__scroll-cue {
+    display: none;
+  }
+}
+
+.lp-hero__text {
+  max-width: 640px;
+}
+
+.lp-hero__eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-emerald);
+}
+
+.lp-hero__title {
+  margin: 0;
+  font-family: var(--font-display), var(--font-text), sans-serif;
+  font-size: var(--text-hero);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  background: linear-gradient(
+    115deg,
+    var(--color-azure) 0%,
+    var(--color-emerald) 55%,
+    var(--color-slate-deep) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lp-hero__lead {
+  max-width: 44ch;
+  margin: 1.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.lp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  /* Re-enable events for the CTAs: their .lp-hero parent is pointer-events:none
+     so the terrain canvas beneath stays hoverable. */
+  pointer-events: auto;
+}
+
+.lp-hero__band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem 3rem;
+  margin: 3rem 0 0;
+  padding: 1.5rem 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.lp-hero__stat dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-muted);
+}
+
+.lp-hero__stat dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+}
+
+/* --- CTA buttons --------------------------------------------------------- */
+
+/* Magnetic CTA wrapper (MagneticLink.tsx). Declared in CSS rather than inline
+   so the mobile layer can override `display` - an inline style would outrank
+   any class rule and make the override silently dead. */
+.magnetic {
+  display: inline-flex;
+}
+
+.magnetic__label {
+  display: inline-flex;
+  align-items: center;
+}
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.7rem 1.5rem;
+  border-radius: var(--radius-badge);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-fast) var(--ease-out-expo),
+    color var(--duration-fast) var(--ease-out-expo);
+}
+
+.lp-btn--primary {
+  background: var(--color-azure);
+  color: white;
+  box-shadow: 0 4px 14px oklch(59% 0.13 240 / 0.35);
+}
+
+.lp-btn--primary:hover {
+  background: oklch(54% 0.14 240);
+  box-shadow: 0 6px 18px oklch(59% 0.13 240 / 0.45);
+}
+
+.lp-btn--secondary {
+  background: var(--color-quartz-dim);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.lp-btn--secondary:hover {
+  background: var(--color-sand);
+  border-color: var(--color-muted);
+}
+
+.lp-btn--outline {
+  background: transparent;
+  color: var(--color-azure);
+  border: 1.5px solid var(--color-azure);
+  padding: 0.6rem 1.25rem;
+}
+
+.lp-btn--outline:hover {
+  background: oklch(59% 0.13 240 / 0.08);
+}
+
+/* --- Stat band ----------------------------------------------------------- */
+
+.lp-statband {
+  background: var(--color-slate-deep);
+  color: var(--color-quartz);
+  padding: 2.5rem 1.25rem;
+}
+
+.lp-statband__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem 4rem;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.lp-statband__item dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: oklch(75% 0.02 240);
+}
+
+.lp-statband__item dd {
+  margin: 0.25rem 0 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.lp-statband__item--total dd {
+  color: var(--color-azure-light);
+}
+
+/* --- Feature row --------------------------------------------------------- */
+
+.lp-feature {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-section) 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.lp-feature:last-of-type {
+  border-bottom: 0;
+}
+
+.lp-feature--reversed .lp-feature__text {
+  order: 2;
+}
+
+.lp-feature--reversed .lp-feature__visual {
+  order: 1;
+}
+
+.lp-feature__eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--color-emerald);
+}
+
+.lp-feature__title {
+  margin: 0 0 1rem;
+  font-family: var(--font-display), var(--font-text), sans-serif;
+  font-size: var(--text-section);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--color-text);
+}
+
+.lp-feature__body {
+  margin: 0 0 1.75rem;
+  color: var(--color-muted);
+  font-size: 1rem;
+  line-height: 1.65;
+  max-width: 42ch;
+}
+
+/* --- Feature visuals ----------------------------------------------------- */
+
+.lp-visual {
+  position: relative;
+  border-radius: var(--radius-sheet);
+  overflow: hidden;
+  background: var(--color-quartz-dim);
+  border: 1px solid var(--color-border);
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.lp-visual__svg {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+
+.lp-visual__badge {
+  position: absolute;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-slate-deep);
+  color: white;
+}
+
+.lp-visual__badge-num {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-emerald);
+}
+
+.lp-visual__badge-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: oklch(75% 0.02 240);
+}
+
+.lp-visual--gems {
+  gap: 0.6rem;
+  padding: 1.25rem;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.lp-visual__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem 0.65rem 1rem;
+  border-radius: var(--radius-badge);
+  background: white;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--card-color, var(--color-border));
+  transform: translateX(var(--card-offset, 0));
+}
+
+.lp-visual__card-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.lp-visual__card-meta {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.lp-visual--offline {
+  padding: 1.5rem;
+  gap: 0.75rem;
+}
+
+.lp-visual__caption {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* --- Category grid ------------------------------------------------------- */
+
+.lp-catgrid {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-section) 1.25rem calc(var(--space-section) * 1.5);
+}
+
+.lp-catgrid__head {
+  margin-bottom: 2rem;
+}
+
+.lp-catgrid__title {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display), var(--font-text), sans-serif;
+  font-size: var(--text-section);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+}
+
+.lp-catgrid__sub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--color-muted);
+}
+
+.lp-catgrid__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The reveal wrapper sits between the grid item (<li>) and the tile. It must
+   be transparent to layout, or the tile loses the equal-height the grid gives
+   the row and the icons stop lining up across the row. */
+.lp-catgrid__cell {
+  height: 100%;
+}
+
+.lp-cattile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1.1rem 1rem 1rem;
+  border-radius: var(--radius-panel);
+  background: white;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--cat-tone, var(--color-border));
+  text-decoration: none;
+  color: var(--color-text);
+  transition:
+    box-shadow var(--duration-normal) var(--ease-out-expo),
+    transform var(--duration-normal) var(--ease-out-expo);
+}
+
+.lp-cattile:hover {
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-2px);
+}
+
+.lp-cattile__icon {
+  color: var(--cat-tone, var(--color-muted));
+}
+
+.lp-cattile__label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.lp-cattile__count {
+  margin-top: auto;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+/* --- Landing responsive -------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .lp-feature {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .lp-feature--reversed .lp-feature__text,
+  .lp-feature--reversed .lp-feature__visual {
+    order: unset;
+  }
+
+  .lp-feature__visual {
+    max-width: 480px;
+  }
+}
+
+@media (max-width: 600px) {
+  .lp-hero__band {
+    gap: 1.5rem 2rem;
+  }
+
+  .lp-statband__grid {
+    gap: 1.5rem 2.5rem;
+  }
+
+  .lp-catgrid__list {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+}
+
+/* ===== places ===== */
+/* --- /places index -------------------------------------------------------- */
+.places-index__head {
+  padding: var(--space-section) 0 2rem;
+}
+.places-index__title {
+  margin: 0 0 1rem;
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--text-section);
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.places-index__lead {
+  max-width: 60ch;
+  margin: 0 0 2rem;
+  color: var(--color-muted);
+}
+.places-index__lead--warn {
+  color: var(--color-terracotta);
+}
+.places-index__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+/* Category tile card */
+.places-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-panel);
+  background: var(--color-quartz-dim);
+  border: 1px solid var(--color-border);
+  text-decoration: none;
+  color: var(--color-text);
+  transition: transform var(--duration-fast) var(--ease-out-expo),
+              box-shadow var(--duration-fast) var(--ease-out-expo);
+}
+.places-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-float);
+}
+.places-tile__icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-badge);
+  background: color-mix(in oklch, var(--places-tone) 12%, transparent);
+  color: var(--places-tone);
+}
+.places-tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.places-tile__label {
+  font-weight: 650;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+.places-tile__intro {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.places-tile__count {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--places-tone);
+  align-self: flex-start;
+  padding-top: 0.15rem;
+}
+
+/* --- /places/[category] --------------------------------------------------- */
+.places-cat__head {
+  padding: var(--space-section) 0 2rem;
+}
+.places-cat__title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--text-section);
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.places-cat__intro {
+  max-width: 65ch;
+  margin: 0 0 0.75rem;
+  color: var(--color-muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.places-cat__tally {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-emerald);
+}
+
+/* Understated on purpose: this heading exists to keep the document outline
+   valid, so it must not compete with the h1 for attention. */
+.places-cat__list-heading {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-text), sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.places-cat__notice {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-badge);
+  background: oklch(55% 0.21 17 / 0.07);
+  color: var(--color-terracotta);
+  font-size: 0.9rem;
+}
+.places-cat__empty {
+  color: var(--color-muted);
+  font-size: 0.95rem;
+}
+
+/* Place listing grid (used by PlacesList client component) */
+.places-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .places-index__grid,
+  .places-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== blog ===== */
+.blog-index { }
+.blog-index__head { padding: var(--space-section) 0 2rem; }
+.blog-index__title { font-family: var(--font-display), sans-serif; font-size: var(--text-section); font-weight: 700; margin: 0.25rem 0 0.75rem; }
+.blog-index__lead { color: var(--color-muted); max-width: 60ch; margin: 0; }
+.blog-index__list { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 1.25rem; }
+
+.blog-card { border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: white; transition: box-shadow var(--duration-fast) var(--ease-out-expo); }
+.blog-card:hover { box-shadow: var(--shadow-float); }
+.blog-card__link { display: block; padding: 1.5rem 1.75rem; text-decoration: none; color: inherit; }
+.blog-card__meta { display: flex; gap: 1rem; margin-bottom: 0.5rem; }
+.blog-card__date, .blog-card__reading { font-size: 0.85rem; color: var(--color-muted); }
+.blog-card__title { font-family: var(--font-display), sans-serif; font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; line-height: 1.3; }
+.blog-card__excerpt { color: var(--color-muted); margin: 0 0 1rem; line-height: 1.55; }
+.blog-card__cta { font-size: 0.9rem; color: var(--color-azure); font-weight: 600; }
+
+.article-page { max-width: 760px; }
+.article__header { padding: var(--space-section) 0 2rem; }
+.article__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  margin: -0.5rem -0.75rem 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+.article__back:hover { color: var(--color-text); }
+.article__back--footer {
+  margin: 2.5rem 0 0;
+  color: var(--color-azure);
+  font-weight: 600;
+}
+
+/* Breadcrumb trail. Mirrors the BreadcrumbList JSON-LD; kept visually quiet so
+   it orients without competing with the H1. */
+.crumbs { margin: 0 0 0.75rem; }
+.crumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+.crumbs__link { color: var(--color-muted); text-decoration: none; }
+.crumbs__link:hover { color: var(--color-azure); text-decoration: underline; }
+.crumbs__item--current {
+  color: var(--color-text);
+  font-weight: 600;
+  /* The current crumb carries the full article title (to match JSON-LD), which
+     can be long. Truncate visually so it never wraps the trail onto two lines;
+     the DOM text stays complete for crawlers. */
+  max-width: min(48ch, 60vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.article__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; margin: 1.25rem 0 0.75rem; }
+.article__date, .article__reading, .article__updated { font-size: 0.85rem; color: var(--color-muted); }
+/* Section tag: the editorial category, doubling as a visible keyword anchor. */
+.article__section-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-emerald);
+}
+.article__title { font-family: var(--font-display), sans-serif; font-size: clamp(1.75rem, 1rem + 3vw, 2.75rem); font-weight: 700; margin: 0 0 0.75rem; line-height: 1.15; }
+.article__excerpt { font-size: 1.1rem; color: var(--color-muted); margin: 0; line-height: 1.5; }
+
+.article__body { margin-top: 2.5rem; }
+.article__paragraph { line-height: 1.7; margin: 0 0 1.25rem; }
+.article__heading { font-family: var(--font-display), sans-serif; font-size: 1.35rem; font-weight: 700; margin: 2.5rem 0 0.75rem; }
+
+.itinerary__list { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 0; }
+.itinerary__stop { display: grid; grid-template-columns: 5rem 1fr; gap: 1rem; padding: 1.25rem 0; border-top: 1px solid var(--color-border); }
+.itinerary__stop-time { font-family: var(--font-display), sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--color-azure); padding-top: 0.2rem; }
+.itinerary__stop-title { font-size: 1.05rem; font-weight: 600; margin: 0 0 0.35rem; }
+.itinerary__stop-text { color: var(--color-muted); margin: 0; line-height: 1.6; font-size: 0.95rem; }
+
+/* Catalogue-backed facts sit visually apart from the prose: everything on this
+   line came out of the database, and the reader should be able to tell. */
+.itinerary__stop-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.9rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+}
+
+.itinerary__stop-elev {
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-quartz-dim);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.itinerary__stop-link {
+  /* Inline in prose flow, so no min-height / margin trick. A modest vertical
+     padding still gives thumbs a slightly wider target than pure text-baseline. */
+  display: inline-block;
+  padding: 0.25rem 0;
+  color: var(--color-azure);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.itinerary__stop-link:hover,
+.itinerary__stop-link:focus-visible {
+  text-decoration: underline;
+}
+
+.article__list-section { margin-top: 2rem; }
+.article__bullet-list { padding-left: 1.25rem; margin: 0.75rem 0; }
+.article__bullet-item { margin-bottom: 0.4rem; line-height: 1.55; }
+
+.article__note { background: var(--color-sand); border-left: 3px solid var(--color-terracotta); border-radius: 0 var(--radius-badge) var(--radius-badge) 0; padding: 1rem 1.25rem; margin: 2rem 0; }
+.article__note p { margin: 0; font-size: 0.95rem; color: var(--color-muted); line-height: 1.6; }
+
+.article__plan-cta { margin-top: 3rem; padding: 1.75rem; background: var(--color-slate-deep); border-radius: var(--radius-panel); text-align: center; }
+.article__plan-cta-text { color: rgb(255 255 255 / 0.8); margin: 0 0 1.25rem; line-height: 1.5; }
+.article__plan-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  background: var(--color-azure);
+  color: white;
+  padding: 0.85rem 1.6rem;
+  border-radius: var(--radius-badge);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: opacity var(--duration-fast) var(--ease-out-expo);
+}
+.article__plan-cta-btn:hover { opacity: 0.85; }
+.article__plan-cta-note { margin: 1rem 0 0; font-size: 0.78rem; line-height: 1.5; color: rgb(255 255 255 / 0.55); }
+
+/* ===== features ===== */
+/* --- Features page (/features) ------------------------------------------ */
+
+.feat-page {
+  padding-bottom: 6rem;
+}
+
+.feat-head {
+  padding: var(--space-section) 0 2.5rem;
+  max-width: 56ch;
+}
+
+.feat-head__title {
+  margin: 0 0 1rem;
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--text-section);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--color-text);
+}
+
+.feat-head__lead {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--color-muted);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+/* Two-column grid on wide, single on narrow. */
+.feat-list {
+  margin: 0 0 var(--space-section);
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 1.5rem;
+}
+
+.feat-item {
+  display: flex;
+  gap: 1.1rem;
+  padding: 1.4rem 1.5rem;
+  border-radius: var(--radius-panel);
+  background: white;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-float);
+}
+
+.feat-item__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 0.15rem;
+  color: var(--color-azure);
+}
+
+.feat-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.feat-item__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.feat-item__desc {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.feat-item__link {
+  margin-top: 0.2rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-azure);
+  text-decoration: none;
+  width: fit-content;
+}
+
+.feat-item__link:hover {
+  text-decoration: underline;
+}
+
+/* Data provenance / attribution section */
+.feat-data {
+  margin-bottom: var(--space-section);
+  padding: 2rem 2.25rem;
+  border-radius: var(--radius-sheet);
+  background: var(--color-sand);
+  border: 1px solid var(--color-border);
+}
+
+.feat-data__title {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.feat-data__lead {
+  margin: 0 0 1.5rem;
+  max-width: 64ch;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.feat-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+}
+
+.feat-source {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-panel);
+  background: white;
+  border: 1px solid var(--color-border);
+}
+
+.feat-source__name {
+  margin-bottom: 0.3rem;
+}
+
+.feat-source__link {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.feat-source__link:hover {
+  color: var(--color-azure);
+  text-decoration: underline;
+}
+
+.feat-source__role {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+
+.feat-source__badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-quartz-dim);
+  border: 1px solid var(--color-border);
+  font-size: 0.72rem;
+  font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+  color: var(--color-muted);
+  letter-spacing: 0.03em;
+}
+
+/* CTA strip */
+.feat-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+  padding: 2rem 2.25rem;
+  border-radius: var(--radius-sheet);
+  background: var(--color-slate-deep);
+  color: white;
+}
+
+.feat-cta__text {
+  margin: 0;
+  max-width: 50ch;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: oklch(88% 0.01 245);
+}
+
+.feat-cta__btn {
+  flex-shrink: 0;
+  padding: 0.7rem 1.4rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-azure);
+  color: white;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: transform var(--duration-fast) var(--ease-out-expo);
+  white-space: nowrap;
+}
+
+.feat-cta__btn:hover {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 600px) {
+  .feat-cta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ===== routes browser ===== */
+
+.page--routes {
+  padding-bottom: 3rem;
+}
+
+.routes-head {
+  padding: 2rem 0 1.5rem;
+}
+
+.routes-head__title {
+  margin: 0.4rem 0 0.5rem;
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--text-section);
+  letter-spacing: -0.03em;
+}
+
+.routes-head__lead {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--color-muted);
+}
+
+.routes-head__notice {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius-badge);
+  border-left: 3px solid var(--color-terracotta);
+  background: color-mix(in oklch, var(--color-terracotta) 7%, white);
+  font-size: 0.86rem;
+  color: var(--color-text);
+}
+
+/* Left list beside the map, like the reference planner. Below 900px the map
+   moves under the list: a half-width map on a phone is useless. */
+.rb-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+/* The side column is a fixed-height rail: filters and the count stay put while
+   only the list scrolls. Scrolling the whole column instead would push the
+   filters off-screen exactly when a long result set makes them most useful. */
+.rb-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  height: clamp(420px, 78vh, 820px);
+  min-height: 0;
+}
+
+.rb-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.rb-filtergroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rb-chip {
+  /* min-height 40px + padding = ~44px total, meeting the Apple/WCAG 2.5.5
+     touch-target minimum. The previous 0.28rem vertical padding gave ~24px
+     boxes, cramping thumbs on phones and failing a11y audits on desktop too. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-badge);
+  border: 1px solid var(--color-border);
+  background: white;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out-expo),
+    background var(--duration-fast) var(--ease-out-expo),
+    color var(--duration-fast) var(--ease-out-expo);
+}
+
+.rb-chip:hover {
+  border-color: var(--color-azure);
+  color: var(--color-text);
+}
+
+.rb-chip--on {
+  border-color: var(--color-slate-deep);
+  background: var(--color-slate-deep);
+  color: white;
+}
+
+.rb-count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.rb-reset {
+  /* Text-link button masquerading as prose; still needs a real hit-area.
+     Negative margin absorbs the padding so surrounding layout is unchanged. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.5rem 0.6rem;
+  margin: -0.5rem -0.6rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--color-azure);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.rb-reset:hover {
+  text-decoration: underline;
+}
+
+.rb-empty {
+  margin: 0;
+  padding: 1.25rem 1rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-panel);
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--color-muted);
+}
+
+.rb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.25rem;
+}
+
+.rb-list__ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-map-wrap {
+  position: relative;
+  /* Matches .rb-side exactly - a map shorter than its list leaves a dead gap,
+     and a taller one pushes the list's scroll out of alignment. */
+  height: clamp(420px, 78vh, 820px);
+  border-radius: var(--radius-sheet);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-float);
+}
+
+.rb-row {
+  padding: 0.8rem 0.9rem;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  transition:
+    border-color var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-fast) var(--ease-out-expo);
+}
+
+.rb-row:hover,
+.rb-row:focus-within {
+  border-color: var(--color-azure);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Active card is tinted with ITS OWN route colour, not a global accent - that
+   is what makes the card/line pairing readable when fifteen lines share a map. */
+.rb-row--active {
+  border-color: var(--route-color, var(--color-azure));
+  background: color-mix(in oklch, var(--route-color, var(--color-azure)) 6%, white);
+}
+
+.rb-row__swatch {
+  flex-shrink: 0;
+  align-self: center;
+  width: 4px;
+  height: 1.05rem;
+  border-radius: 2px;
+  background: var(--route-color, var(--color-azure));
+}
+
+.rb-row__glance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.45rem;
+}
+
+.rb-glance-stat {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+/* The heading is a layout-neutral wrapper - the button inside it carries the
+   whole clickable area, so the heading must not contribute its own box. */
+.rb-row__heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.rb-row__select {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+.rb-row__title {
+  /* Takes the slack so the mode chip is pushed to the right edge without a
+     space-between that would also stretch the gap after the colour swatch. */
+  flex: 1;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.rb-mode-chip {
+  flex-shrink: 0;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-quartz-dim);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.rb-row__summary {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.rb-row__metrics {
+  margin-top: 0.55rem;
+}
+
+.rb-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.9rem;
+}
+
+.rb-metrics__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin: 0;
+}
+
+/* Difficulty badge. The three modifiers previously had NO rules at all, so a
+   route rendered "Сложно" as bare text indistinguishable from "Легко" - the
+   one signal on the card that has to be scannable at a glance.
+   Colour alone is not the carrier: the label is always written out, so the
+   badge stays legible under any colour-vision deficiency. */
+.rb-badge {
+  margin: 0;
+  flex-shrink: 0;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-badge);
+  border: 1px solid currentColor;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.rb-badge--easy {
+  color: var(--color-emerald-active);
+  background: color-mix(in oklch, var(--color-emerald-active) 10%, white);
+}
+
+.rb-badge--medium {
+  color: oklch(52% 0.13 60);
+  background: color-mix(in oklch, var(--color-sand) 70%, white);
+}
+
+.rb-badge--hard {
+  color: var(--color-terracotta);
+  background: color-mix(in oklch, var(--color-terracotta) 9%, white);
+}
+
+.rb-metric {
+  font-size: 0.92rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.rb-unit {
+  margin-left: 0.15rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.rb-pending,
+.rb-error {
+  margin-top: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+}
+
+.rb-pending {
+  color: var(--color-muted);
+}
+
+.rb-error {
+  color: var(--color-terracotta);
+}
+
+.rb-retry {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-badge);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rb-retry:hover,
+.rb-retry:focus-visible {
+  background: color-mix(in oklch, var(--color-terracotta) 10%, white);
+}
+
+.rb-spinner {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid oklch(59% 0.13 240 / 0.25);
+  border-top-color: var(--color-azure);
+  animation: spin 700ms linear infinite;
+}
+
+.rb-row__actions {
+  margin-top: 0.6rem;
+}
+
+.rb-btn-planner {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-badge);
+  border: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  color: var(--color-azure);
+  text-decoration: none;
+}
+
+.rb-btn-planner:hover {
+  border-color: var(--color-azure);
+  background: color-mix(in oklch, var(--color-azure) 8%, white);
+}
+
+/* Layer switcher overlaid on the map. Top-left because MapLibre owns top-right
+   (navigation + geolocate) and bottom-left (scale bar); dropping it anywhere
+   else would collide with a control the user cannot move. */
+.rb-layerswitch {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.7rem;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-badge);
+  background: var(--glass-light);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-lift);
+}
+
+.rb-layerbtn {
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-radius: calc(var(--radius-badge) - 2px);
+  background: transparent;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.rb-layerbtn--on {
+  background: var(--color-slate-deep);
+  color: white;
+}
+
+@media (max-width: 900px) {
+  .rb-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .rb-side {
+    height: auto;
+  }
+
+  .rb-list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .rb-map-wrap {
+    /* dvh (dynamic viewport height) tracks the visible area as iOS Safari's URL
+       bar shows/hides, so the map's bottom edge no longer disappears behind it.
+       vh is the *largest* viewport height and would leave the map's tail clipped
+       whenever the URL bar is visible. */
+    height: clamp(360px, 55dvh, 520px);
+  }
+}

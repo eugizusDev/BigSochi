@@ -1,0 +1,21 @@
+{
+  "source": "https://www.outdooractive.com/en/hikes/sochi/hikes-in-sochi/175832147/",
+  "fetched": "2026-08-10",
+  "method": "WebFetch (SSR)",
+  "category": "hikes",
+  "total_count": 10,
+  "pagination_note": "Showing 10 most beautiful hikes; more via 'Show all hikes in Sochi' link",
+  "filters_seen": ["Hiking Trail", "Difficulty: easy/moderate/difficult"],
+  "tours": [
+    { "id": "209572732", "slug": "akhun-through-agursky-on-the-big-circle", "title": "Akhun through Agursky on the big circle", "distance_km": 10.7, "duration_h": 4.0, "ascent_m": 646, "descent_m": 656, "difficulty": "difficult" },
+    { "id": "52548028", "slug": "agura-waterfalls-and-prometheus-rock", "title": "Agura Waterfalls and Prometheus Rock", "distance_km": 8.3, "duration_h": 3.17, "ascent_m": 487, "descent_m": 486, "difficulty": "easy" },
+    { "id": "52642448", "slug": "azhek-waterfalls-sochi", "title": "Azhek Waterfalls (Sochi)", "distance_km": 9.1, "duration_h": 3.42, "ascent_m": 505, "descent_m": 340, "difficulty": "easy" },
+    { "id": "52672498", "slug": "olympic-park-promenade-sochi", "title": "Olympic Park Promenade, Sochi", "distance_km": 7.4, "duration_h": 1.82, "ascent_m": 1, "descent_m": 7, "difficulty": "easy" },
+    { "id": "52667211", "slug": "orekhovsky-waterfall-sochi", "title": "Orekhovsky waterfall (Sochi)", "distance_km": 1.2, "duration_h": 0.48, "ascent_m": 108, "descent_m": 53, "difficulty": "easy" },
+    { "id": "182786786", "slug": "dry-canyon-of-the-psakho-river", "title": "Dry canyon of the Psakho River", "distance_km": 6.6, "duration_h": 2.5, "ascent_m": 282, "descent_m": 281, "difficulty": "easy" },
+    { "id": "213770276", "slug": "azhek-waterfalls", "title": "Azhek Waterfalls", "distance_km": 10.8, "duration_h": 2.0, "ascent_m": 282, "descent_m": 281, "difficulty": "easy", "start_point_name": "Orekhovsky Waterfalls" },
+    { "id": "182651152", "slug": "rosa-peak-stone-pillar-rosa-peak", "title": "Rosa Peak - Stone Pillar - Rosa Peak", "distance_km": 5.7, "duration_h": 2.0, "ascent_m": 465, "descent_m": 464, "difficulty": "moderate", "start_point_name": "Rosa Peak (2320 m)" },
+    { "id": "216656414", "slug": "khmielevskiie-oziera-zerkalnoe-achipsikinskiie-vodopad", "title": "Хмелевские озера - Зеркальное - Ачипсинские водопады - КП", "distance_km": 14.6, "duration_h": 6.35, "ascent_m": 672, "descent_m": 1672, "difficulty": "difficult" },
+    { "id": "182865327", "slug": "black-pyramid-rosa-peak", "title": "Black Pyramid - Rosa Peak", "distance_km": 5.6, "duration_h": 2.5, "ascent_m": 406, "descent_m": 334, "difficulty": "easy", "start_point_name": "Krasnaya Polyana resort upper point" }
+  ]
+}

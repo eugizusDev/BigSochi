@@ -1,0 +1,122 @@
+# BigSochi local infrastructure (Phase 0). Dev credentials only - never reuse in prod.
+# Prod runs the primary personal-data DB on a Russian cloud (152-FZ); see ADR-007.
+
+name: bigsochi
+
+# MEMORY BUDGET (measured 2026-08-03 via `docker stats`; full runbook in
+# docs/operations/local-memory.md). On a 7.6 GB Windows host the WSL2 VM claims
+# ~half the RAM by default, and the Next.js dev server then OOMs with V8's
+# "Array buffer allocation failed". The per-service caps below bound the whole
+# running stack to ~1.7 GB so the ceiling is predictable and a runaway graph
+# import or a Postgres cache balloon cannot starve the dev server.
+#
+# mem_limit is the HARD cap the kernel enforces (a container exceeding it is
+# OOM-killed); mem_reservation is the soft floor Docker keeps free for it. Both
+# are honoured by `docker compose up` and do NOT require swarm - unlike
+# deploy.resources.limits, which `docker compose` silently ignores outside a
+# swarm and which is the usual reason "I set a limit and nothing changed".
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: bigsochi
+      POSTGRES_PASSWORD: bigsochi
+      POSTGRES_DB: bigsochi
+    ports:
+      - '5432:5432'
+    # Measured 42 MiB idle. 512m leaves room for shared_buffers (default 128MB)
+    # plus per-connection work_mem across the small dev pool, without letting the
+    # OS page cache inside the container grow unbounded.
+    mem_limit: 512m
+    mem_reservation: 128m
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bigsochi -d bigsochi']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  graphhopper:
+    build:
+      context: ../services/graphhopper
+    ports:
+      - '8989:8989'
+    environment:
+      # Sized for the CLIPPED Sochi extract (~18 MB) prepared by
+      # infra/scripts/prepare-osm.sh. Measured steady-state serving RSS is
+      # 222 MiB; the graph cache (28 MB) is built once and reused across
+      # restarts, so a normal boot only LOADS it and never re-imports.
+      # 768m is ample even for a from-scratch import of an extract this small,
+      # and a full federal-district extract (which would need several GB) is
+      # deliberately not used here - see the entrypoint and ADR-002/ADR-014.
+      JAVA_OPTS: '-Xmx768m'
+    # mem_limit must exceed -Xmx by the JVM's non-heap overhead (metaspace,
+    # thread stacks, direct byte buffers, code cache) or the kernel OOM-kills
+    # the process the moment the heap approaches its own max. 768m heap + ~256m
+    # overhead -> 1024m cap.
+    mem_limit: 1024m
+    mem_reservation: 256m
+    volumes:
+      # Shared prepared OSM data (read-only); the tiles service uses the same file.
+      - ./data/osm:/gh/data
+      - gh-cache:/gh/graph-cache
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://localhost:8989/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  tiles:
+    build:
+      context: ../services/tiles
+    ports:
+      - '8080:8080'
+    # Measured 6 MiB - nginx serving a static PMTiles archive over HTTP Range.
+    # 128m is generous headroom; it will never approach it.
+    mem_limit: 128m
+    mem_reservation: 16m
+    volumes:
+      # Mount the generated tiles (run services/tiles/generate.sh first).
+      - ../services/tiles/data:/usr/share/nginx/html:ro
+
+  pipeline:
+    build:
+      context: ../services/pipeline
+    environment:
+      DATABASE_URL: postgres://bigsochi:bigsochi@postgres:5432/bigsochi
+    # Idle worker by default; the ETL run (osm_poi/seed) is the memory-hungry
+    # moment, loading a GeoJSON export into memory. 512m covers the Sochi POI
+    # export comfortably. Run it on demand, ideally with the dev server stopped:
+    #   docker compose -f infra/docker-compose.yml run --rm pipeline \
+    #     uv run --no-dev python -m pipeline.etl.seed
+    mem_limit: 512m
+    mem_reservation: 64m
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  minio:
+    image: minio/minio:latest
+    profiles: ['storage']
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: bigsochi
+      MINIO_ROOT_PASSWORD: bigsochi123
+    # Behind the 'storage' profile - not started by a plain `up`. Capped anyway
+    # so enabling the profile on a small host does not blow the budget.
+    mem_limit: 512m
+    mem_reservation: 64m
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - minio-data:/data
+
+volumes:
+  pgdata:
+  gh-cache:
+  minio-data:

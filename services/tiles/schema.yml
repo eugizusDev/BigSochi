@@ -1,0 +1,105 @@
+schema_name: BigSochi Basemap
+schema_description: Minimal Greater Sochi basemap built only from our own OSM extract
+attribution: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+
+# Why a custom schema instead of the stock OpenMapTiles profile:
+# OpenMapTiles additionally requires lake_centerline, water-polygons and
+# natural_earth downloads (~1.6 GB from GitHub/third parties). That is a heavy,
+# network-fragile dependency for a regional map. Everything below is derived
+# from the clipped Sochi extract we already produce, so tile generation is
+# fully reproducible and offline after prepare-osm.sh.
+
+sources:
+  osm:
+    type: osm
+    local_path: /osm/sochi.osm.pbf
+
+layers:
+  - id: water
+    features:
+      - source: osm
+        geometry: polygon
+        min_zoom: 4
+        include_when:
+          natural: water
+          landuse: reservoir
+          waterway: riverbank
+        attributes:
+          - key: kind
+            value: water
+
+  - id: waterway
+    features:
+      - source: osm
+        geometry: line
+        min_zoom: 9
+        include_when:
+          waterway: [river, stream, canal]
+        attributes:
+          - key: kind
+            tag_value: waterway
+
+  - id: landuse
+    features:
+      - source: osm
+        geometry: polygon
+        min_zoom: 7
+        include_when:
+          leisure: [park, garden, nature_reserve]
+          landuse: [forest, grass, meadow]
+          natural: [wood, scrub]
+        attributes:
+          - key: kind
+            tag_value: landuse
+          - key: leisure
+            tag_value: leisure
+
+  - id: transportation
+    features:
+      - source: osm
+        geometry: line
+        min_zoom: 6
+        include_when:
+          highway:
+            - motorway
+            - trunk
+            - primary
+            - secondary
+            - tertiary
+            - residential
+            - unclassified
+            - service
+            - track
+            - path
+            - footway
+            - steps
+        attributes:
+          - key: kind
+            tag_value: highway
+          - key: name
+            tag_value: name
+            min_zoom: 12
+
+  - id: building
+    features:
+      - source: osm
+        geometry: polygon
+        min_zoom: 13
+        include_when:
+          building: __any__
+        attributes:
+          - key: kind
+            value: building
+
+  - id: place
+    features:
+      - source: osm
+        geometry: point
+        min_zoom: 5
+        include_when:
+          place: [city, town, village, hamlet, suburb]
+        attributes:
+          - key: kind
+            tag_value: place
+          - key: name
+            tag_value: name

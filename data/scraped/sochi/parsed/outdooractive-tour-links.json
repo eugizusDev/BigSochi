@@ -1,0 +1,320 @@
+{
+  "meta": {
+    "source": "brightdata scrape of outdooractive listing pages",
+    "fetched": "2026-08-11"
+  },
+  "count": 33,
+  "by_type": {
+    "hiking-trail": 17,
+    "mountain-biking": 10,
+    "mountain-hike": 6
+  },
+  "tours": [
+    {
+      "id": "209572732",
+      "title": "Akhun through Agursky on the big circle.",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/akhun-through-agursky-on-the-big-circle/209572732/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-sochi-49786386.md"
+      ]
+    },
+    {
+      "id": "52548028",
+      "title": "Agura Waterfalls and Prometheus Rock",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/agura-waterfalls-and-prometheus-rock/52548028/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "52642448",
+      "title": "Azhek Waterfalls (Sochi)",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/azhek-waterfalls-sochi-/52642448/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "52672498",
+      "title": "Olympic Park Promenade, Sochi",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/olympic-park-promenade-sochi/52672498/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "52667211",
+      "title": "Orekhovsky waterfall (Sochi)",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/orekhovsky-waterfall-sochi-/52667211/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "182786786",
+      "title": "Dry canyon of the Psakho River",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/dry-canyon-of-the-psakho-river/182786786/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "213770276",
+      "title": "Azhek Waterfalls",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/azhek-waterfalls/213770276/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "182651152",
+      "title": "Rosa Peak - Stone Pillar - Rosa Peak",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/rosa-peak-stone-pillar-rosa-peak/182651152/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "216656414",
+      "title": "Хмелевские озера - Зеркальное - Ачипсинские водопады - КП",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/%D1%85%D0%BC%D0%B5%D0%BB%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B5-%D0%BE%D0%B7%D0%B5%D1%80%D0%B0-%D0%B7%D0%B5%D1%80%D0%BA%D0%B0%D0%BB%D1%8C%D0%BD%D0%BE%D0%B5-%D0%B0%D1%87%D0%B8%D0%BF%D1%81%D0%B8%D0%BD%D1%81%D0%BA%D0%B8%D0%B5-%D0%B2%D0%BE%D0%B4%D0%BE%D0%BF%D0%B0%D0%B4%D1%8B-%D0%BA%D0%BF/216656414/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "182865327",
+      "title": "Black Pyramid - Rosa Peak",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/black-pyramid-rosa-peak/182865327/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md"
+      ]
+    },
+    {
+      "id": "302066209",
+      "title": "Halil Inci Incibey",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/kuetahya/halil-inci-incibey/302066209/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-sochi-49786386.md"
+      ]
+    },
+    {
+      "id": "134559548",
+      "title": "Sochi Terenkur (full)",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/sochi-terenkur-full-/134559548/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-sochi-49786386.md"
+      ]
+    },
+    {
+      "id": "175826275",
+      "title": "Achishkho Greek Spur",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/achishkho-greek-spur/175826275/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-sochi-49786386.md"
+      ]
+    },
+    {
+      "id": "178791241",
+      "title": "Хребет Аибги + альп. луга",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/%D1%85%D1%80%D0%B5%D0%B1%D0%B5%D1%82-%D0%B0%D0%B8%D0%B1%D0%B3%D0%B8-%D0%B0%D0%BB%D1%8C%D0%BF-%D0%BB%D1%83%D0%B3%D0%B0/178791241/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-sochi-49786386.md"
+      ]
+    },
+    {
+      "id": "184860157",
+      "title": "Прогресс круговая прогулка",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B5%D1%81%D1%81-%D0%BA%D1%80%D1%83%D0%B3%D0%BE%D0%B2%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B3%D1%83%D0%BB%D0%BA%D0%B0/184860157/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-sochi-49786386.md"
+      ]
+    },
+    {
+      "id": "182670693",
+      "title": "Keivu Waterfall",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/keivu-waterfall/182670693/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-sochi-49786386.md"
+      ]
+    },
+    {
+      "id": "175694214",
+      "title": "Реликтовый лес, Красная Поляна",
+      "type": "hiking-trail",
+      "url": "https://www.outdooractive.com/en/route/hiking-trail/russia/%D1%80%D0%B5%D0%BB%D0%B8%D0%BA%D1%82%D0%BE%D0%B2%D1%8B%D0%B9-%D0%BB%D0%B5%D1%81-%D0%BA%D1%80%D0%B0%D1%81%D0%BD%D0%B0%D1%8F-%D0%BF%D0%BE%D0%BB%D1%8F%D0%BD%D0%B0/175694214/",
+      "seen_on": [
+        "oa-hikes-in-sochi-175832147.md",
+        "oa-sochi-49786386.md"
+      ]
+    },
+    {
+      "id": "269849155",
+      "title": "Bike ride Krasnaya Polyana-Medoveyevka and back",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/russia/bike-ride-krasnaya-polyana-medoveyevka-and-back/269849155/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "275451791",
+      "title": "Mountain biking on August 11, 2023 at 06:55",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/russia/mountain-biking-on-august-11-2023-at-06-55/275451791/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "275589395",
+      "title": "Mountain biking on August 12, 2023, at 08:44",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/russia/mountain-biking-on-august-12-2023-at-08-44/275589395/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "276946441",
+      "title": "Mountain biking on August 23, 2023 at 11:44",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/russia/mountain-biking-on-august-23-2023-at-11-44/276946441/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "269689498",
+      "title": "Hikes June 10, 2023 at 12:54 PM",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/russia/hikes-june-10-2023-at-12-54-pm/269689498/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "275077931",
+      "title": "Mountain biking on August 8, 2023 at 09:52",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/russia/mountain-biking-on-august-8-2023-at-09-52/275077931/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "275216921",
+      "title": "Mountain biking on August 9, 2023 at 06:59",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/russia/mountain-biking-on-august-9-2023-at-06-59/275216921/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "269677944",
+      "title": "Mountain biking June 11, 2023 at 09:42",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/russia/mountain-biking-june-11-2023-at-09-42/269677944/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "808173411",
+      "title": "Mountain bike trip from Лазаревский внутригородской район to Пластунка (Plastunka) via Хостинский внутригородской район",
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/sochi/mountain-bike-trip-from-%D0%BB%D0%B0%D0%B7%D0%B0%D1%80%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9-%D0%B2%D0%BD%D1%83%D1%82%D1%80%D0%B8%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D1%81%D0%BA%D0%BE%D0%B9-%D1%80%D0%B0%D0%B9%D0%BE%D0%BD-to-%D0%BF%D0%BB%D0%B0%D1%81%D1%82%D1%83%D0%BD%D0%BA%D0%B0/808173411/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "808199110",
+      "title": null,
+      "type": "mountain-biking",
+      "url": "https://www.outdooractive.com/en/route/mountain-biking/maykopskiy/long-mountain-bike-trip-from-%D0%B4%D0%B0%D1%85%D0%BE%D0%B2%D1%81%D0%BA%D0%BE%D0%B5-%D1%81%D0%B5%D0%BB%D1%8C%D1%81%D0%BA%D0%BE%D0%B5-%D0%BF%D0%BE%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-up/808199110/",
+      "seen_on": [
+        "oa-mountain-biking-trails-in-sochi-265694313.md"
+      ]
+    },
+    {
+      "id": "52755435",
+      "title": "Hiking along the Aibga ridge",
+      "type": "mountain-hike",
+      "url": "https://www.outdooractive.com/en/route/mountain-hike/russia/hiking-along-the-aibga-ridge/52755435/",
+      "seen_on": [
+        "oa-mountain-hikes-in-sochi-206342808.md"
+      ]
+    },
+    {
+      "id": "275013772",
+      "title": "30th route (Oshten, Small Glacier, Psedonakh)",
+      "type": "mountain-hike",
+      "url": "https://www.outdooractive.com/en/route/mountain-hike/russia/30th-route-oshten-small-glacier-psedonakh-/275013772/",
+      "seen_on": [
+        "oa-mountain-hikes-in-sochi-206342808.md"
+      ]
+    },
+    {
+      "id": "121717254",
+      "title": "2019-06-23 Pik Bserpi 2482 m",
+      "type": "mountain-hike",
+      "url": "https://www.outdooractive.com/en/route/mountain-hike/russia/2019-06-23-pik-bserpi-2482-m/121717254/",
+      "seen_on": [
+        "oa-mountain-hikes-in-sochi-206342808.md"
+      ]
+    },
+    {
+      "id": "299293639",
+      "title": "Tour is planned for 2024-08-11",
+      "type": "mountain-hike",
+      "url": "https://www.outdooractive.com/en/route/mountain-hike/maykopskiy/tour-is-planned-for-2024-08-11/299293639/",
+      "seen_on": [
+        "oa-mountain-hikes-in-sochi-206342808.md"
+      ]
+    },
+    {
+      "id": "256656769",
+      "title": "Krasnaya Polyana - Olympic Village",
+      "type": "mountain-hike",
+      "url": "https://www.outdooractive.com/en/route/mountain-hike/russia/krasnaya-polyana-olympic-village/256656769/",
+      "seen_on": [
+        "oa-mountain-hikes-in-sochi-206342808.md"
+      ]
+    },
+    {
+      "id": "206307580",
+      "title": "Mountain Hike on 11 April 2021, 12:14",
+      "type": "mountain-hike",
+      "url": "https://www.outdooractive.com/en/route/mountain-hike/russia/mountain-hike-on-11-april-2021-12-14/206307580/",
+      "seen_on": [
+        "oa-mountain-hikes-in-sochi-206342808.md"
+      ]
+    }
+  ]
+}

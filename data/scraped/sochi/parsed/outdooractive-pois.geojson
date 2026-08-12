@@ -1,0 +1,41 @@
+{
+  "type": "FeatureCollection",
+  "meta": {
+    "source": "outdooractive.com POI detail pages via Bright Data (scrape_as_markdown)",
+    "fetched": "2026-08-11",
+    "note": "Coordinates read from each page's explicit 'Coordinates: lat, lng' block. Russian names restored per scripts/lib/sochi-ru.mjs conventions. Raw pages in raw/brightdata/oa-poi-*.md.",
+    "license_note": "Outdooractive content is user-generated and subject to their terms; coordinates and names only."
+  },
+  "features": [
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [39.817090, 43.551241] },
+      "properties": { "oa_id": "52549426", "name": "Первый Агурский водопад", "name_en": "The First Agura Waterfall", "category": "waterfall",
+        "url": "https://www.outdooractive.com/en/poi/sochi/the-first-agura-waterfall/52549426/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [39.828319, 43.717043] },
+      "properties": { "oa_id": "52645282", "name": "Верхний Ажек", "name_en": "Upper Azhek", "category": "waterfall",
+        "url": "https://www.outdooractive.com/en/poi/sochi/upper-azhek/52645282/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [39.819074, 43.710359] },
+      "properties": { "oa_id": "52645474", "name": "Нижний Ажек", "name_en": "Lower Azhek", "category": "waterfall",
+        "url": "https://www.outdooractive.com/en/poi/sochi/lower-azhek/52645474/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [39.773965, 43.707223] },
+      "properties": { "oa_id": "52667520", "name": "Ореховский водопад", "name_en": "Orekhovskiy", "category": "waterfall",
+        "url": "https://www.outdooractive.com/en/poi/sochi/orekhovskiy/52667520/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [40.331741, 43.612403] },
+      "properties": { "oa_id": "52758632", "name": "Каменный Столб", "name_en": "Stone Pillar", "category": "viewpoint",
+        "url": "https://www.outdooractive.com/en/poi/sochi/stone-pillar/52758632/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [39.843337, 43.550524] },
+      "properties": { "oa_id": "807667272", "name": "Башня Ахун", "name_en": "Akhun Tower", "category": "viewpoint",
+        "url": "https://www.outdooractive.com/en/poi/sochi/башня-ахун/807667272/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [40.253344, 43.686228] },
+      "properties": { "oa_id": "807651360", "name": "Музей А. Х. Таммсааре", "name_en": "Anton Hansen Tammsaare Museum", "category": "museum",
+        "url": "https://www.outdooractive.com/en/poi/sochi/anton-hansen-tammsaare-museum/807651360/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [39.981786, 43.606815] },
+      "properties": { "oa_id": "805175861", "name": "Ивановский водопад", "name_en": "Ivanovsky Waterfall", "category": "waterfall",
+        "url": "https://www.outdooractive.com/en/poi/sochi/ivanovsky-waterfall/805175861/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [40.152469, 43.652781] },
+      "properties": { "oa_id": "805177060", "name": "Водопад «Девичьи слёзы»", "name_en": "Maiden's Tears", "category": "waterfall",
+        "url": "https://www.outdooractive.com/en/poi/sochi/maiden-s-tears/805177060/" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [40.311084, 43.625368] },
+      "properties": { "oa_id": "52730993", "name": "Смотровая площадка Роза Пик", "name_en": "Rosa Peak Viewing Platform", "category": "viewpoint",
+        "url": "https://www.outdooractive.com/en/poi/sochi/rosa-peak-viewing-platform/52730993/" } }
+  ]
+}

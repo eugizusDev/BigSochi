@@ -1,0 +1,50 @@
+# BigSochi - recommended WSL2 limits for a small (<= 8 GB) Windows host.
+#
+# WHY THIS FILE EXISTS
+# Docker Desktop on Windows runs every container inside a single WSL2 virtual
+# machine (the "docker-desktop" distro). By default WSL2 lets that VM grow to
+# ~50% of host RAM and is slow to hand it back. On a 7.6 GB machine it was
+# observed holding ~2.3 GB while the BigSochi stack actually needed ~0.3 GB -
+# and the RAM it sat on was unavailable to Windows, so the Next.js dev server
+# died with V8's "Array buffer allocation failed".
+#
+# Capping the VM and enabling gradual reclaim returns that idle RAM to Windows,
+# which is the single highest-impact fix for the dev-server OOM.
+#
+# HOW TO APPLY
+#   1. Copy this file to your home directory as %USERPROFILE%\.wslconfig
+#        copy infra\wsl\.wslconfig.example %USERPROFILE%\.wslconfig
+#      (PowerShell: Copy-Item infra\wsl\.wslconfig.example $env:USERPROFILE\.wslconfig)
+#   2. Apply it - this restarts the WSL VM, so stop the stack first:
+#        pnpm infra:down
+#        wsl --shutdown
+#        pnpm infra:up
+#      A full reboot works too.
+#
+# THIS IS GLOBAL. .wslconfig affects EVERY WSL distro and every Docker project on
+# the machine, not just BigSochi. The values below are deliberately generous so
+# other local stacks keep working; lower `memory` toward 2GB only if BigSochi is
+# the only thing you run.
+
+[wsl2]
+# Hard ceiling for the WSL VM. The BigSochi stack is capped at ~1.7 GB by
+# docker-compose; 3 GB leaves headroom for the VM itself and other projects.
+memory=3GB
+
+# The stack is not CPU-bound. Leaving cores for Windows + the dev server keeps
+# the machine responsive during a compile.
+processors=4
+
+# A swap file lets a rare spike (e.g. a from-scratch GraphHopper import) spill to
+# disk instead of triggering an OOM kill inside the VM.
+swap=2GB
+
+# THE KEY LINE. Makes WSL return unused RAM to Windows over time instead of
+# hoarding it. Without this the cap alone still lets the VM sit on memory it is
+# no longer using. 'gradual' reclaims slowly (safe default); 'dropcache' is more
+# aggressive if you still see pressure.
+autoMemoryReclaim=gradual
+
+# Release the VM's disk blocks back to the host when files are deleted (e.g. the
+# leftover full-region OSM extract). Cosmetic for RAM, useful for disk.
+sparseVhd=true

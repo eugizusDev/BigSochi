@@ -1,0 +1,71 @@
+{
+  "description": "Consolidated Sochi POI + route index derived from outdooractive travel-guide + category pages and komoot discover.",
+  "fetched": "2026-08-10",
+  "coordinate_note": "Coordinates are NOT included here. Source pages did not expose lat/lng in listing views. Cross-reference to OSM by name for geocoding, or fetch each source's per-item detail page for precise coords.",
+  "categories": {
+    "waterfalls": [
+      { "name": "First Agura Waterfall (Agura Falls)", "source": "outdooractive travel-guide", "notes": "3-4h forest hike; near Sochi" },
+      { "name": "Upper Azhek (Azhek Falls)",           "source": "outdooractive travel-guide", "notes": "~8 km from Orekhovka village, ~3h" },
+      { "name": "Lower Azhek",                         "source": "outdooractive travel-guide", "notes": "~6 km from Orekhovka village, ~2h" },
+      { "name": "Orekhovskiy Waterfall",               "source": "outdooractive travel-guide + komoot hike id 52667211" },
+      { "name": "Maiden's Tears",                      "source": "outdooractive travel-guide" },
+      { "name": "Ivanovsky Waterfall",                 "source": "outdooractive travel-guide" },
+      { "name": "Keivu Waterfall",                     "source": "outdooractive travel-guide + komoot loop from Krasnaya Polyana" },
+      { "name": "Chara Waterfall",                     "source": "komoot" },
+      { "name": "Golden Waterfall",                    "source": "komoot" },
+      { "name": "Polikarya Waterfall",                 "source": "komoot (multiple loops)" },
+      { "name": "Achipsinsky Waterfalls (Ачипсинские)","source": "outdooractive hikes id 216656414" }
+    ],
+    "viewpoints_summits": [
+      { "name": "Stone Pillar (Kamenniy Stolb, Ai-Bga)", "source": "outdooractive travel-guide + hikes id 182651152",
+        "notes": "Highest point of the Ai-Bga ridge in Krasnaya Polyana; loop starts at Rosa Peak (2320m)" },
+      { "name": "Rosa Peak Viewing Platform (2320m)",    "source": "outdooractive travel-guide + hikes id 182865327" },
+      { "name": "Bashnya Akhun (Akhun Tower)",           "source": "outdooractive travel-guide + hikes id 209572732 loop" },
+      { "name": "Alchurs Viewpoint",                     "source": "komoot loop from Rosa Khutor" },
+      { "name": "Efremov's Viewpoint",                   "source": "komoot (two loops from Krasnaya Polyana)" },
+      { "name": "Pik Bserpi (2482m)",                    "source": "outdooractive mountain-hikes id 121717254" }
+    ],
+    "cultural_sites": [
+      { "name": "Anton Hansen Tammsaare Museum", "source": "outdooractive travel-guide" }
+    ],
+    "nature_areas": [
+      { "name": "Relict Forest (Krasnaya Polyana)",  "source": "outdooractive travel-guide" },
+      { "name": "Sochi National Park",               "source": "komoot" },
+      { "name": "Yew-and-Boxwood Tree Grove",        "source": "komoot" },
+      { "name": "Aibga Ridge",                       "source": "outdooractive mountain-hikes id 52755435" },
+      { "name": "Khmelevskiye Lakes (Хмелевские озера)", "source": "outdooractive hikes id 216656414" },
+      { "name": "Dry Canyon of the Psakho River",    "source": "outdooractive hikes id 182786786" }
+    ],
+    "climbing": [
+      { "name": "Adler Rocks", "source": "outdooractive crags id 225707791", "routes_count": 26 },
+      { "name": "Akhshtyr Gorge",  "source": "outdooractive crags mention (unstructured)" },
+      { "name": "Alushta Rocks",   "source": "outdooractive crags mention (unstructured)" }
+    ],
+    "settlements_bases": [
+      { "name": "Krasnaya Polyana",   "role": "primary mountain resort trailhead" },
+      { "name": "Estosadok",          "role": "trailhead" },
+      { "name": "Rosa Khutor",        "role": "resort trailhead" },
+      { "name": "Rosa Peak (Height 2320)", "role": "high trailhead" },
+      { "name": "Khosta",             "role": "coastal trailhead" },
+      { "name": "Orekhovka",          "role": "waterfall access village" },
+      { "name": "Medoveyevka",        "role": "MTB endpoint" }
+    ]
+  },
+  "routes_summary": {
+    "outdooractive": {
+      "hikes": 10,
+      "mountain_hikes": 6,
+      "mountain_biking": 10,
+      "backcountry_skiing": 6,
+      "crag_routes": 26,
+      "total_tour_records": 32
+    },
+    "komoot": {
+      "hikes_scraped": 12,
+      "hikes_total_in_area": 104,
+      "search_center": { "lat": 43.5854823, "lng": 39.7231090 },
+      "search_radius_km": 49,
+      "gap": "92 remaining hikes; deeper pagination needs interactive scroll or authenticated Komoot API (client-side router blocks direct ?pageNumber= URL nav)"
+    }
+  }
+}

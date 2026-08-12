@@ -1,0 +1,980 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
+import { Protocol } from 'pmtiles';
+import {
+  cumulativeDistances,
+  pointAtProgress,
+  formatPriceRub,
+  PROPERTY_CLASS_LABEL,
+  type Poi,
+  type PoiCategory,
+  type LngLat,
+  type ComputedRoute,
+  type BasemapId,
+  type Isochrone,
+  type DevelopmentWithDeveloper,
+} from '@bigsochi/domain';
+import { gradientStops, revealGradient, casingRevealGradient, routeGradient } from './elevation';
+import { buildBasemapStyle } from './basemapStyle';
+import { poiTone } from './poiVisual';
+import { CAMERA } from './motionTokens';
+import { ensureIsochroneLayers, showIsochrone, clearIsochrone } from './isochroneLayers';
+import {
+  ensurePoiLayers,
+  setPoiHighlight,
+  POI_SOURCE_STANDARD,
+  POI_LAYER_CLUSTER,
+  POI_LAYER_STANDARD,
+  POI_LAYER_ANCHOR,
+} from './poiLayers';
+import {
+  ensureDevelopmentLayers,
+  setDevelopmentHighlight,
+  setDevelopmentVisibility,
+  DEVELOPMENT_SOURCE,
+  DEVELOPMENT_LAYER_CLUSTER,
+  DEVELOPMENT_LAYER_POINT,
+  developmentClassColor,
+} from './developmentLayers';
+import {
+  setOverviewRoutes,
+  hasOverviewLayers,
+  overviewRouteAt,
+  type OverviewRoute,
+} from './overviewRoutes';
+
+// Register the pmtiles:// protocol once per module, not per mount: MapLibre
+// keeps a global protocol registry, and re-adding it on every map instance
+// leaks handlers. Tiles are read from a single archive via HTTP Range.
+let protocolRegistered = false;
+function ensurePmtilesProtocol(): void {
+  if (protocolRegistered) {
+    return;
+  }
+  maplibregl.addProtocol('pmtiles', new Protocol().tile);
+  protocolRegistered = true;
+}
+
+const ROUTE_SOURCE = 'route';
+const CASING_LAYER = 'route-casing';
+const LINE_LAYER = 'route-line';
+const REVEAL_MS = 1200;
+// Casing leads the colored line so the "context" draws first (docs/design/03).
+const CASING_LEAD = 0.08;
+
+// Deliberately NO maxBounds / minZoom. The satellite (Esri) and terrain
+// (OpenTopoMap) basemaps are GLOBAL, so pinning the camera to the Sochi extract
+// walls the user off from panning out to look around - the exact restriction we
+// do not want. Only the schematic vector tiles are Sochi-only; beyond them the
+// map shows the raster basemap or empty space, which is acceptable. maxZoom just
+// caps zoom-in at the deepest tile detail; FIT_MAX_ZOOM caps fitBounds so a
+// short route does not slam the camera to street level.
+const MAX_ZOOM = 18;
+const FIT_MAX_ZOOM = 15;
+
+const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
+
+// Gate for adding sources and layers.
+//
+// Two wrong gates were tried here first, both of which produced an overlay that
+// drew once and then froze:
+//
+//   map.once('load', fn) - `load` fires exactly ONCE per map. Any effect
+//   re-running after it registers a listener that can never fire, so the update
+//   is dropped silently and permanently.
+//
+//   map.isStyleLoaded() - this reports whether every SOURCE has settled, not
+//   whether the style can accept layers. The schematic basemap pulls its
+//   hillshade DEM from a third-party host, so on a slow or offline network the
+//   flag can stay false forever and gate away every update.
+//
+// What addSource/addLayer actually require is that the style has been parsed,
+// which is exactly what the first `load` signals. After that the map accepts
+// layers indefinitely, and setData on an existing source needs no gate at all.
+// So: latch `load` once, then apply directly.
+// Returns a canceller for the still-waiting case. Whether to use it depends on
+// what the callback closes over: a callback reading a ref is safe to let run
+// late (it will pick up the newest data), while one capturing a value must be
+// cancelled or it would apply superseded data.
+function runWhenReady(
+  map: maplibregl.Map,
+  readyRef: { current: boolean },
+  fn: () => void,
+): () => void {
+  if (readyRef.current) {
+    fn();
+    return () => {};
+  }
+  const onLoad = () => {
+    readyRef.current = true;
+    fn();
+  };
+  map.once('load', onLoad);
+  return () => map.off('load', onLoad);
+}
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function ensureRouteLayers(map: maplibregl.Map): void {
+  if (map.getSource(ROUTE_SOURCE)) {
+    return;
+  }
+  map.addSource(ROUTE_SOURCE, {
+    type: 'geojson',
+    // lineMetrics is REQUIRED for line-gradient / line-progress (docs/design/02).
+    lineMetrics: true,
+    data: { type: 'FeatureCollection', features: [] },
+  });
+  map.addLayer({
+    id: CASING_LAYER,
+    type: 'line',
+    source: ROUTE_SOURCE,
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-width': 6, 'line-opacity': 0.9 },
+  });
+  map.addLayer({
+    id: LINE_LAYER,
+    type: 'line',
+    source: ROUTE_SOURCE,
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-width': 4 },
+  });
+}
+
+// Returns the subset of pois that pass the category whitelist. When cats is
+// undefined (no filter active) the full array is returned without copying.
+function applyPoiCategoryFilter(
+  all: readonly Poi[],
+  cats: readonly PoiCategory[] | undefined,
+): readonly Poi[] {
+  if (cats === undefined) {
+    return all;
+  }
+  const set = new Set<PoiCategory>(cats);
+  return all.filter((p) => set.has(p.category));
+}
+
+// HTML markers are reserved for the "gem" tier only - a handful of deliberately
+// promoted places that need a pulsing halo. Everything else lives in GPU layers
+// (docs/design/02 section 4 caps visible HTML markers at 12).
+function makePoiElement(poi: Poi, onSelect?: (id: string) => void): HTMLElement {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = `poi-marker poi-marker--gem poi-marker--${poiTone(poi.category)}`;
+  el.setAttribute('aria-label', poi.name);
+  el.dataset.poiId = poi.id;
+  el.innerHTML = '<span class="poi-marker__dot"></span>';
+  el.addEventListener('click', (e) => {
+    // Keep a marker click from also registering as a map click, which would
+    // start a route pick underneath the user.
+    e.stopPropagation();
+    onSelect?.(poi.id);
+  });
+  return el;
+}
+
+// Content for the POI popup: name, its editorial description, and a button to
+// add the place to the route. Built as real DOM (not an HTML string) so the
+// button carries a live listener, and every text field is set via textContent -
+// never innerHTML - so admin-authored copy can never inject markup.
+function buildPoiPopupEl(poi: Poi, onAdd: () => void): HTMLElement {
+  const root = document.createElement('div');
+  root.className = 'poi-popup';
+
+  const title = document.createElement('h3');
+  title.className = 'poi-popup__title';
+  title.textContent = poi.name;
+  root.appendChild(title);
+
+  const desc = document.createElement('p');
+  desc.className = 'poi-popup__desc';
+  if (poi.description && poi.description.trim() !== '') {
+    desc.textContent = poi.description;
+  } else {
+    desc.textContent = 'Описание пока не добавлено.';
+    desc.classList.add('poi-popup__desc--empty');
+  }
+  root.appendChild(desc);
+
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'poi-popup__add';
+  add.textContent = 'Добавить в маршрут';
+  add.addEventListener('click', onAdd);
+  root.appendChild(add);
+
+  return root;
+}
+
+// Popup for a development pin. Built as real DOM, never innerHTML: every field
+// here is editor- or research-sourced text, and a name containing markup must
+// render as characters rather than as elements.
+function buildDevelopmentPopupEl(
+  item: DevelopmentWithDeveloper,
+  onOpen: (() => void) | undefined,
+): HTMLElement {
+  const root = document.createElement('div');
+  root.className = 'dev-popup';
+
+  const badge = document.createElement('span');
+  badge.className = 'dev-popup__badge';
+  badge.textContent = PROPERTY_CLASS_LABEL[item.propertyClass];
+  badge.style.setProperty('--dev-tone', developmentClassColor(item.propertyClass));
+  root.appendChild(badge);
+
+  const title = document.createElement('h3');
+  title.className = 'dev-popup__title';
+  title.textContent = item.name;
+  root.appendChild(title);
+
+  const developer = document.createElement('p');
+  developer.className = 'dev-popup__developer';
+  developer.textContent = item.developerName;
+  root.appendChild(developer);
+
+  const price = formatPriceRub(item.priceFromRub);
+  const meta = document.createElement('p');
+  meta.className = 'dev-popup__meta';
+  meta.textContent = price ? `от ${price}` : 'Цена по запросу';
+  root.appendChild(meta);
+
+  const address = document.createElement('p');
+  address.className = 'dev-popup__address';
+  address.textContent = item.address;
+  root.appendChild(address);
+
+  // An approximate pin says so. Silently drawing a street-level geocode as if
+  // it were the building is the failure mode this whole flag exists to avoid.
+  if (item.geoPrecision !== 'exact') {
+    const note = document.createElement('p');
+    note.className = 'dev-popup__approx';
+    note.textContent = 'Координата приблизительная - точность до улицы';
+    root.appendChild(note);
+  }
+
+  if (onOpen) {
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'dev-popup__open';
+    open.textContent = 'Подробнее';
+    open.addEventListener('click', onOpen);
+    root.appendChild(open);
+  }
+
+  return root;
+}
+
+export type CityMapProps = {
+  readonly tilesUrl: string;
+  readonly basemap?: BasemapId;
+  // Many-routes overview (komoot/discover). Independent of `route`, which stays
+  // the single elevation-gradient track used by the planner.
+  readonly overviewRoutes?: readonly OverviewRoute[];
+  readonly onSelectOverviewRoute?: (id: string) => void;
+  // Bumping this refits the camera to the overview set. A plain array-identity
+  // dep would refit on every hover (the array is rebuilt when `isActive`
+  // changes), yanking the map away from where the user had panned it.
+  readonly overviewFitKey?: string;
+  readonly initialCenter?: readonly [number, number];
+  readonly initialZoom?: number;
+  readonly pois?: readonly Poi[];
+  // Developments overlay ("застройщики"). Independent of `pois`: a separate
+  // source, a separate icon family and its own toggle, so a page can show
+  // either, both, or neither.
+  readonly developments?: readonly DevelopmentWithDeveloper[];
+  readonly showDevelopments?: boolean;
+  readonly onSelectDevelopment?: (slug: string) => void;
+  readonly highlightDevelopmentId?: string | null;
+  readonly route?: ComputedRoute | null;
+  readonly waypoints?: readonly LngLat[];
+  readonly onClickPoint?: (point: LngLat) => void;
+  readonly onSelectPoi?: (poiId: string) => void;
+  readonly highlightPoiId?: string | null;
+  // 0..1 along the route; drives the marker synced with the elevation ribbon.
+  readonly scrubProgress?: number | null;
+  readonly isochrone?: Isochrone | null;
+  // When provided, only POIs whose category appears in the set are shown.
+  // undefined means all categories are visible (no filter applied).
+  readonly visibleCategories?: readonly PoiCategory[];
+  // Inset for the route fit so a fixed side panel does not cover the fitted
+  // track (MapLibre camera padding). A plain number pads all sides equally; an
+  // object pads asymmetrically. The planner passes a large `left` because its
+  // control panel floats over the map's left edge.
+  readonly fitPadding?: number | maplibregl.PaddingOptions;
+};
+
+export function CityMap({
+  tilesUrl,
+  basemap = 'schematic',
+  overviewRoutes,
+  onSelectOverviewRoute,
+  overviewFitKey,
+  initialCenter = [39.92, 43.6],
+  initialZoom = 10,
+  pois = [],
+  developments = [],
+  showDevelopments = false,
+  onSelectDevelopment,
+  highlightDevelopmentId = null,
+  route = null,
+  waypoints = [],
+  onClickPoint,
+  onSelectPoi,
+  highlightPoiId = null,
+  scrubProgress = null,
+  isochrone = null,
+  visibleCategories,
+  fitPadding = 80,
+}: CityMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  // Set when WebGL is unavailable. Every other effect already guards on
+  // mapRef.current being null, so they become no-ops without further changes.
+  const [unavailable, setUnavailable] = useState(false);
+  // Latched on the map's first `load`. See runWhenReady for why this exists
+  // rather than calling map.isStyleLoaded() at each use site.
+  const styleReady = useRef(false);
+  const revealFrame = useRef<number>(0);
+  const poiElements = useRef<Map<string, HTMLElement>>(new Map());
+  const scrubMarker = useRef<maplibregl.Marker | null>(null);
+  // At most one POI description popup is open at a time.
+  const poiPopup = useRef<maplibregl.Popup | null>(null);
+  // Which development the open popup belongs to, or null when the popup is
+  // showing a POI (or nothing). Needed so a filter change can retract a popup
+  // whose pin has just been filtered off the map without also closing an
+  // unrelated POI popup on a page that shows both layers.
+  const openDevelopmentId = useRef<string | null>(null);
+  const routeMetrics = useRef<{ distances: number[]; totalM: number } | null>(null);
+  const routeRef = useRef<ComputedRoute | null>(route);
+  routeRef.current = route;
+  const poisRef = useRef<readonly Poi[]>(pois);
+  poisRef.current = pois;
+  const developmentsRef = useRef<readonly DevelopmentWithDeveloper[]>(developments);
+  developmentsRef.current = developments;
+  const showDevelopmentsRef = useRef<boolean>(showDevelopments);
+  showDevelopmentsRef.current = showDevelopments;
+  const developmentSelectRef = useRef<typeof onSelectDevelopment>(onSelectDevelopment);
+  developmentSelectRef.current = onSelectDevelopment;
+  const developmentHighlightRef = useRef<string | null>(highlightDevelopmentId);
+  const highlightRef = useRef<string | null>(highlightPoiId);
+  const basemapRef = useRef<BasemapId>(basemap);
+  const clickRef = useRef<typeof onClickPoint>(onClickPoint);
+  clickRef.current = onClickPoint;
+  const selectRef = useRef<typeof onSelectPoi>(onSelectPoi);
+  selectRef.current = onSelectPoi;
+  // Kept in a ref so the filter effect can read it without re-subscribing.
+  const visibleCategoriesRef = useRef<readonly PoiCategory[] | undefined>(visibleCategories);
+  visibleCategoriesRef.current = visibleCategories;
+  // Read through a ref: applyRoute is a mount-time useRef closure, so reading the
+  // live value here lets a page change its panel inset without remounting.
+  const fitPaddingRef = useRef(fitPadding);
+  fitPaddingRef.current = fitPadding;
+  const overviewRef = useRef<readonly OverviewRoute[] | undefined>(overviewRoutes);
+  overviewRef.current = overviewRoutes;
+  const overviewSelectRef = useRef<typeof onSelectOverviewRoute>(onSelectOverviewRoute);
+  overviewSelectRef.current = onSelectOverviewRoute;
+
+  // Draws the route into the current style. `animate` is false when we are
+  // merely restoring layers after a basemap switch - replaying the reveal there
+  // would look like the route was rebuilt.
+  const applyRoute = useRef((map: maplibregl.Map, animate: boolean) => {
+    cancelAnimationFrame(revealFrame.current);
+    ensureRouteLayers(map);
+    const current = routeRef.current;
+    const source = map.getSource(ROUTE_SOURCE) as GeoJSONSource | undefined;
+    if (!current) {
+      routeMetrics.current = null;
+      source?.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+
+    source?.setData({ type: 'Feature', properties: {}, geometry: current.geometry });
+    // Cached once per route so scrubbing never re-walks the geometry.
+    routeMetrics.current = cumulativeDistances(current.geometry);
+
+    const stops = gradientStops(current.profile);
+    if (!animate || prefersReducedMotion()) {
+      map.setPaintProperty(LINE_LAYER, 'line-gradient', routeGradient(current.profile));
+      map.setPaintProperty(CASING_LAYER, 'line-gradient', casingRevealGradient(1));
+      return;
+    }
+
+    const coords = current.geometry.coordinates;
+    const first = coords[0];
+    if (first) {
+      const bounds = coords.reduce(
+        (b, c) => b.extend(c as [number, number]),
+        new maplibregl.LngLatBounds(first as [number, number], first as [number, number]),
+      );
+      map.fitBounds(bounds, {
+        // Asymmetric on the planner so the floating panel does not cover the track.
+        padding: fitPaddingRef.current,
+        // Cap the zoom so a short in-town route does not slam to building level.
+        maxZoom: FIT_MAX_ZOOM,
+        // Reduced motion means arrive, do not travel (docs/design/03 s.6).
+        duration: prefersReducedMotion() ? CAMERA.reduced.duration : CAMERA.easeFocus.duration,
+        essential: CAMERA.easeFocus.essential,
+      });
+    }
+
+    const start = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min((now - start) / REVEAL_MS, 1);
+      const eased = easeOutCubic(t);
+      map.setPaintProperty(
+        CASING_LAYER,
+        'line-gradient',
+        casingRevealGradient(Math.min(eased + CASING_LEAD, 1)),
+      );
+      map.setPaintProperty(LINE_LAYER, 'line-gradient', revealGradient(stops, eased));
+      if (t < 1) {
+        revealFrame.current = requestAnimationFrame(frame);
+      }
+    };
+    revealFrame.current = requestAnimationFrame(frame);
+  });
+
+  // Open (replacing any prior) the description popup for a POI. The "add" button
+  // inside it is the ONLY way a POI click now joins the route - the click itself
+  // just reveals the description, which is what the planner asks for.
+  const openPoiPopup = useRef((map: maplibregl.Map, poi: Poi) => {
+    poiPopup.current?.remove();
+    // The shared popup slot now holds a POI, so a later development filter
+    // change must not treat it as a development popup and retract it.
+    openDevelopmentId.current = null;
+    const el = buildPoiPopupEl(poi, () => {
+      selectRef.current?.(poi.id);
+      poiPopup.current?.remove();
+      poiPopup.current = null;
+    });
+    const [lng, lat] = poi.location.coordinates;
+    poiPopup.current = new maplibregl.Popup({
+      className: 'poi-popup-shell',
+      closeButton: true,
+      closeOnClick: true,
+      offset: 14,
+      maxWidth: '280px',
+    })
+      .setLngLat([lng, lat])
+      .setDOMContent(el)
+      .addTo(map);
+  });
+
+  // Development popup. Shares the single `poiPopup` slot deliberately: only one
+  // popup should ever be open, and opening a development card while a place
+  // card is still up would leave two overlapping panels on the map.
+  const openDevelopmentPopup = useRef((map: maplibregl.Map, item: DevelopmentWithDeveloper) => {
+    poiPopup.current?.remove();
+    openDevelopmentId.current = item.id;
+    const onOpen = developmentSelectRef.current
+      ? () => {
+          developmentSelectRef.current?.(item.slug);
+          poiPopup.current?.remove();
+          poiPopup.current = null;
+          openDevelopmentId.current = null;
+        }
+      : undefined;
+    const el = buildDevelopmentPopupEl(item, onOpen);
+    const [lng, lat] = item.location.coordinates;
+    poiPopup.current = new maplibregl.Popup({
+      className: 'poi-popup-shell dev-popup-shell',
+      closeButton: true,
+      closeOnClick: true,
+      // Larger than the POI offset: the development pin is anchored at its tip,
+      // so the popup has to clear the whole pin height rather than a centred icon.
+      offset: 34,
+      maxWidth: '300px',
+    })
+      .setLngLat([lng, lat])
+      .setDOMContent(el)
+      .addTo(map);
+  });
+
+  // Create the map once. MapLibre touches WebGL/DOM, so this only runs client-side.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || mapRef.current) {
+      return;
+    }
+    ensurePmtilesProtocol();
+
+    // MapLibre THROWS from the constructor when it cannot get a WebGL context -
+    // an old GPU, hardware acceleration switched off, a driver on the browser's
+    // blocklist, or simply too many live contexts on the machine. Uncaught, that
+    // exception escapes into React and the nearest error boundary replaces the
+    // WHOLE page with "Application error", taking the waypoint list, the search
+    // and the route stats down with a map the user might not even have needed.
+    // Catching it here keeps the failure the size of the component that failed.
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container,
+        style: buildBasemapStyle(tilesUrl, basemapRef.current),
+        center: [initialCenter[0], initialCenter[1]],
+        zoom: initialZoom,
+        maxZoom: MAX_ZOOM,
+      });
+    } catch (err) {
+      console.error('[CityMap] WebGL unavailable, map disabled:', err);
+      setUnavailable(true);
+      return;
+    }
+
+    // Centralize MapLibre's 'error' events. Its default is to console.error
+    // EVERY error, and one offline pan fires one per missing DEM tile - a flood
+    // that buries real failures. Registering a listener suppresses that default;
+    // we dedupe by message so each distinct problem is logged once and the
+    // expected hillshade-offline case does not spam. These events are non-fatal
+    // (a tile that will not load, a source that 404s) - the map keeps rendering.
+    const seenErrors = new Set<string>();
+    map.on('error', (e) => {
+      const msg = e.error?.message ?? String(e.error ?? 'unknown map error');
+      if (seenErrors.has(msg)) {
+        return;
+      }
+      seenErrors.add(msg);
+      console.error('[CityMap] map error:', msg);
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+
+    // GeolocateControl tracks the user's position. Permission denial is handled
+    // by MapLibre internally (the button enters an error state and stops
+    // requesting). The 'error' event is suppressed here so a denial does not
+    // bubble an uncaught GeolocationPositionError to the console.
+    const geolocate = new maplibregl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true },
+      trackUserLocation: true,
+    });
+    geolocate.on('error', () => {
+      // Permission denied or position unavailable - map stays usable.
+    });
+    map.addControl(geolocate, 'top-right');
+
+    map.on('click', (e) => {
+      // A click that landed on a POI is handled by the layer listeners below;
+      // without this guard it would ALSO drop a route waypoint under the user.
+      const layers = [
+        POI_LAYER_STANDARD,
+        POI_LAYER_ANCHOR,
+        POI_LAYER_CLUSTER,
+        DEVELOPMENT_LAYER_POINT,
+        DEVELOPMENT_LAYER_CLUSTER,
+      ].filter((l) => map.getLayer(l));
+      if (layers.length > 0 && map.queryRenderedFeatures(e.point, { layers }).length > 0) {
+        return;
+      }
+      // Selecting a route from the overview takes precedence over dropping a
+      // waypoint: on /routes there is no waypoint to drop, and on any page that
+      // has both, clicking a visible line means "this one", not "start here".
+      const routeId = overviewRouteAt(map, e.point);
+      if (routeId !== null) {
+        overviewSelectRef.current?.(routeId);
+        return;
+      }
+      clickRef.current?.({ lng: e.lngLat.lng, lat: e.lngLat.lat });
+    });
+
+    // Pointer feedback for overview lines. Bound to mousemove on the map rather
+    // than mouseenter on the layer so the generous hit-slop box in
+    // overviewRouteAt governs the cursor too - otherwise the cursor would only
+    // change on the exact 2px stroke while the click still worked 8px away.
+    //
+    // queryRenderedFeatures (inside overviewRouteAt) is expensive and mousemove
+    // fires many times per frame; MapLibre's own guidance is not to hit-test per
+    // event. Coalesce to one query per animation frame so dragging the pointer
+    // across fifteen lines stays cheap while the cursor still feels immediate.
+    let hoverRaf = 0;
+    let lastHoverPoint: maplibregl.Point | null = null;
+    const runHoverHit = () => {
+      hoverRaf = 0;
+      if (!lastHoverPoint || !overviewRef.current || overviewRef.current.length === 0) {
+        return;
+      }
+      const over = overviewRouteAt(map, lastHoverPoint) !== null;
+      map.getCanvas().style.cursor = over ? 'pointer' : '';
+    };
+    map.on('mousemove', (e) => {
+      if (!overviewRef.current || overviewRef.current.length === 0) {
+        return;
+      }
+      lastHoverPoint = e.point;
+      if (hoverRaf === 0) {
+        hoverRaf = requestAnimationFrame(runHoverHit);
+      }
+    });
+
+    for (const layer of [POI_LAYER_STANDARD, POI_LAYER_ANCHOR]) {
+      map.on('click', layer, (e) => {
+        const id = e.features?.[0]?.properties?.id;
+        if (typeof id !== 'string') {
+          return;
+        }
+        const poi = poisRef.current.find((p) => p.id === id);
+        if (poi) {
+          openPoiPopup.current(map, poi);
+        }
+      });
+      map.on('mouseenter', layer, () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', layer, () => {
+        map.getCanvas().style.cursor = '';
+      });
+    }
+
+    // Clicking a cluster zooms to where it breaks apart - the standard
+    // affordance; without it a cluster is a dead end.
+    map.on('click', POI_LAYER_CLUSTER, (e) => {
+      const feature = e.features?.[0];
+      const clusterId = feature?.properties?.cluster_id;
+      const source = map.getSource(POI_SOURCE_STANDARD) as GeoJSONSource | undefined;
+      if (typeof clusterId !== 'number' || !source) {
+        return;
+      }
+      void source.getClusterExpansionZoom(clusterId).then((zoom) => {
+        const geometry = feature?.geometry;
+        if (geometry?.type === 'Point') {
+          map.easeTo({ center: geometry.coordinates as [number, number], zoom });
+        }
+      });
+    });
+    map.on('mouseenter', POI_LAYER_CLUSTER, () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', POI_LAYER_CLUSTER, () => {
+      map.getCanvas().style.cursor = '';
+    });
+
+    // --- Development layer interactions ---
+    map.on('click', DEVELOPMENT_LAYER_POINT, (e) => {
+      const id = e.features?.[0]?.properties?.id;
+      if (typeof id !== 'string') {
+        return;
+      }
+      const item = developmentsRef.current.find((d) => d.id === id);
+      if (item) {
+        openDevelopmentPopup.current(map, item);
+      }
+    });
+    map.on('mouseenter', DEVELOPMENT_LAYER_POINT, () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', DEVELOPMENT_LAYER_POINT, () => {
+      map.getCanvas().style.cursor = '';
+    });
+
+    map.on('click', DEVELOPMENT_LAYER_CLUSTER, (e) => {
+      const feature = e.features?.[0];
+      const clusterId = feature?.properties?.cluster_id;
+      const source = map.getSource(DEVELOPMENT_SOURCE) as GeoJSONSource | undefined;
+      if (typeof clusterId !== 'number' || !source) {
+        return;
+      }
+      void source.getClusterExpansionZoom(clusterId).then((zoom) => {
+        const geometry = feature?.geometry;
+        if (geometry?.type === 'Point') {
+          map.easeTo({ center: geometry.coordinates as [number, number], zoom });
+        }
+      });
+    });
+    map.on('mouseenter', DEVELOPMENT_LAYER_CLUSTER, () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', DEVELOPMENT_LAYER_CLUSTER, () => {
+      map.getCanvas().style.cursor = '';
+    });
+
+    mapRef.current = map;
+    return () => {
+      cancelAnimationFrame(revealFrame.current);
+      cancelAnimationFrame(hoverRaf);
+      poiPopup.current?.remove();
+      poiPopup.current = null;
+      map.remove();
+      mapRef.current = null;
+    };
+    // Intentionally mount-once; the basemap is swapped by the effect below.
+  }, []);
+
+  // Basemap switch. setStyle discards every custom source and layer, so the
+  // route has to be re-applied once the new style is live.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || basemapRef.current === basemap) {
+      return;
+    }
+    basemapRef.current = basemap;
+    map.setStyle(buildBasemapStyle(tilesUrl, basemap));
+    map.once('styledata', () => {
+      // setStyle wipes every custom source and layer, so BOTH overlays have to
+      // be rebuilt - forgetting the POI half here leaves an empty map.
+      const visibleOnSwitch = applyPoiCategoryFilter(poisRef.current, visibleCategoriesRef.current);
+      ensurePoiLayers(map, visibleOnSwitch);
+      setPoiHighlight(map, highlightRef.current);
+      // setStyle also discards the 20 rasterized development icons, so this
+      // rebuild is what re-registers them - omitting it leaves the overlay
+      // blank after a basemap switch even though the source data is unchanged.
+      if (developmentsRef.current.length > 0) {
+        ensureDevelopmentLayers(map, developmentsRef.current);
+        setDevelopmentVisibility(map, showDevelopmentsRef.current);
+        setDevelopmentHighlight(map, developmentHighlightRef.current);
+      }
+      applyRoute.current(map, false);
+      if (overviewRef.current) {
+        setOverviewRoutes(map, overviewRef.current);
+      }
+    });
+  }, [basemap, tilesUrl]);
+
+  // Standard and anchor tiers live in GPU layers; only "gem" POIs get HTML
+  // markers (pulse halo), which keeps the DOM-marker count within budget.
+  // visibleCategories is included in deps so that both gem markers and GPU
+  // layers react to category toggles without rebuilding the map instance.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    const visible = applyPoiCategoryFilter(pois, visibleCategoriesRef.current);
+    const gems = visible.filter((p) => p.tier === 'gem');
+    const elements = poiElements.current;
+    const markers = gems.map((poi) => {
+      const el = makePoiElement(poi, () => openPoiPopup.current(map, poi));
+      elements.set(poi.id, el);
+      const [lng, lat] = poi.location.coordinates;
+      return new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+    });
+
+    const run = () => {
+      // Pass only the filtered subset so the GeoJSON sources hold exactly the
+      // visible features. This keeps cluster counts accurate (a cluster showing
+      // N=5 with categories hidden would mislead the user).
+      ensurePoiLayers(map, visible);
+      setPoiHighlight(map, highlightRef.current);
+    };
+    // The pending listener MUST be deregistered on cleanup. Without it, a data
+    // change before 'load' fires leaves the stale closure queued: it would then
+    // run ensurePoiLayers with superseded data and call setPoiHighlight after
+    // the newer effect already cleared the marker map.
+    const cancelPendingLoad = runWhenReady(map, styleReady, run);
+
+    return () => {
+      cancelPendingLoad();
+      for (const marker of markers) {
+        marker.remove();
+      }
+      elements.clear();
+    };
+  }, [pois, visibleCategories]);
+
+  // Developments overlay. Kept in its own effect so toggling it never touches
+  // the POI sources, and so a page that passes no developments pays nothing.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || developments.length === 0) {
+      return;
+    }
+    // A popup pinned to a development that the new filter excludes would hover
+    // over empty map, its pin gone. Retract it before redrawing the layer.
+    const openId = openDevelopmentId.current;
+    if (
+      openId !== null &&
+      (!showDevelopments || !developments.some((d) => d.id === openId))
+    ) {
+      poiPopup.current?.remove();
+      poiPopup.current = null;
+      openDevelopmentId.current = null;
+    }
+
+    const run = () => {
+      ensureDevelopmentLayers(map, developments);
+      setDevelopmentVisibility(map, showDevelopments);
+      setDevelopmentHighlight(map, developmentHighlightRef.current);
+    };
+    // Cancelled on cleanup for the same reason as the POI effect: a queued
+    // callback capturing a superseded `developments` array would otherwise
+    // apply stale data after a newer effect has already run.
+    const cancelPendingLoad = runWhenReady(map, styleReady, run);
+    return cancelPendingLoad;
+  }, [developments, showDevelopments]);
+
+  useEffect(() => {
+    developmentHighlightRef.current = highlightDevelopmentId;
+    const map = mapRef.current;
+    if (map && map.isStyleLoaded()) {
+      setDevelopmentHighlight(map, highlightDevelopmentId);
+    }
+  }, [highlightDevelopmentId, developments]);
+
+  // Card hover <-> map highlight (docs/design/05: the link between a card and
+  // its coordinate must be visible, not implied). Layer tiers are repainted;
+  // gem markers toggle a class.
+  useEffect(() => {
+    highlightRef.current = highlightPoiId;
+    for (const [id, el] of poiElements.current) {
+      el.classList.toggle('poi-marker--active', id === highlightPoiId);
+    }
+    const map = mapRef.current;
+    if (map && map.isStyleLoaded()) {
+      setPoiHighlight(map, highlightPoiId);
+    }
+  }, [highlightPoiId, pois]);
+
+  // Start/end waypoint markers for the route builder.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    const markers = waypoints.map((w, i) => {
+      const el = document.createElement('div');
+      el.className = `waypoint waypoint--${i === 0 ? 'start' : 'end'}`;
+      return new maplibregl.Marker({ element: el }).setLngLat([w.lng, w.lat]).addTo(map);
+    });
+    return () => {
+      for (const marker of markers) {
+        marker.remove();
+      }
+    };
+  }, [waypoints]);
+
+  // Route rendering + reveal ("transparent gradient tail" - MapLibre has no
+  // line-trim-offset; see docs/design/02 section 3).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    const run = () => applyRoute.current(map, true);
+    runWhenReady(map, styleReady, run);
+    return () => {
+      cancelAnimationFrame(revealFrame.current);
+    };
+  }, [route]);
+
+  // Overview routes: the whole candidate set drawn at once.
+  //
+  // Deliberately NOT cancelled on re-run. The overview array gets a new identity
+  // on every hover, so a cleanup that unsubscribed the pending style-ready
+  // callback cancelled it before it ever fired - the overlay drew once and then
+  // froze. The waiter reads overviewRef instead of a captured value, so letting
+  // it survive re-renders cannot apply stale data.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !overviewRoutes) {
+      return;
+    }
+    // Once the source exists, setData needs nothing from the style - so only
+    // the very first application has to wait.
+    if (hasOverviewLayers(map)) {
+      setOverviewRoutes(map, overviewRoutes);
+      return;
+    }
+    runWhenReady(map, styleReady, () => setOverviewRoutes(map, overviewRef.current ?? []));
+  }, [overviewRoutes]);
+
+  // Camera fit for the overview set, driven by an explicit key so that merely
+  // changing which route is active (hover, selection) never moves the map.
+  useEffect(() => {
+    const map = mapRef.current;
+    const routes = overviewRef.current;
+    if (!map || overviewFitKey === undefined || !routes || routes.length === 0) {
+      return;
+    }
+    const coords = routes.flatMap((r) => r.geometry.coordinates);
+    const first = coords[0];
+    if (!first) {
+      return;
+    }
+    const bounds = coords.reduce(
+      (b, c) => b.extend(c as [number, number]),
+      new maplibregl.LngLatBounds(first as [number, number], first as [number, number]),
+    );
+    // Called directly: fitBounds is pure camera work and needs no source, layer
+    // or settled style. Gating it on style-ready was what froze the camera when
+    // the external DEM source never finished loading.
+    map.fitBounds(bounds, {
+      padding: { top: 60, right: 60, bottom: 60, left: 60 },
+      maxZoom: FIT_MAX_ZOOM,
+      duration: prefersReducedMotion() ? CAMERA.reduced.duration : CAMERA.easeFocus.duration,
+      essential: CAMERA.easeFocus.essential,
+    });
+  }, [overviewFitKey]);
+
+  // Isochrone overlay: fade-in plus a two-cycle edge pulse (motion scenario B).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    let cancelPulse: (() => void) | undefined;
+    const run = () => {
+      ensureIsochroneLayers(map);
+      if (!isochrone) {
+        clearIsochrone(map);
+        return;
+      }
+      cancelPulse = showIsochrone(map, isochrone, prefersReducedMotion());
+    };
+    runWhenReady(map, styleReady, run);
+    return () => {
+      cancelPulse?.();
+    };
+  }, [isochrone]);
+
+  // Elevation-ribbon scrub -> marker gliding along the track. Direct follow
+  // (no spring): a lag between finger and marker reads as a bug.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    if (!route || scrubProgress === null) {
+      scrubMarker.current?.remove();
+      scrubMarker.current = null;
+      return;
+    }
+    const point = pointAtProgress(route.geometry, scrubProgress, routeMetrics.current ?? undefined);
+    if (!point) {
+      return;
+    }
+    if (!scrubMarker.current) {
+      const el = document.createElement('div');
+      el.className = 'scrub-marker';
+      scrubMarker.current = new maplibregl.Marker({ element: el }).setLngLat(point).addTo(map);
+      return;
+    }
+    scrubMarker.current.setLngLat(point);
+  }, [route, scrubProgress]);
+
+  if (unavailable) {
+    return (
+      <div className="map-unavailable" role="status" data-testid="city-map-unavailable">
+        <p className="map-unavailable__title">Карта недоступна</p>
+        <p className="map-unavailable__text">
+          Браузер не смог запустить WebGL - без него векторная карта не работает.
+          Включите аппаратное ускорение в настройках браузера или откройте сайт на
+          другом устройстве. Остальные функции планировщика доступны.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      data-testid="city-map"
+      // MapLibre renders to a bare <canvas> with no semantics. role=application
+      // tells assistive tech to forward arrow/zoom keys to the map (MapLibre
+      // enables keyboard pan/zoom by default) instead of intercepting them.
+      role="application"
+      aria-label="Интерактивная карта Большого Сочи: маршруты и места"
+      style={{ width: '100%', height: '100%' }}
+    />
+  );
+}

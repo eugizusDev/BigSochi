@@ -1,0 +1,2131 @@
+{
+  "meta": {
+    "source": "komoot.com discover - Sochi hikes",
+    "source_file": "C:/Users/1/Downloads/sochi_hikes_104.csv",
+    "parsed": "2026-08-10",
+    "license_note": "Scraped from public Komoot listing pages for internal analysis. Komoot tour content is user-generated and subject to komoot terms; do not redistribute verbatim."
+  },
+  "count": 143,
+  "pois": [
+    {
+      "name": "Viewpoint",
+      "route_count": 36,
+      "route_ids": [
+        "37049975",
+        "37385359",
+        "20686072",
+        "24793875",
+        "24793957",
+        "37050411",
+        "37385466",
+        "25020966",
+        "24794326",
+        "15097331",
+        "25020799",
+        "37019375",
+        "25021080",
+        "25020785",
+        "37049741",
+        "24793892",
+        "31178901",
+        "37050083",
+        "37386421",
+        "37050466",
+        "37049941",
+        "10594618",
+        "37384866",
+        "31182501",
+        "37019362",
+        "31182525",
+        "37385620",
+        "31179124",
+        "37050203",
+        "37384745",
+        "37385740",
+        "37050409",
+        "37385688",
+        "37049649",
+        "37050450",
+        "20169650"
+      ],
+      "sample_start": {
+        "lat": 43.52752,
+        "lng": 39.874672,
+        "via": "Yew-and-Boxwood Tree Grove"
+      },
+      "generic": true
+    },
+    {
+      "name": "Parking",
+      "route_count": 19,
+      "route_ids": [
+        "31178012",
+        "10690071",
+        "37386252",
+        "20685763",
+        "24793957",
+        "37050411",
+        "24794326",
+        "15097331",
+        "25020799",
+        "25020972",
+        "31178901",
+        "25020956",
+        "10594649",
+        "37386465",
+        "37385620",
+        "31179124",
+        "31177948",
+        "37049649",
+        "37049559"
+      ],
+      "sample_start": {
+        "lat": 43.66722,
+        "lng": 40.261459,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": true
+    },
+    {
+      "name": "Krasnaya Polyana – Esto-Sadok Trail",
+      "route_count": 13,
+      "route_ids": [
+        "37385359",
+        "20686072",
+        "37385466",
+        "25020966",
+        "25020785",
+        "31178901",
+        "37386421",
+        "37384866",
+        "37385620",
+        "31179124",
+        "37384745",
+        "37385740",
+        "37385688"
+      ],
+      "sample_start": {
+        "lat": 43.68249,
+        "lng": 40.219075,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Waterfall in Sochi National Park",
+      "route_count": 12,
+      "route_ids": [
+        "31179244",
+        "20685763",
+        "37384910",
+        "15205226",
+        "31179803",
+        "37385051",
+        "10690065",
+        "37385184",
+        "31177948",
+        "37385875",
+        "20169650",
+        "31179845"
+      ],
+      "sample_start": {
+        "lat": 43.610537,
+        "lng": 40.284522,
+        "via": "Водопад \"Чара\""
+      },
+      "generic": false
+    },
+    {
+      "name": "Trailhead in Sochi National Park",
+      "route_count": 11,
+      "route_ids": [
+        "31177179",
+        "37386252",
+        "25020896",
+        "31177457",
+        "31177646",
+        "25020785",
+        "25020807",
+        "31179124",
+        "31177678",
+        "37386377",
+        "25020952"
+      ],
+      "sample_start": {
+        "lat": 43.678491,
+        "lng": 40.204617,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Keivu Waterfall",
+      "route_count": 9,
+      "route_ids": [
+        "37384763",
+        "37385359",
+        "20686072",
+        "15205270",
+        "37385466",
+        "25020966",
+        "37386421",
+        "31179124",
+        "37384745"
+      ],
+      "sample_start": {
+        "lat": 43.682453,
+        "lng": 40.219418,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Sochi National Park",
+      "route_count": 9,
+      "route_ids": [
+        "37384763",
+        "15205270",
+        "37385466",
+        "25020785",
+        "31178901",
+        "37386421",
+        "37385620",
+        "31179124",
+        "37385740"
+      ],
+      "sample_start": {
+        "lat": 43.682453,
+        "lng": 40.219418,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Prometheus Statue",
+      "route_count": 8,
+      "route_ids": [
+        "24793957",
+        "15097331",
+        "37049741",
+        "24793892",
+        "37050083",
+        "37049941",
+        "37050409",
+        "37049559"
+      ],
+      "sample_start": {
+        "lat": 43.54723,
+        "lng": 39.810456,
+        "via": "Agur Waterfalls"
+      },
+      "generic": false
+    },
+    {
+      "name": "Suspension Bridge in Sochi National Park",
+      "route_count": 8,
+      "route_ids": [
+        "24793957",
+        "15097331",
+        "37049741",
+        "24793892",
+        "37050083",
+        "37049941",
+        "37050409",
+        "37049559"
+      ],
+      "sample_start": {
+        "lat": 43.54723,
+        "lng": 39.810456,
+        "via": "Agur Waterfalls"
+      },
+      "generic": false
+    },
+    {
+      "name": "Waterfall and Pool in Sochi National Park",
+      "route_count": 8,
+      "route_ids": [
+        "24793957",
+        "37050411",
+        "37049741",
+        "37049941",
+        "10594618",
+        "37050203",
+        "37050409",
+        "37049649"
+      ],
+      "sample_start": {
+        "lat": 43.54723,
+        "lng": 39.810456,
+        "via": "Agur Waterfalls"
+      },
+      "generic": false
+    },
+    {
+      "name": "Agura Waterfalls",
+      "route_count": 7,
+      "route_ids": [
+        "24793957",
+        "24794326",
+        "37049741",
+        "37049941",
+        "10594618",
+        "37050409",
+        "37049649"
+      ],
+      "sample_start": {
+        "lat": 43.54723,
+        "lng": 39.810456,
+        "via": "Agur Waterfalls"
+      },
+      "generic": false
+    },
+    {
+      "name": "Школа 65",
+      "route_count": 6,
+      "route_ids": [
+        "31177179",
+        "25020896",
+        "37385466",
+        "31177678",
+        "37386377",
+        "25020952"
+      ],
+      "sample_start": {
+        "lat": 43.678491,
+        "lng": 40.204617,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Cave in Sochi National Park",
+      "route_count": 6,
+      "route_ids": [
+        "24794326",
+        "15097331",
+        "37049741",
+        "10594618",
+        "37049649",
+        "37049559"
+      ],
+      "sample_start": {
+        "lat": 43.54723,
+        "lng": 39.810456,
+        "via": "Agur Waterfalls"
+      },
+      "generic": false
+    },
+    {
+      "name": "Polikarya Waterfall",
+      "route_count": 6,
+      "route_ids": [
+        "31178012",
+        "10690071",
+        "20685763",
+        "37384910",
+        "37386031",
+        "17683189"
+      ],
+      "sample_start": {
+        "lat": 43.66722,
+        "lng": 40.261459,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": false
+    },
+    {
+      "name": "Горная Олимпийская деревня",
+      "route_count": 5,
+      "route_ids": [
+        "7046360",
+        "25021080",
+        "31179772",
+        "37385184",
+        "31179761"
+      ],
+      "sample_start": {
+        "lat": 43.66207,
+        "lng": 40.318459,
+        "via": "Rosa Khutor"
+      },
+      "generic": false
+    },
+    {
+      "name": "Поющией фонтан",
+      "route_count": 5,
+      "route_ids": [
+        "24582156",
+        "37019375",
+        "24585099",
+        "37050036",
+        "37019566"
+      ],
+      "sample_start": {
+        "lat": 43.59148,
+        "lng": 39.727278,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Chara Waterfall",
+      "route_count": 5,
+      "route_ids": [
+        "31179244",
+        "31179803",
+        "37385184",
+        "31179211",
+        "31179845"
+      ],
+      "sample_start": {
+        "lat": 43.610537,
+        "lng": 40.284522,
+        "via": "Водопад \"Чара\""
+      },
+      "generic": false
+    },
+    {
+      "name": "Efremov's Viewpoint",
+      "route_count": 5,
+      "route_ids": [
+        "31177179",
+        "37386252",
+        "31177457",
+        "31177678",
+        "25020952"
+      ],
+      "sample_start": {
+        "lat": 43.678491,
+        "lng": 40.204617,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Height 2320",
+      "route_count": 5,
+      "route_ids": [
+        "25020993",
+        "15205226",
+        "31179803",
+        "15205229",
+        "31179861"
+      ],
+      "sample_start": {
+        "lat": 43.62497,
+        "lng": 40.310202,
+        "via": "Height 2320"
+      },
+      "generic": false
+    },
+    {
+      "name": "Uspensky Dacha (1884)",
+      "route_count": 5,
+      "route_ids": [
+        "37049683",
+        "37050466",
+        "24585099",
+        "37050036",
+        "37019566"
+      ],
+      "sample_start": {
+        "lat": 43.574348,
+        "lng": 39.732251,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "View of the Cliffs and the Sea, Sochi National Park",
+      "route_count": 5,
+      "route_ids": [
+        "24794326",
+        "15097331",
+        "37049741",
+        "37049941",
+        "37050409"
+      ],
+      "sample_start": {
+        "lat": 43.54723,
+        "lng": 39.810456,
+        "via": "Agur Waterfalls"
+      },
+      "generic": false
+    },
+    {
+      "name": "Купель",
+      "route_count": 4,
+      "route_ids": [
+        "31178012",
+        "25020687",
+        "25020799",
+        "37386465"
+      ],
+      "sample_start": {
+        "lat": 43.66722,
+        "lng": 40.261459,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": false
+    },
+    {
+      "name": "Мегафон",
+      "route_count": 4,
+      "route_ids": [
+        "20686072",
+        "25020966",
+        "37385688",
+        "25020850"
+      ],
+      "sample_start": {
+        "lat": 43.686725,
+        "lng": 40.25071,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": true
+    },
+    {
+      "name": "Achipsinskaya Fortress",
+      "route_count": 4,
+      "route_ids": [
+        "25021186",
+        "25020753",
+        "25020850",
+        "37385681"
+      ],
+      "sample_start": {
+        "lat": 43.672516,
+        "lng": 40.299762,
+        "via": "Rosa Khutor"
+      },
+      "generic": false
+    },
+    {
+      "name": "Beach",
+      "route_count": 4,
+      "route_ids": [
+        "37049656",
+        "37050489",
+        "37049683",
+        "10594618"
+      ],
+      "sample_start": {
+        "lat": 43.392378,
+        "lng": 39.980728,
+        "via": "Школа № 38"
+      },
+      "generic": true
+    },
+    {
+      "name": "Fisht Shelter",
+      "route_count": 4,
+      "route_ids": [
+        "25020510",
+        "31182501",
+        "31182525",
+        "31182555"
+      ],
+      "sample_start": {
+        "lat": 43.959357,
+        "lng": 39.929715,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Kamenniy Stolb",
+      "route_count": 4,
+      "route_ids": [
+        "25020993",
+        "37384935",
+        "31179803",
+        "31179845"
+      ],
+      "sample_start": {
+        "lat": 43.62497,
+        "lng": 40.310202,
+        "via": "Height 2320"
+      },
+      "generic": false
+    },
+    {
+      "name": "Keyva Waterfall",
+      "route_count": 4,
+      "route_ids": [
+        "37384763",
+        "15205270",
+        "37385466",
+        "37386421"
+      ],
+      "sample_start": {
+        "lat": 43.682453,
+        "lng": 40.219418,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Mount Akhun Tower",
+      "route_count": 4,
+      "route_ids": [
+        "24794326",
+        "37049741",
+        "10594618",
+        "37049649"
+      ],
+      "sample_start": {
+        "lat": 43.54723,
+        "lng": 39.810456,
+        "via": "Agur Waterfalls"
+      },
+      "generic": false
+    },
+    {
+      "name": "Sochi Arboretum",
+      "route_count": 4,
+      "route_ids": [
+        "24793875",
+        "37049683",
+        "37050466",
+        "37050036"
+      ],
+      "sample_start": {
+        "lat": 43.579066,
+        "lng": 39.725631,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Sochifornia Beach",
+      "route_count": 4,
+      "route_ids": [
+        "37049656",
+        "24794424",
+        "37050489",
+        "37049784"
+      ],
+      "sample_start": {
+        "lat": 43.392378,
+        "lng": 39.980728,
+        "via": "Школа № 38"
+      },
+      "generic": false
+    },
+    {
+      "name": "Suspension Bridge at 2200 Meters, Sochi National Park",
+      "route_count": 4,
+      "route_ids": [
+        "15205178",
+        "37384910",
+        "20685898",
+        "15205179"
+      ],
+      "sample_start": {
+        "lat": 43.647128,
+        "lng": 40.251359,
+        "via": "Аибга 1"
+      },
+      "generic": false
+    },
+    {
+      "name": "Svetlana Guesthouse",
+      "route_count": 4,
+      "route_ids": [
+        "24793875",
+        "24582156",
+        "37050036",
+        "37050450"
+      ],
+      "sample_start": {
+        "lat": 43.579066,
+        "lng": 39.725631,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "View of the Mountains in Sochi National Park",
+      "route_count": 4,
+      "route_ids": [
+        "37384910",
+        "37385051",
+        "31177948",
+        "20169650"
+      ],
+      "sample_start": {
+        "lat": 43.676822,
+        "lng": 40.279553,
+        "via": "Роза Хутор"
+      },
+      "generic": false
+    },
+    {
+      "name": "Горная карусель",
+      "route_count": 3,
+      "route_ids": [
+        "25020840",
+        "25020753",
+        "37385681"
+      ],
+      "sample_start": {
+        "lat": 43.683566,
+        "lng": 40.267011,
+        "via": "Estosadok"
+      },
+      "generic": false
+    },
+    {
+      "name": "Мацестинский пляж",
+      "route_count": 3,
+      "route_ids": [
+        "37049741",
+        "37049941",
+        "10594618"
+      ],
+      "sample_start": {
+        "lat": 43.532559,
+        "lng": 39.819323,
+        "via": "Малый Ахун (в сторону Адлера)"
+      },
+      "generic": false
+    },
+    {
+      "name": "Ореховка",
+      "route_count": 3,
+      "route_ids": [
+        "20169638",
+        "37019505",
+        "37019429"
+      ],
+      "sample_start": {
+        "lat": 43.70399,
+        "lng": 39.761746,
+        "via": "Orekhovskiy"
+      },
+      "generic": false
+    },
+    {
+      "name": "Приют Фишт",
+      "route_count": 3,
+      "route_ids": [
+        "25020510",
+        "31182525",
+        "31182555"
+      ],
+      "sample_start": {
+        "lat": 43.959357,
+        "lng": 39.929715,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Alchurs Viewpoint",
+      "route_count": 3,
+      "route_ids": [
+        "7046360",
+        "31179772",
+        "31179761"
+      ],
+      "sample_start": {
+        "lat": 43.66207,
+        "lng": 40.318459,
+        "via": "Rosa Khutor"
+      },
+      "generic": false
+    },
+    {
+      "name": "Golden Waterfall",
+      "route_count": 3,
+      "route_ids": [
+        "31179244",
+        "31179803",
+        "37385184"
+      ],
+      "sample_start": {
+        "lat": 43.610537,
+        "lng": 40.284522,
+        "via": "Водопад \"Чара\""
+      },
+      "generic": false
+    },
+    {
+      "name": "Matsesta",
+      "route_count": 3,
+      "route_ids": [
+        "37049941",
+        "10594618",
+        "37050036"
+      ],
+      "sample_start": {
+        "lat": 43.544575,
+        "lng": 39.789078,
+        "via": "Мацеста"
+      },
+      "generic": false
+    },
+    {
+      "name": "Orekhovsky Waterfall",
+      "route_count": 3,
+      "route_ids": [
+        "20169638",
+        "37019505",
+        "37019429"
+      ],
+      "sample_start": {
+        "lat": 43.70399,
+        "lng": 39.761746,
+        "via": "Orekhovskiy"
+      },
+      "generic": false
+    },
+    {
+      "name": "Phytophantasy Garden Corner by S. I. Venchagov",
+      "route_count": 3,
+      "route_ids": [
+        "37050466",
+        "24585099",
+        "37050036"
+      ],
+      "sample_start": {
+        "lat": 43.584161,
+        "lng": 39.720142,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Polikarya Falls",
+      "route_count": 3,
+      "route_ids": [
+        "10690071",
+        "20685763",
+        "17683189"
+      ],
+      "sample_start": {
+        "lat": 43.670435,
+        "lng": 40.263696,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": false
+    },
+    {
+      "name": "Rosa Khutor Resort",
+      "route_count": 3,
+      "route_ids": [
+        "25020840",
+        "37385154",
+        "25021186"
+      ],
+      "sample_start": {
+        "lat": 43.683566,
+        "lng": 40.267011,
+        "via": "Estosadok"
+      },
+      "generic": false
+    },
+    {
+      "name": "Roza Khutor",
+      "route_count": 3,
+      "route_ids": [
+        "37384910",
+        "17683189",
+        "37385051"
+      ],
+      "sample_start": {
+        "lat": 43.676822,
+        "lng": 40.279553,
+        "via": "Роза Хутор"
+      },
+      "generic": false
+    },
+    {
+      "name": "Trail to Mount Akhun",
+      "route_count": 3,
+      "route_ids": [
+        "24794326",
+        "15097331",
+        "37049741"
+      ],
+      "sample_start": {
+        "lat": 43.54723,
+        "lng": 39.810456,
+        "via": "Agur Waterfalls"
+      },
+      "generic": false
+    },
+    {
+      "name": "Vershina",
+      "route_count": 3,
+      "route_ids": [
+        "15205178",
+        "20685898",
+        "15205179"
+      ],
+      "sample_start": {
+        "lat": 43.647128,
+        "lng": 40.251359,
+        "via": "Аибга 1"
+      },
+      "generic": true
+    },
+    {
+      "name": "Горный воздух",
+      "route_count": 2,
+      "route_ids": [
+        "25020785",
+        "25020807"
+      ],
+      "sample_start": {
+        "lat": 43.682678,
+        "lng": 40.213046,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Зеркальное",
+      "route_count": 2,
+      "route_ids": [
+        "25020896",
+        "31179124"
+      ],
+      "sample_start": {
+        "lat": 43.678491,
+        "lng": 40.204617,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Пик Отель",
+      "route_count": 2,
+      "route_ids": [
+        "37384763",
+        "37385359"
+      ],
+      "sample_start": {
+        "lat": 43.682453,
+        "lng": 40.219418,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Приют ветров",
+      "route_count": 2,
+      "route_ids": [
+        "37384935",
+        "31179845"
+      ],
+      "sample_start": {
+        "lat": 43.629889,
+        "lng": 40.296106,
+        "via": "Приют Ветров"
+      },
+      "generic": false
+    },
+    {
+      "name": "Священное дерево Мацесты",
+      "route_count": 2,
+      "route_ids": [
+        "37049941",
+        "37050000"
+      ],
+      "sample_start": {
+        "lat": 43.544575,
+        "lng": 39.789078,
+        "via": "Мацеста"
+      },
+      "generic": false
+    },
+    {
+      "name": "Старый Овраг",
+      "route_count": 2,
+      "route_ids": [
+        "37050466",
+        "37019362"
+      ],
+      "sample_start": {
+        "lat": 43.584161,
+        "lng": 39.720142,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Театральная",
+      "route_count": 2,
+      "route_ids": [
+        "37049683",
+        "37019566"
+      ],
+      "sample_start": {
+        "lat": 43.574348,
+        "lng": 39.732251,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Хвойные",
+      "route_count": 2,
+      "route_ids": [
+        "37049683",
+        "37050000"
+      ],
+      "sample_start": {
+        "lat": 43.574348,
+        "lng": 39.732251,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "A. P. Brazol's Dacha (1904)",
+      "route_count": 2,
+      "route_ids": [
+        "37049683",
+        "37050036"
+      ],
+      "sample_start": {
+        "lat": 43.574348,
+        "lng": 39.732251,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Bridge Over the Agva River",
+      "route_count": 2,
+      "route_ids": [
+        "20169638",
+        "37019505"
+      ],
+      "sample_start": {
+        "lat": 43.70399,
+        "lng": 39.761746,
+        "via": "Orekhovskiy"
+      },
+      "generic": false
+    },
+    {
+      "name": "Canyon in the Yew-Boxwood Grove",
+      "route_count": 2,
+      "route_ids": [
+        "7009584",
+        "37049975"
+      ],
+      "sample_start": {
+        "lat": 43.517626,
+        "lng": 39.872894,
+        "via": "Khosta"
+      },
+      "generic": false
+    },
+    {
+      "name": "Cirque 1, Sochi National Park",
+      "route_count": 2,
+      "route_ids": [
+        "15205178",
+        "20685898"
+      ],
+      "sample_start": {
+        "lat": 43.647128,
+        "lng": 40.251359,
+        "via": "Аибга 1"
+      },
+      "generic": false
+    },
+    {
+      "name": "Dacha of P.A. Krasyuk",
+      "route_count": 2,
+      "route_ids": [
+        "37049683",
+        "37050036"
+      ],
+      "sample_start": {
+        "lat": 43.574348,
+        "lng": 39.732251,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Fisht-Oshten Pass",
+      "route_count": 2,
+      "route_ids": [
+        "31182525",
+        "31182555"
+      ],
+      "sample_start": {
+        "lat": 43.959357,
+        "lng": 39.929715,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Fresh Spring",
+      "route_count": 2,
+      "route_ids": [
+        "7009584",
+        "37049975"
+      ],
+      "sample_start": {
+        "lat": 43.517626,
+        "lng": 39.872894,
+        "via": "Khosta"
+      },
+      "generic": false
+    },
+    {
+      "name": "Matsesta Embankment",
+      "route_count": 2,
+      "route_ids": [
+        "37049941",
+        "37050000"
+      ],
+      "sample_start": {
+        "lat": 43.544575,
+        "lng": 39.789078,
+        "via": "Мацеста"
+      },
+      "generic": false
+    },
+    {
+      "name": "Natural Swimming Spot in Tiso-Boxwood Grove",
+      "route_count": 2,
+      "route_ids": [
+        "7009584",
+        "37049975"
+      ],
+      "sample_start": {
+        "lat": 43.517626,
+        "lng": 39.872894,
+        "via": "Khosta"
+      },
+      "generic": false
+    },
+    {
+      "name": "Pokrovsky Dacha (Sanatorium Moscow)",
+      "route_count": 2,
+      "route_ids": [
+        "37049683",
+        "37050036"
+      ],
+      "sample_start": {
+        "lat": 43.574348,
+        "lng": 39.732251,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Poykarya Waterfall",
+      "route_count": 2,
+      "route_ids": [
+        "10690071",
+        "17683189"
+      ],
+      "sample_start": {
+        "lat": 43.670435,
+        "lng": 40.263696,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": false
+    },
+    {
+      "name": "River Beach on the Khosta River",
+      "route_count": 2,
+      "route_ids": [
+        "7009584",
+        "37049975"
+      ],
+      "sample_start": {
+        "lat": 43.517626,
+        "lng": 39.872894,
+        "via": "Khosta"
+      },
+      "generic": false
+    },
+    {
+      "name": "Sochi River",
+      "route_count": 2,
+      "route_ids": [
+        "20169638",
+        "37019505"
+      ],
+      "sample_start": {
+        "lat": 43.70399,
+        "lng": 39.761746,
+        "via": "Orekhovskiy"
+      },
+      "generic": false
+    },
+    {
+      "name": "Wooden Suspension Bridge",
+      "route_count": 2,
+      "route_ids": [
+        "7009584",
+        "37049975"
+      ],
+      "sample_start": {
+        "lat": 43.517626,
+        "lng": 39.872894,
+        "via": "Khosta"
+      },
+      "generic": false
+    },
+    {
+      "name": "Автозаправочная станция",
+      "route_count": 1,
+      "route_ids": [
+        "7009584"
+      ],
+      "sample_start": {
+        "lat": 43.517626,
+        "lng": 39.872894,
+        "via": "Khosta"
+      },
+      "generic": true
+    },
+    {
+      "name": "Ачишхо Восточная Вторая",
+      "route_count": 1,
+      "route_ids": [
+        "25020972"
+      ],
+      "sample_start": {
+        "lat": 43.697758,
+        "lng": 40.185702,
+        "via": "Дольмен"
+      },
+      "generic": false
+    },
+    {
+      "name": "Ачишхо Восточная Первая",
+      "route_count": 1,
+      "route_ids": [
+        "25020956"
+      ],
+      "sample_start": {
+        "lat": 43.697758,
+        "lng": 40.185702,
+        "via": "Дольмен"
+      },
+      "generic": false
+    },
+    {
+      "name": "Богиня навигации Исида",
+      "route_count": 1,
+      "route_ids": [
+        "37019362"
+      ],
+      "sample_start": {
+        "lat": 43.615626,
+        "lng": 39.725874,
+        "via": "Mamaisky Forest Park"
+      },
+      "generic": false
+    },
+    {
+      "name": "Вертодром",
+      "route_count": 1,
+      "route_ids": [
+        "31177646"
+      ],
+      "sample_start": {
+        "lat": 43.677161,
+        "lng": 40.206525,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Верхнее",
+      "route_count": 1,
+      "route_ids": [
+        "25021080"
+      ],
+      "sample_start": {
+        "lat": 43.66207,
+        "lng": 40.318459,
+        "via": "Rosa Khutor"
+      },
+      "generic": false
+    },
+    {
+      "name": "Видовая",
+      "route_count": 1,
+      "route_ids": [
+        "37384910"
+      ],
+      "sample_start": {
+        "lat": 43.676822,
+        "lng": 40.279553,
+        "via": "Роза Хутор"
+      },
+      "generic": false
+    },
+    {
+      "name": "Восточное плечо Ачишхо",
+      "route_count": 1,
+      "route_ids": [
+        "25020972"
+      ],
+      "sample_start": {
+        "lat": 43.697758,
+        "lng": 40.185702,
+        "via": "Дольмен"
+      },
+      "generic": false
+    },
+    {
+      "name": "Горный хрусталь",
+      "route_count": 1,
+      "route_ids": [
+        "25020687"
+      ],
+      "sample_start": {
+        "lat": 43.697281,
+        "lng": 40.191544,
+        "via": "Горный хрусталь"
+      },
+      "generic": false
+    },
+    {
+      "name": "Гостиница",
+      "route_count": 1,
+      "route_ids": [
+        "31182501"
+      ],
+      "sample_start": {
+        "lat": 43.959144,
+        "lng": 39.929879,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": true
+    },
+    {
+      "name": "Дольмен",
+      "route_count": 1,
+      "route_ids": [
+        "25020799"
+      ],
+      "sample_start": {
+        "lat": 43.688041,
+        "lng": 40.196715,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Дубравная",
+      "route_count": 1,
+      "route_ids": [
+        "37384745"
+      ],
+      "sample_start": {
+        "lat": 43.685065,
+        "lng": 40.245996,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": false
+    },
+    {
+      "name": "Железнодорожный вокзал",
+      "route_count": 1,
+      "route_ids": [
+        "24582156"
+      ],
+      "sample_start": {
+        "lat": 43.59148,
+        "lng": 39.727278,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Зелёная Роща",
+      "route_count": 1,
+      "route_ids": [
+        "37050203"
+      ],
+      "sample_start": {
+        "lat": 43.542014,
+        "lng": 39.796943,
+        "via": "Зелёная Роща"
+      },
+      "generic": false
+    },
+    {
+      "name": "Каштан",
+      "route_count": 1,
+      "route_ids": [
+        "10690065"
+      ],
+      "sample_start": {
+        "lat": 43.668731,
+        "lng": 40.259474,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": true
+    },
+    {
+      "name": "Крытая парковка",
+      "route_count": 1,
+      "route_ids": [
+        "15205270"
+      ],
+      "sample_start": {
+        "lat": 43.685057,
+        "lng": 40.227199,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": true
+    },
+    {
+      "name": "Малый Ахун (в сторону Адлера)",
+      "route_count": 1,
+      "route_ids": [
+        "37049741"
+      ],
+      "sample_start": {
+        "lat": 43.532559,
+        "lng": 39.819323,
+        "via": "Малый Ахун (в сторону Адлера)"
+      },
+      "generic": false
+    },
+    {
+      "name": "Медвежьи Ворота",
+      "route_count": 1,
+      "route_ids": [
+        "25020972"
+      ],
+      "sample_start": {
+        "lat": 43.697758,
+        "lng": 40.185702,
+        "via": "Дольмен"
+      },
+      "generic": false
+    },
+    {
+      "name": "Морпорт",
+      "route_count": 1,
+      "route_ids": [
+        "37050450"
+      ],
+      "sample_start": {
+        "lat": 43.581857,
+        "lng": 39.719845,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Мясокомбинат",
+      "route_count": 1,
+      "route_ids": [
+        "37019362"
+      ],
+      "sample_start": {
+        "lat": 43.615626,
+        "lng": 39.725874,
+        "via": "Mamaisky Forest Park"
+      },
+      "generic": false
+    },
+    {
+      "name": "Научный парк",
+      "route_count": 1,
+      "route_ids": [
+        "37050489"
+      ],
+      "sample_start": {
+        "lat": 43.41752,
+        "lng": 39.946063,
+        "via": "Научный парк"
+      },
+      "generic": false
+    },
+    {
+      "name": "Озеро",
+      "route_count": 1,
+      "route_ids": [
+        "31177457"
+      ],
+      "sample_start": {
+        "lat": 43.669972,
+        "lng": 40.191045,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Органный зал",
+      "route_count": 1,
+      "route_ids": [
+        "24793875"
+      ],
+      "sample_start": {
+        "lat": 43.579066,
+        "lng": 39.725631,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Оштен",
+      "route_count": 1,
+      "route_ids": [
+        "31182525"
+      ],
+      "sample_start": {
+        "lat": 43.959357,
+        "lng": 39.929715,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Панорамное местечко",
+      "route_count": 1,
+      "route_ids": [
+        "20169638"
+      ],
+      "sample_start": {
+        "lat": 43.70399,
+        "lng": 39.761746,
+        "via": "Orekhovskiy"
+      },
+      "generic": false
+    },
+    {
+      "name": "Парковка P6",
+      "route_count": 1,
+      "route_ids": [
+        "37385154"
+      ],
+      "sample_start": {
+        "lat": 43.673092,
+        "lng": 40.290973,
+        "via": "Rosa Khutor"
+      },
+      "generic": false
+    },
+    {
+      "name": "Платановая Аллея",
+      "route_count": 1,
+      "route_ids": [
+        "37050466"
+      ],
+      "sample_start": {
+        "lat": 43.584161,
+        "lng": 39.720142,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Посёлок",
+      "route_count": 1,
+      "route_ids": [
+        "20169650"
+      ],
+      "sample_start": {
+        "lat": 43.631629,
+        "lng": 39.768294,
+        "via": "Verkhniy Yurt"
+      },
+      "generic": true
+    },
+    {
+      "name": "Роза Хутор",
+      "route_count": 1,
+      "route_ids": [
+        "25021186"
+      ],
+      "sample_start": {
+        "lat": 43.672516,
+        "lng": 40.299762,
+        "via": "Rosa Khutor"
+      },
+      "generic": false
+    },
+    {
+      "name": "Санаторий \"Металлург\"",
+      "route_count": 1,
+      "route_ids": [
+        "37050000"
+      ],
+      "sample_start": {
+        "lat": 43.56228,
+        "lng": 39.758672,
+        "via": "Slava Metreveli Central Stadium"
+      },
+      "generic": false
+    },
+    {
+      "name": "Семёновка",
+      "route_count": 1,
+      "route_ids": [
+        "24585171"
+      ],
+      "sample_start": {
+        "lat": 43.642306,
+        "lng": 39.849109,
+        "via": "Semyonovka"
+      },
+      "generic": false
+    },
+    {
+      "name": "Семёновский Шпиль",
+      "route_count": 1,
+      "route_ids": [
+        "24585171"
+      ],
+      "sample_start": {
+        "lat": 43.642306,
+        "lng": 39.849109,
+        "via": "Semyonovka"
+      },
+      "generic": false
+    },
+    {
+      "name": "Смотровая Дальняя",
+      "route_count": 1,
+      "route_ids": [
+        "25020896"
+      ],
+      "sample_start": {
+        "lat": 43.678491,
+        "lng": 40.204617,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Сосна Пицундская",
+      "route_count": 1,
+      "route_ids": [
+        "37049741"
+      ],
+      "sample_start": {
+        "lat": 43.532559,
+        "lng": 39.819323,
+        "via": "Малый Ахун (в сторону Адлера)"
+      },
+      "generic": false
+    },
+    {
+      "name": "Старая Мацеста",
+      "route_count": 1,
+      "route_ids": [
+        "37050083"
+      ],
+      "sample_start": {
+        "lat": 43.566968,
+        "lng": 39.802643,
+        "via": "Staraya Matsesta"
+      },
+      "generic": false
+    },
+    {
+      "name": "Тригопункт",
+      "route_count": 1,
+      "route_ids": [
+        "24585171"
+      ],
+      "sample_start": {
+        "lat": 43.642306,
+        "lng": 39.849109,
+        "via": "Semyonovka"
+      },
+      "generic": false
+    },
+    {
+      "name": "Форелевое хозяйство",
+      "route_count": 1,
+      "route_ids": [
+        "15097375"
+      ],
+      "sample_start": {
+        "lat": 43.517508,
+        "lng": 39.992334,
+        "via": "Akhshtyrskaya Cave"
+      },
+      "generic": false
+    },
+    {
+      "name": "Хвойный лес",
+      "route_count": 1,
+      "route_ids": [
+        "37019375"
+      ],
+      "sample_start": {
+        "lat": 43.594594,
+        "lng": 39.727095,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Часовня",
+      "route_count": 1,
+      "route_ids": [
+        "37384866"
+      ],
+      "sample_start": {
+        "lat": 43.67263,
+        "lng": 40.197096,
+        "via": "Krasnaya Polyana"
+      },
+      "generic": false
+    },
+    {
+      "name": "Школа № 38",
+      "route_count": 1,
+      "route_ids": [
+        "37049656"
+      ],
+      "sample_start": {
+        "lat": 43.392378,
+        "lng": 39.980728,
+        "via": "Школа № 38"
+      },
+      "generic": false
+    },
+    {
+      "name": "Эсто-Садок",
+      "route_count": 1,
+      "route_ids": [
+        "37386421"
+      ],
+      "sample_start": {
+        "lat": 43.683739,
+        "lng": 40.232013,
+        "via": "Эсто-Садок"
+      },
+      "generic": false
+    },
+    {
+      "name": "Эстосадок",
+      "route_count": 1,
+      "route_ids": [
+        "37385740"
+      ],
+      "sample_start": {
+        "lat": 43.684118,
+        "lng": 40.259617,
+        "via": "Estosadok"
+      },
+      "generic": false
+    },
+    {
+      "name": "Южное взморье",
+      "route_count": 1,
+      "route_ids": [
+        "24794424"
+      ],
+      "sample_start": {
+        "lat": 43.430839,
+        "lng": 39.917376,
+        "via": "Adler"
+      },
+      "generic": false
+    },
+    {
+      "name": "Achishko Waterfalls",
+      "route_count": 1,
+      "route_ids": [
+        "25020972"
+      ],
+      "sample_start": {
+        "lat": 43.697758,
+        "lng": 40.185702,
+        "via": "Дольмен"
+      },
+      "generic": false
+    },
+    {
+      "name": "Cave",
+      "route_count": 1,
+      "route_ids": [
+        "7009584"
+      ],
+      "sample_start": {
+        "lat": 43.517626,
+        "lng": 39.872894,
+        "via": "Khosta"
+      },
+      "generic": false
+    },
+    {
+      "name": "Cave Entrance",
+      "route_count": 1,
+      "route_ids": [
+        "25020510"
+      ],
+      "sample_start": {
+        "lat": 43.959357,
+        "lng": 39.929715,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Cirque 2, Sochi National Park",
+      "route_count": 1,
+      "route_ids": [
+        "37384910"
+      ],
+      "sample_start": {
+        "lat": 43.676822,
+        "lng": 40.279553,
+        "via": "Роза Хутор"
+      },
+      "generic": false
+    },
+    {
+      "name": "Dzykhra Reservoir",
+      "route_count": 1,
+      "route_ids": [
+        "15097375"
+      ],
+      "sample_start": {
+        "lat": 43.517508,
+        "lng": 39.992334,
+        "via": "Akhshtyrskaya Cave"
+      },
+      "generic": false
+    },
+    {
+      "name": "Fisht Minor Glacier",
+      "route_count": 1,
+      "route_ids": [
+        "31182501"
+      ],
+      "sample_start": {
+        "lat": 43.959144,
+        "lng": 39.929879,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Forest Stream in Sochi National Park",
+      "route_count": 1,
+      "route_ids": [
+        "10594649"
+      ],
+      "sample_start": {
+        "lat": 43.555213,
+        "lng": 39.963931,
+        "via": "Galitsyno"
+      },
+      "generic": false
+    },
+    {
+      "name": "Lake Psenodakh",
+      "route_count": 1,
+      "route_ids": [
+        "31182555"
+      ],
+      "sample_start": {
+        "lat": 43.959357,
+        "lng": 39.929715,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Last Waterfall, Sochi National Park",
+      "route_count": 1,
+      "route_ids": [
+        "20169650"
+      ],
+      "sample_start": {
+        "lat": 43.631629,
+        "lng": 39.768294,
+        "via": "Verkhniy Yurt"
+      },
+      "generic": false
+    },
+    {
+      "name": "Maly Fishtinsky Glacier",
+      "route_count": 1,
+      "route_ids": [
+        "31182501"
+      ],
+      "sample_start": {
+        "lat": 43.959144,
+        "lng": 39.929879,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Mount Fisht",
+      "route_count": 1,
+      "route_ids": [
+        "25020510"
+      ],
+      "sample_start": {
+        "lat": 43.959357,
+        "lng": 39.929715,
+        "via": "ручей Ярмолинского"
+      },
+      "generic": false
+    },
+    {
+      "name": "Nakhazo Camping Area",
+      "route_count": 1,
+      "route_ids": [
+        "31179861"
+      ],
+      "sample_start": {
+        "lat": 43.62497,
+        "lng": 40.310202,
+        "via": "Height 2320"
+      },
+      "generic": false
+    },
+    {
+      "name": "Nikolai Ostrovsky Museum",
+      "route_count": 1,
+      "route_ids": [
+        "37050036"
+      ],
+      "sample_start": {
+        "lat": 43.544575,
+        "lng": 39.789078,
+        "via": "Мацеста"
+      },
+      "generic": false
+    },
+    {
+      "name": "Observation Deck at 1,822 Meters",
+      "route_count": 1,
+      "route_ids": [
+        "37384745"
+      ],
+      "sample_start": {
+        "lat": 43.685065,
+        "lng": 40.245996,
+        "via": "RusSki Gorki Jumping Center"
+      },
+      "generic": false
+    },
+    {
+      "name": "Privalny Waterfall",
+      "route_count": 1,
+      "route_ids": [
+        "15097375"
+      ],
+      "sample_start": {
+        "lat": 43.517508,
+        "lng": 39.992334,
+        "via": "Akhshtyrskaya Cave"
+      },
+      "generic": false
+    },
+    {
+      "name": "Psakho River",
+      "route_count": 1,
+      "route_ids": [
+        "10594649"
+      ],
+      "sample_start": {
+        "lat": 43.555213,
+        "lng": 39.963931,
+        "via": "Galitsyno"
+      },
+      "generic": false
+    },
+    {
+      "name": "Quarry in Sochi National Park",
+      "route_count": 1,
+      "route_ids": [
+        "15097375"
+      ],
+      "sample_start": {
+        "lat": 43.517508,
+        "lng": 39.992334,
+        "via": "Akhshtyrskaya Cave"
+      },
+      "generic": false
+    },
+    {
+      "name": "Rosa Peak – Polyana 2200",
+      "route_count": 1,
+      "route_ids": [
+        "37384935"
+      ],
+      "sample_start": {
+        "lat": 43.629889,
+        "lng": 40.296106,
+        "via": "Приют Ветров"
+      },
+      "generic": false
+    },
+    {
+      "name": "Rosa valley view",
+      "route_count": 1,
+      "route_ids": [
+        "15205229"
+      ],
+      "sample_start": {
+        "lat": 43.62497,
+        "lng": 40.310202,
+        "via": "Height 2320"
+      },
+      "generic": false
+    },
+    {
+      "name": "Sedaya Rock Formation",
+      "route_count": 1,
+      "route_ids": [
+        "20685898"
+      ],
+      "sample_start": {
+        "lat": 43.647128,
+        "lng": 40.251359,
+        "via": "Аибга 1"
+      },
+      "generic": false
+    },
+    {
+      "name": "Sirius",
+      "route_count": 1,
+      "route_ids": [
+        "37049784"
+      ],
+      "sample_start": {
+        "lat": 43.411989,
+        "lng": 39.973375,
+        "via": "Сириус"
+      },
+      "generic": false
+    },
+    {
+      "name": "Sochi",
+      "route_count": 1,
+      "route_ids": [
+        "24585099"
+      ],
+      "sample_start": {
+        "lat": 43.591278,
+        "lng": 39.728519,
+        "via": "Сочи"
+      },
+      "generic": false
+    },
+    {
+      "name": "Stone Pillar Viewpoint",
+      "route_count": 1,
+      "route_ids": [
+        "31179845"
+      ],
+      "sample_start": {
+        "lat": 43.629889,
+        "lng": 40.296106,
+        "via": "Приют Ветров"
+      },
+      "generic": false
+    },
+    {
+      "name": "Sun City",
+      "route_count": 1,
+      "route_ids": [
+        "37019375"
+      ],
+      "sample_start": {
+        "lat": 43.594594,
+        "lng": 39.727095,
+        "via": "Sochi"
+      },
+      "generic": false
+    },
+    {
+      "name": "Svanidze Waterfall",
+      "route_count": 1,
+      "route_ids": [
+        "20169638"
+      ],
+      "sample_start": {
+        "lat": 43.70399,
+        "lng": 39.761746,
+        "via": "Orekhovskiy"
+      },
+      "generic": false
+    },
+    {
+      "name": "View of Rosa Khutor",
+      "route_count": 1,
+      "route_ids": [
+        "15205229"
+      ],
+      "sample_start": {
+        "lat": 43.62497,
+        "lng": 40.310202,
+        "via": "Height 2320"
+      },
+      "generic": false
+    },
+    {
+      "name": "Waterfall in the Canyon",
+      "route_count": 1,
+      "route_ids": [
+        "10594649"
+      ],
+      "sample_start": {
+        "lat": 43.555213,
+        "lng": 39.963931,
+        "via": "Galitsyno"
+      },
+      "generic": false
+    },
+    {
+      "name": "Waterfall on the Mzymta River",
+      "route_count": 1,
+      "route_ids": [
+        "15097375"
+      ],
+      "sample_start": {
+        "lat": 43.517508,
+        "lng": 39.992334,
+        "via": "Akhshtyrskaya Cave"
+      },
+      "generic": false
+    },
+    {
+      "name": "White Cliffs Canyon",
+      "route_count": 1,
+      "route_ids": [
+        "37050424"
+      ],
+      "sample_start": {
+        "lat": 43.560147,
+        "lng": 39.901157,
+        "via": "Krasnaya Volya"
+      },
+      "generic": false
+    },
+    {
+      "name": "Wooden Bridge and Mountain View in Sochi National Park",
+      "route_count": 1,
+      "route_ids": [
+        "37384910"
+      ],
+      "sample_start": {
+        "lat": 43.676822,
+        "lng": 40.279553,
+        "via": "Роза Хутор"
+      },
+      "generic": false
+    }
+  ]
+}

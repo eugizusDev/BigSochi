@@ -1,0 +1,38 @@
+{
+  "name": "bigsochi",
+  "version": "0.0.0",
+  "private": true,
+  "description": "BigSochi - B2B2C tourism hub for Greater Sochi (Phase 0 foundation)",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,json,md,css,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,json,md,css,yml,yaml}\"",
+    "db:generate": "pnpm --filter @bigsochi/db db:generate",
+    "db:migrate": "pnpm --filter @bigsochi/db db:migrate",
+    "etl:seed": "uv run --directory services/pipeline python -m pipeline.etl.seed",
+    "geocode:developments": "node scripts/geocode-developments.mjs",
+    "seed:developments": "pnpm --filter @bigsochi/db exec tsx scripts/seed-developments.ts",
+    "py:test": "uv run --directory services/pipeline pytest",
+    "py:lint": "uv run --directory services/pipeline ruff check .",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@bigsochi/eslint-config": "workspace:*",
+    "eslint": "^9.17.0",
+    "eslint-formatter-compact": "^9.0.1",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.3"
+  }
+}

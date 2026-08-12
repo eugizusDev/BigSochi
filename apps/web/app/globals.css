@@ -1,0 +1,2336 @@
+/* BigSochi visual system - Phase 1 per docs/design/01 + 03.
+   Semantics: azure = water/movement, emerald = nature, terracotta = warnings
+   ONLY, slate = depth, sand = warm content surfaces. */
+
+:root {
+  --color-slate-deep: oklch(21% 0.04 265);
+  --color-slate-raised: oklch(28% 0.04 262);
+  --color-emerald: oklch(60% 0.11 183);
+  --color-emerald-active: oklch(60% 0.13 163);
+  --color-azure: oklch(59% 0.13 240);
+  --color-azure-light: oklch(75% 0.12 230);
+  --color-quartz: oklch(98% 0.005 248);
+  --color-quartz-dim: oklch(96% 0.007 247);
+  --color-sand: oklch(95% 0.015 90);
+  --color-terracotta: oklch(55% 0.21 17);
+
+  --color-text: oklch(25% 0.03 240);
+  --color-muted: oklch(55% 0.02 240);
+  --color-border: oklch(90% 0.01 240);
+
+  /* Elevation scale (docs/design/01 section 2.2). Anchored on real regional
+     heights. MapLibre cannot parse oklch(), so packages/ui/src/elevation.ts
+     keeps sRGB projections of these for the map gradient; these tokens are the
+     source for every CSS-side use (legend, ribbon accents, badges). */
+  --elev-coast: oklch(59% 0.13 240);
+  --elev-foothill: oklch(60% 0.11 183);
+  --elev-midmount: oklch(65% 0.09 140);
+  --elev-alpine: oklch(60% 0.15 295);
+  --elev-snow: oklch(97% 0.005 250);
+
+  --text-hero: clamp(2.75rem, 1rem + 7vw, 6rem);
+  --text-section: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+
+  --space-section: clamp(2.5rem, 1.5rem + 4vw, 6rem);
+  --radius-badge: 8px;
+  --radius-panel: 16px;
+  --radius-sheet: 24px;
+
+  /* Glass is for floating surfaces ABOVE the map only (docs/design/01 s.3). */
+  --glass-light: rgb(255 255 255 / 0.75);
+  --glass-dark: rgb(15 23 42 / 0.75);
+  --glass-blur: blur(16px) saturate(180%);
+
+  --shadow-float: 0 20px 25px -5px rgb(0 0 0 / 0.05), 0 10px 10px -5px rgb(0 0 0 / 0.02);
+  --shadow-press: 0 4px 10px -4px rgb(0 0 0 / 0.15);
+  --shadow-lift: 0 24px 50px -30px rgb(15 23 42 / 0.45);
+
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-quartz);
+  color: var(--color-text);
+  font-family:
+    var(--font-text),
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  /* iOS Safari overscrolls with a rubberband that reveals a stark white bar
+     behind everything - kills the immersive feel of a full-viewport map. */
+  overscroll-behavior-y: none;
+  /* Prevents iOS Safari from bumping the font-size on landscape rotation. */
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ---- Mobile & viewport helpers ------------------------------------------- */
+
+/* Screen-reader only - the accessible-name pattern used across the site. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Full viewport height that ACTUALLY works on iOS - 100vh includes the URL bar
+   space that then vanishes on scroll, so a "full height" layout crops. dvh is
+   the dynamic viewport height (shrinks/grows with the URL bar); svh is the
+   small end (safe under the notch). 100vh is the fallback for old browsers. */
+.min-h-dvh {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.h-dvh {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Safe-area padding utilities. Applied to fixed / floating elements that would
+   otherwise slip under the notch or the iOS home-indicator. Named after where
+   the padding goes, not the inset it consumes. */
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Every interactive control must clear the 44 x 44 px touch target the WCAG
+   2.5.5 and Apple HIG both require. This does not force ugly padding on inline
+   buttons - it just adds a transparent hit-area via a positioned ::before so
+   the visual size can stay compact. */
+@media (pointer: coarse) {
+  .touch-target {
+    position: relative;
+  }
+  .touch-target::before {
+    content: '';
+    position: absolute;
+    inset: 50% 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Display face carries headlines only - at body sizes Unbounded is tiring. */
+.hero__title,
+.catalog__head h2 {
+  font-family: var(--font-display), var(--font-text), sans-serif;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:where(button, [tabindex]):focus-visible,
+.ribbon__svg:focus-visible {
+  outline: 2px solid var(--color-azure);
+  outline-offset: 3px;
+  border-radius: var(--radius-badge);
+}
+
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  /* Side padding respects landscape notches via env(safe-area-inset-x). Bottom
+     padding compensates the iOS home-indicator so tap targets and prose do not
+     sit under it. max() keeps the desktop rhythm (5rem) when insets are 0. */
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+  padding-bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4rem));
+}
+
+/* The planner is a map tool, not a document: it breaks out of the 1240px
+   reading column and takes the full viewport width. Everything else on the site
+   keeps the column, so this is an override on one route rather than a change to
+   the shared container. */
+/* Fullscreen planner: no page padding, no scroll. The stage owns the whole
+   viewport under the site header; every functional element (search, panel,
+   controls, offline packs, elevation dock) floats over the map. */
+.page--planner {
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* --- Site chrome -------------------------------------------------------- */
+
+/* Full-bleed sticky bar: background, blur and hairline span the whole viewport.
+   The vertical padding + iOS notch safe-area live here so the frosted bar
+   extends into the notch; horizontal insets belong to the inner container so
+   the bar itself is truly edge-to-edge. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: 0.75rem;
+  background: rgb(255 255 255 / 0.85);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* The layout row, capped at the reading column and centred so logo/nav/CTA
+   align with the page grid below even though the bar is full width. */
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-inline: 1.25rem;
+}
+
+/* Burger button - hidden on desktop, revealed under 780 px. It is 44 x 44
+   because it is a fingertip target; the three bars sit inside. */
+.site-burger {
+  display: none;
+  width: 44px;
+  height: 44px;
+  padding: 10px 8px;
+  margin-left: 0.25rem;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-badge);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+}
+.site-burger:hover {
+  background: var(--color-quartz-dim);
+}
+.site-burger__bar {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: var(--color-text);
+  border-radius: 2px;
+  transition: transform 240ms var(--ease-out-expo), opacity 180ms var(--ease-out-expo);
+  transform-origin: center;
+}
+/* X animation - middle bar fades, first/last rotate into an X. Feels physical
+   even though it is just two 45deg rotations. */
+.site-burger__bar--x1 {
+  transform: translateY(7px) rotate(45deg);
+}
+.site-burger__bar--x2 {
+  transform: translateY(-7px) rotate(-45deg);
+}
+.site-burger__bar--mid-hidden {
+  opacity: 0;
+}
+
+/* ---- Mobile drawer ---- */
+.site-drawer__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgb(15 23 42 / 0.35);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.site-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 210;
+  width: min(320px, 90vw);
+  padding: calc(env(safe-area-inset-top) + 1.5rem) 1.5rem
+    calc(env(safe-area-inset-bottom) + 1.5rem);
+  background: rgb(255 255 255 / 0.88);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-left: 1px solid rgb(255 255 255 / 0.6);
+  box-shadow: -30px 0 60px -20px rgb(15 23 42 / 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.site-drawer nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 2.5rem;
+}
+.site-drawer__link {
+  display: block;
+  padding: 0.85rem 1rem;
+  font-size: 1.05rem;
+  color: var(--color-text);
+  text-decoration: none;
+  border-radius: var(--radius-badge);
+}
+.site-drawer__link:hover,
+.site-drawer__link--active {
+  background: var(--color-quartz-dim);
+  font-weight: 600;
+}
+.site-drawer__cta {
+  display: block;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--color-slate-deep);
+  color: white;
+  text-decoration: none;
+  border-radius: var(--radius-badge);
+  text-align: center;
+  font-weight: 600;
+}
+
+/* Under 780 px: swap the desktop nav for the burger. The site-cta hides
+   because it is duplicated inside the drawer. */
+@media (max-width: 780px) {
+  .site-header__inner {
+    gap: 0.75rem;
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  .site-nav,
+  .site-header .site-cta {
+    display: none;
+  }
+  .site-burger {
+    display: flex;
+    margin-left: auto;
+  }
+}
+
+.site-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  color: var(--color-text);
+}
+
+/* Mark reads as sea meeting mountains - the product's whole premise. */
+.site-logo__mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, var(--color-azure), var(--color-emerald));
+}
+
+.site-logo__word {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.site-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: auto;
+  flex-wrap: wrap;
+}
+
+.site-nav__link {
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-badge);
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out-expo);
+}
+
+.site-nav__link:hover {
+  color: var(--color-text);
+  background: var(--color-quartz-dim);
+}
+
+.site-nav__link--active {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.site-cta {
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-slate-deep);
+  color: white;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform var(--duration-fast) var(--ease-out-expo);
+}
+
+.site-cta:hover {
+  transform: translateY(-1px);
+}
+
+.site-footer {
+  margin-top: var(--space-section);
+  padding: var(--space-section) 1.25rem 3rem;
+  background: var(--color-slate-deep);
+  color: var(--color-quartz);
+}
+
+.site-footer__inner {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 2rem;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.site-footer__brand p {
+  margin: 0.6rem 0 0;
+  max-width: 34ch;
+  font-size: 0.85rem;
+  color: oklch(80% 0.01 245);
+}
+
+.site-footer__col h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: oklch(72% 0.02 245);
+}
+
+.site-footer__col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.site-footer__col a {
+  font-size: 0.88rem;
+  color: var(--color-quartz);
+  text-decoration: none;
+}
+
+.site-footer__col a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 860px) {
+  .site-footer__inner {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Header inner does NOT need flex-wrap here: below 780px the nav and CTA are
+     display:none, leaving only logo + burger, which never overflow. The old
+     wrap rule was dead once the burger breakpoint landed. */
+  .site-footer__inner {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Hero: editorial, asymmetric, with a topographic texture ------------- */
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 2rem;
+  padding: var(--space-section) 0 2.5rem;
+  isolation: isolate;
+}
+
+/* Contour lines - on-theme atmosphere instead of a generic gradient blob. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -10% -30% auto -30%;
+  height: 130%;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    circle at 22% 32%,
+    transparent 0 38px,
+    oklch(59% 0.13 240 / 0.07) 38px 39px
+  );
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+  pointer-events: none;
+}
+
+.hero__eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-emerald);
+}
+
+.hero__title {
+  margin: 0;
+  font-size: var(--text-hero);
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  font-weight: 700;
+  background: linear-gradient(
+    115deg,
+    var(--color-azure) 0%,
+    var(--color-emerald) 55%,
+    var(--color-slate-deep) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero__lead {
+  max-width: 34ch;
+  margin: 1.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 1.05rem;
+}
+
+.hero__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin: 2rem 0 0;
+}
+
+.hero__stats dt {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+
+.hero__stats dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hero__scale {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-panel);
+  background: rgb(255 255 255 / 0.6);
+  border: 1px solid var(--color-border);
+}
+
+.hero__scale-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.hero__scale-swatch {
+  width: 26px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.hero__scale-label {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  margin: 0 0 1.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-sand);
+  color: var(--color-text);
+  font-size: 0.92rem;
+}
+
+/* --- Stage: map + floating panel + docked ribbon ------------------------- */
+
+.stage {
+  position: relative;
+  border-radius: var(--radius-sheet);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-float);
+  background: var(--color-quartz-dim);
+}
+
+.stage__map {
+  /* Taller than before: the planner panel needs vertical room, and a map you
+     have to squint at defeats the point of a route planner. position: relative
+     is load-bearing: the .glass-panel--desktop that floats over the map is
+     position: absolute and anchors to its nearest positioned ancestor. Without
+     this, it escapes the map container and floats over the site body. */
+  position: relative;
+  height: clamp(520px, 74vh, 760px);
+}
+
+/* Full-bleed planner stage: edge to edge, no rounding, no side border. Only the
+   top and bottom hairlines remain so the map still reads as a distinct band
+   rather than bleeding into the header. */
+.stage--wide {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  box-shadow: none;
+}
+
+.stage--wide .stage__map {
+  /* Fill the whole viewport under the site header. Header is ~3.5rem on both
+     desktop and mobile. dvh instead of vh so iOS Safari's shrinking URL bar
+     does not leave a permanent gap under the map. */
+  height: calc(100dvh - 3.5rem);
+}
+
+@media (max-width: 780px) {
+  .stage--wide {
+    border-top: 0;
+    border-bottom: 0;
+  }
+}
+
+/* --------- Liquid glass planner panel v2 ---------------------------------
+
+   Two shapes: a floating desktop card and a mobile bottom-sheet. Both share
+   .glass-panel; the mode-specific rules layer on top.
+
+   The look is built from FOUR stacked layers, because a single translucent
+   background reads as "blurred div", not as glass:
+
+     1. backdrop-filter blur + saturate + brightness  - what is BEHIND the pane
+     2. ::before  SVG feTurbulence grain (overlay)    - the material itself
+     3. ::after   top-edge rim light                  - the lit leading edge
+     4. .glass-panel__specular  moving highlight      - light travelling across
+
+   Layer 4 is the one that sells it. On desktop it tracks the cursor; on mobile
+   it slides as the sheet is dragged. Both write CSS custom properties from
+   motion values, so the highlight moves on the compositor without a React
+   render per frame. */
+
+.glass-panel {
+  position: absolute;
+  z-index: 20;
+  border-radius: var(--radius-panel);
+  /* Slightly translucent so the map colours bleed through - the point of the
+     glass. Not too translucent: form legibility comes first. brightness lifts
+     the frosted plate off dark terrain so text contrast holds over any basemap. */
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.66) 0%,
+    rgb(255 255 255 / 0.52) 45%,
+    rgb(252 253 255 / 0.58) 100%
+  );
+  backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+  -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+  border: 1px solid rgb(255 255 255 / 0.6);
+  /* Three-part shadow: a wide ambient drop, a tight contact shadow, and two
+     inset rims (bright top, dim bottom) that give the pane real thickness. */
+  box-shadow:
+    0 32px 70px -24px rgb(15 30 40 / 0.4),
+    0 4px 14px -6px rgb(15 30 40 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    inset 0 -1px 0 rgb(15 30 40 / 0.06);
+  overflow: hidden;
+  isolation: isolate;
+  /* --spec-x / --spec-y are written by motion values in PlannerPanel.tsx.
+     Declared here so the surface has a sane highlight before first pointer
+     move and on touch devices that never fire one. */
+  --spec-x: 50%;
+  --spec-y: 12%;
+}
+
+/* Browser-native Perlin-ish noise via SVG feTurbulence. Fixed background
+   so the grain does not shift with content scroll (that would read as glitch).
+   mix-blend-mode: overlay keeps highlights from being muddied. */
+.glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.3;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.6 0 0 0 0 0.65 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
+/* A soft highlight along the top edge - the "glass rim" that makes it read as
+   a lifted object rather than a taped-on rectangle. */
+.glass-panel::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 42%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.34),
+    rgb(255 255 255 / 0)
+  );
+  border-radius: inherit;
+}
+
+/* Layer 4: the travelling specular. A wide, very soft radial that is almost
+   invisible on its own - the eye reads it as the pane catching light, not as a
+   gradient. screen blend so it only ever ADDS light; a normal-blend white blob
+   would wash out the text underneath. */
+.glass-panel__specular {
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    62% 44% at var(--spec-x) var(--spec-y),
+    rgb(255 255 255 / 0.5) 0%,
+    rgb(214 236 255 / 0.22) 38%,
+    rgb(255 255 255 / 0) 72%
+  );
+}
+
+/* Real content sits above every decorative layer. */
+.glass-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Backdrop dim behind the mobile sheet. Opacity is driven from the sheet's own
+   drag position, so the map recedes exactly as fast as the panel rises.
+   pointer-events: none is load-bearing - at PEEK the map must stay pannable
+   through it, so this is atmosphere, never a modal scrim. */
+.glass-scrim {
+  position: fixed;
+  inset: 0;
+  /* Above .site-header (z-100), below .site-drawer (z-200/210).
+     Above the header because at the FULL snap the sheet covers it, and a
+     dimmed-but-visible header peeking over a full-screen panel reads as a
+     z-index bug rather than as a design choice. Below the drawer so the nav
+     still wins if both are somehow open. */
+  z-index: 105;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 80% at 50% 100%,
+    rgb(8 20 32 / 0.9) 0%,
+    rgb(8 20 32 / 0.55) 55%,
+    rgb(8 20 32 / 0.15) 100%
+  );
+}
+
+/* Desktop: floating card in the top-left of the map. Same 300 px width the
+   old .panel used, but detached from the map's rounded frame and lifted.
+   max-height clears the elevation dock at the bottom (~3rem) plus its 1rem
+   inset — otherwise a long saved-routes list overlaps the dock. */
+.glass-panel--desktop {
+  top: 1rem;
+  left: 1rem;
+  width: min(340px, calc(100% - 2rem));
+  max-height: calc(100% - 5rem);
+  padding: 0.95rem 1rem 1.05rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Mobile bottom sheet. position: fixed so it lives in the viewport regardless
+   of the map container's transforms. width: 100vw + a safe-area x pad so it
+   respects landscape notches. */
+.glass-panel--sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  /* Must beat .site-header (z-100): the FULL snap puts the sheet's top edge
+     16px from the viewport top, which is INSIDE the ~56px sticky header. At
+     z-90 the drag handle and the first control rendered behind the header and
+     were unreachable. Still below .site-drawer (z-210) so the nav wins. */
+  z-index: 110;
+  /* The sheet's own layout is a top-anchored full-height rect that motion.div
+     translates via `y`. Its VISUAL top is wherever y sits (peek / half / full).
+     Height must cover the range from the highest snap down to below the fold. */
+  height: 100dvh;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  /* The sheet is dragged the whole height of the screen, so its shadow needs to
+     be deeper than the desktop card's to stay believable at FULL. */
+  box-shadow:
+    0 -20px 60px -12px rgb(8 20 32 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+
+/* The specular on the sheet only tracks the vertical drag, so pin it centred
+   horizontally and let --spec-y do the work. */
+.glass-panel--sheet .glass-panel__specular {
+  --spec-x: 50%;
+}
+
+/* Handle: 44px total hit height (WCAG 2.5.5) even though the visible grip is
+   5px. The padding is the target; the grip is the affordance. */
+.glass-panel__handle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding-top: 6px;
+  background: transparent;
+  border: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.glass-panel__handle:active {
+  cursor: grabbing;
+}
+.glass-panel__handle:focus-visible {
+  outline: 2px solid var(--color-azure);
+  outline-offset: -6px;
+  border-radius: var(--radius-badge);
+}
+/* width and opacity are driven from the drag position - see PlannerPanel.tsx.
+   The values here are the reduced-motion / no-JS resting state. */
+.glass-panel__handle-grip {
+  display: block;
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(15 30 40 / 0.32);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+/* Snap-position pips on the right edge. Reads as a position readout (like a
+   scroll pip), which is why it is aria-hidden and non-interactive - the handle
+   button carries the real control. */
+.glass-panel__snaps {
+  position: absolute;
+  top: 52px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+}
+.glass-panel__snap-dot {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(15 30 40 / 0.2);
+  transition:
+    height var(--duration-normal) var(--ease-out-expo),
+    background var(--duration-normal) var(--ease-out-expo);
+}
+.glass-panel__snap-dot--on {
+  height: 14px;
+  background: var(--color-azure);
+}
+
+.glass-panel__scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem 1rem calc(env(safe-area-inset-bottom) + 1rem);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Shown instead of the canvas when WebGL cannot start. Sized to fill whatever
+   map slot it replaces so the surrounding layout does not collapse. */
+.map-unavailable {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 100%;
+  padding: 2rem;
+  background: var(--color-quartz-dim);
+  text-align: center;
+}
+
+.map-unavailable__title {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.1rem;
+}
+
+.map-unavailable__text {
+  margin: 0 auto;
+  max-width: 46ch;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+
+.map-skeleton {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(100deg, var(--color-quartz), var(--color-quartz-dim));
+}
+
+/* The old .panel container was replaced by .glass-panel (see the Liquid glass
+   block above). Its child rules (.panel__modes, .panel__hint, .panel__error,
+   .panel__loading, .panel__spinner, .panel__actions, .panel__action,
+   .panel__reset) all live on the class directly and still apply inside
+   .glass-panel unchanged - only the outer chrome moved. */
+
+.panel__modes {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  margin-bottom: 0.85rem;
+  border-radius: var(--radius-badge);
+  background: oklch(94% 0.008 247);
+}
+
+.mode {
+  position: relative;
+  flex: 1;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.mode__pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--color-azure);
+  z-index: 0;
+}
+
+.mode__label {
+  position: relative;
+  z-index: 1;
+}
+
+.mode--active .mode__label {
+  color: white;
+  font-weight: 600;
+}
+
+.mode:hover:not(.mode--active) {
+  color: var(--color-text);
+}
+
+.panel__hint,
+.panel__error {
+  margin: 0;
+  font-size: 0.9rem;
+  min-height: 2.4rem;
+}
+
+.panel__hint {
+  color: var(--color-muted);
+}
+
+.panel__error {
+  color: var(--color-terracotta);
+}
+
+.panel__loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.panel__spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid oklch(59% 0.13 240 / 0.25);
+  border-top-color: var(--color-azure);
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem 0.9rem;
+  margin: 0;
+}
+
+.metrics dt {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--color-muted);
+}
+
+.metrics dd {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin: 0.1rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.metrics__unit {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.metrics__up {
+  color: var(--color-emerald-active);
+}
+
+/* --- Place search (combobox) -------------------------------------------- */
+
+.search-root {
+  position: relative;
+  margin-bottom: 0.7rem;
+}
+
+/* When the results dropdown is open, lift the whole search field above its
+   sibling panel controls.
+
+   WHY THIS EXISTS: `.glass-panel > *` gives every direct child of the panel
+   `position: relative; z-index: 1`, turning each into its own stacking context.
+   The dropdown is absolutely positioned INSIDE .search-root, so its own
+   `z-index: 20` is scoped to that context and can never rise above the later
+   siblings (mode tabs, Сбросить, offline-routes list) that also sit at
+   z-index 1 and therefore paint on top in source order. The visible symptom
+   was the panel's own text bleeding through the result rows. Raising
+   .search-root itself is the only thing that lets its dropdown cover the
+   siblings. Scoped with :has() so the closed state (a bare input row that
+   overlaps nothing) keeps its natural layering. */
+.search-root:has(.search-listbox) {
+  z-index: 40;
+}
+
+.search-label--sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.45rem 1.9rem 0.45rem 0.65rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--color-text);
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-badge);
+  appearance: none;
+}
+
+.search-input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.search-input:focus-visible {
+  outline: 2px solid var(--color-azure);
+  outline-offset: 1px;
+}
+
+.search-spinner {
+  position: absolute;
+  right: 0.6rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid oklch(59% 0.13 240 / 0.25);
+  border-top-color: var(--color-azure);
+  animation: spin 700ms linear infinite;
+}
+
+.search-listbox {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-badge);
+  box-shadow: var(--shadow-lift);
+}
+
+.search-option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.search-option--active,
+.search-option:hover {
+  background: var(--color-quartz-dim);
+}
+
+.search-option__kind {
+  font-size: 0.7rem;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.search-message {
+  padding: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.search-message--error {
+  color: var(--color-terracotta);
+}
+
+/* --- Waypoint list ------------------------------------------------------ */
+
+.wp-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+}
+
+.wp-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wp-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.45rem;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-badge);
+}
+
+.wp-row--draggable {
+  cursor: grab;
+}
+
+.wp-row--draggable:active {
+  cursor: grabbing;
+}
+
+.wp-drag-handle {
+  color: var(--color-border);
+  font-size: 1rem;
+  user-select: none;
+  touch-action: none;
+}
+
+.wp-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--color-azure);
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.wp-label {
+  flex: 1;
+  overflow: hidden;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-coords {
+  flex: 1;
+  font-size: 0.68rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A named stop pushes the coordinates to a secondary role. */
+.wp-label + .wp-coords {
+  flex: 0 0 auto;
+}
+
+.wp-reorder-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.wp-btn {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.wp-btn:focus-visible {
+  outline: 2px solid var(--color-azure);
+  outline-offset: 2px;
+}
+
+.wp-btn--icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  font-size: 0.55rem;
+  color: var(--color-muted);
+}
+
+.wp-btn--icon:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.wp-btn--icon:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.wp-btn--remove {
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.wp-btn--remove:hover {
+  color: var(--color-terracotta);
+}
+
+.wp-btn--reverse {
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-badge);
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.wp-btn--reverse:hover:not(:disabled) {
+  color: var(--color-text);
+  border-color: var(--color-muted);
+}
+
+.wp-btn--reverse:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* --- Panel actions (undo / redo / reset) -------------------------------- */
+
+.panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+}
+
+.panel__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-badge);
+  cursor: pointer;
+}
+
+.panel__action:hover:not(:disabled) {
+  color: var(--color-text);
+  border-color: var(--color-muted);
+}
+
+.panel__action:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* --- Hidden-gem suggestions --------------------------------------------- */
+
+.gem-panel {
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.gem-heading {
+  margin: 0 0 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  /* Emerald, not azure: a gem is nature, and the tone must not read as a route
+     control (docs/design/01 semantic colour). */
+  color: var(--color-emerald);
+}
+
+.gem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gem-row__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  text-align: left;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-emerald);
+  border-radius: var(--radius-badge);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-fast) var(--ease-out-expo);
+}
+
+.gem-row__btn:hover {
+  border-color: var(--color-emerald);
+  box-shadow: var(--shadow-press);
+}
+
+.gem-row__name {
+  overflow: hidden;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gem-row__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.gem-row__category {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--color-muted);
+}
+
+.gem-row__elev-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.gem-row__detour {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-emerald-active);
+  font-variant-numeric: tabular-nums;
+}
+
+.gem-row--skeleton {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-badge);
+}
+
+.gem-skeleton {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--color-quartz-dim);
+}
+
+.gem-skeleton--name {
+  flex: 1;
+}
+
+.gem-skeleton--meta {
+  width: 3rem;
+}
+
+/* --- Map content toggles ------------------------------------------------ */
+
+.content-toggles {
+  margin: 0.8rem 0 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.6rem;
+}
+
+.content-toggles__legend {
+  padding: 0;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--color-muted);
+}
+
+.content-toggles__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.chip--sm {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.7rem;
+}
+
+/* Reachability ("успею за") control */
+.reach {
+  overflow: hidden;
+  margin-top: 0.7rem;
+}
+
+.reach__label {
+  display: block;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--color-muted);
+  margin-bottom: 0.3rem;
+}
+
+.reach__chips {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.chip {
+  flex: 1;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.78rem;
+  font-family: inherit;
+  border-radius: var(--radius-badge);
+  border: 1px solid var(--color-border);
+  background: white;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-out-expo),
+    color var(--duration-fast) var(--ease-out-expo),
+    border-color var(--duration-fast) var(--ease-out-expo);
+}
+
+.chip:hover {
+  color: var(--color-text);
+  border-color: var(--color-muted);
+}
+
+.chip--active {
+  background: color-mix(in oklch, var(--color-azure) 12%, white);
+  border-color: var(--color-azure);
+  color: var(--color-azure);
+  font-weight: 600;
+}
+
+.panel__reset {
+  flex: 1;
+  padding: 0.4rem;
+  font-size: 0.82rem;
+  font-family: inherit;
+  border-radius: var(--radius-badge);
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out-expo),
+    border-color var(--duration-fast) var(--ease-out-expo);
+}
+
+.panel__reset:hover {
+  color: var(--color-text);
+  border-color: var(--color-muted);
+}
+
+/* --- Map controls: basemap switcher + offline ---------------------------- */
+
+.mapctl {
+  position: absolute;
+  top: 1rem;
+  right: 3.5rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.mapctl__layers {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: var(--radius-badge);
+  background: var(--glass-light);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: var(--shadow-lift);
+}
+
+.layerbtn {
+  position: relative;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.layerbtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.layerbtn__pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--color-slate-deep);
+  z-index: 0;
+}
+
+.layerbtn__label {
+  position: relative;
+  z-index: 1;
+}
+
+.layerbtn--active .layerbtn__label {
+  color: white;
+  font-weight: 600;
+}
+
+.layerbtn:hover:not(.layerbtn--active):not(:disabled) {
+  color: var(--color-text);
+}
+
+.offline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.78rem;
+  font-family: inherit;
+  border-radius: var(--radius-badge);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  background: var(--glass-light);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-lift);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.offline--ready,
+.offline--busy {
+  cursor: default;
+}
+
+.offline--error {
+  color: var(--color-terracotta);
+}
+
+.offline__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-emerald-active);
+}
+
+.offline__bar {
+  display: block;
+  width: 70px;
+  height: 4px;
+  border-radius: 999px;
+  background: oklch(90% 0.01 240);
+  overflow: hidden;
+}
+
+.offline__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-azure);
+}
+
+.offline__clear {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.72rem;
+  color: var(--color-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.offline__clear:hover {
+  color: var(--color-terracotta);
+}
+
+.mapctl__offline-note {
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.72rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-sand);
+  color: var(--color-text);
+}
+
+/* --- Elevation ribbon (docked) ------------------------------------------ */
+
+.dock {
+  position: absolute;
+  right: 1rem;
+  /* Clears the MapLibre attribution strip - OSM attribution must stay legible,
+     that is a licence requirement, not a style preference. */
+  bottom: 2.25rem;
+  /* Starts after the planner panel (340px at left:1rem). Sharing the left edge
+     made the dock cover the route metrics. Panel width tracked in
+     DESKTOP_FIT_PADDING.left — keep the two in sync when either moves. */
+  left: calc(340px + 1.75rem);
+  z-index: 10;
+  padding: 0.65rem 0.9rem 0.35rem;
+  border-radius: var(--radius-panel);
+  background: var(--glass-light);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Floating toast: shown when the POI catalogue query failed on the server.
+   Position: bottom-center so it doesn't collide with MapControls (top-right)
+   or the glass panel (top-left). Aria role=status so a screen reader picks
+   up the degraded-mode warning instead of it living silently in the corner. */
+.planner-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 3rem;
+  transform: translateX(-50%);
+  z-index: 15;
+  margin: 0;
+  padding: 0.55rem 0.95rem;
+  font-size: 0.82rem;
+  color: var(--color-text);
+  background: var(--color-sand);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  border-radius: var(--radius-badge);
+  box-shadow: var(--shadow-lift);
+  max-width: min(92vw, 480px);
+  text-align: center;
+}
+
+/* --- Offline route packs ------------------------------------------------
+   Compact card inside the planner panel. Each saved pack is a row of pill
+   controls: load / download JSON / delete. The pack name is inline-editable
+   (double-click / focus-out saves). Stored in IndexedDB via useOfflineRoutes,
+   so packs survive reloads and are available offline for use in the field. */
+.offline-routes {
+  margin-top: 0.75rem;
+  border-top: 1px solid rgb(15 30 40 / 0.08);
+  padding-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.offline-routes__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.offline-routes__title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.offline-routes__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  min-height: 32px;
+  font-size: 0.78rem;
+  font-family: inherit;
+  font-weight: 600;
+  color: white;
+  background: var(--color-slate-deep);
+  border: 0;
+  border-radius: var(--radius-badge);
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
+}
+
+.offline-routes__save:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.offline-routes__save:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.offline-routes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.offline-routes__empty {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  background: oklch(97% 0.005 240);
+  border-radius: var(--radius-badge);
+}
+
+.offline-routes__item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
+  background: rgb(255 255 255 / 0.7);
+  border: 1px solid rgb(15 30 40 / 0.08);
+  border-radius: var(--radius-badge);
+}
+
+.offline-routes__name {
+  min-width: 0;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  padding: 0.15rem 0.2rem;
+  border-radius: 4px;
+  outline: none;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.offline-routes__name:focus {
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0 2px var(--color-azure);
+}
+
+.offline-routes__meta {
+  grid-column: 1 / -1;
+  font-size: 0.7rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.offline-routes__actions {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.offline-routes__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  font-family: inherit;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid rgb(15 30 40 / 0.12);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 120ms var(--ease-out), background 120ms var(--ease-out);
+}
+
+.offline-routes__action:hover {
+  color: var(--color-text);
+  background: rgb(15 30 40 / 0.05);
+}
+
+.offline-routes__action--danger:hover {
+  color: var(--color-terracotta);
+  border-color: var(--color-terracotta);
+}
+
+.ribbon {
+  margin: 0;
+  color: var(--color-slate-deep);
+}
+
+.ribbon__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.3rem;
+}
+
+.ribbon__title {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+
+.ribbon__readout {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ribbon__readout strong {
+  font-weight: 650;
+}
+
+.ribbon__sep {
+  margin: 0 0.35rem;
+  color: var(--color-border);
+}
+
+.ribbon__muted {
+  color: var(--color-muted);
+}
+
+.ribbon__svg {
+  display: block;
+  width: 100%;
+  height: 76px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* --- Map markers -------------------------------------------------------- */
+
+.poi-marker {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+/* "Hidden gem" halo - the one place a glow is allowed (docs/design/01 s.5). */
+.poi-marker__dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow:
+    0 1px 4px rgb(15 23 42 / 0.35),
+    0 0 15px oklch(60% 0.11 183 / 0.6);
+  transition:
+    transform var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-fast) var(--ease-out-expo);
+}
+
+/* Two short pulses, then rest: an endless pulse is visual noise on a map the
+   user is trying to read (docs/design/03 s.4 applies the same rule to isochrones). */
+.poi-marker--gem .poi-marker__dot {
+  animation: gem-pulse 2.4s var(--ease-out-expo) 2;
+}
+
+@keyframes gem-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 1px 4px rgb(15 23 42 / 0.35),
+      0 0 0 0 oklch(60% 0.11 183 / 0.5);
+  }
+  50% {
+    box-shadow:
+      0 1px 4px rgb(15 23 42 / 0.35),
+      0 0 0 9px oklch(60% 0.11 183 / 0);
+  }
+}
+
+.poi-marker--water .poi-marker__dot {
+  background: var(--color-azure);
+}
+.poi-marker--nature .poi-marker__dot {
+  background: var(--color-emerald);
+}
+.poi-marker--built .poi-marker__dot {
+  background: var(--color-slate-raised);
+}
+
+.poi-marker:hover .poi-marker__dot,
+.poi-marker--active .poi-marker__dot {
+  transform: scale(1.55);
+}
+
+.poi-marker--active .poi-marker__dot {
+  box-shadow: 0 0 0 6px oklch(59% 0.13 240 / 0.25);
+}
+
+/* POI description popup on the planner. MapLibre draws the white card; the
+   poi-popup-shell class (set on the Popup) lets us drop its default padding so
+   the content controls its own spacing. */
+.poi-popup-shell .maplibregl-popup-content {
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: 0 18px 44px -22px rgba(15, 30, 40, 0.5);
+}
+.poi-popup {
+  padding: 0.9rem 1rem 1rem;
+  font-family: var(--font-text), system-ui, sans-serif;
+}
+.poi-popup__title {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-text, #1b2a30);
+}
+.poi-popup__desc {
+  margin: 0 0 0.8rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--color-text-muted, #4a5c65);
+  max-height: 160px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+.poi-popup__desc--empty {
+  font-style: italic;
+  opacity: 0.7;
+}
+.poi-popup__add {
+  background: var(--color-accent, #0b7285);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.poi-popup__add:hover {
+  filter: brightness(1.08);
+}
+
+.waypoint {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.4);
+}
+
+.waypoint--start {
+  background: var(--color-slate-deep);
+}
+
+.waypoint--end {
+  background: var(--color-azure);
+}
+
+.scrub-marker {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid var(--color-slate-deep);
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 0.5);
+}
+
+/* --- Catalog: bento-ish grid, hierarchy by real data -------------------- */
+
+.catalog {
+  margin-top: var(--space-section);
+}
+
+.catalog__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.catalog__head h2 {
+  margin: 0;
+  font-size: var(--text-section);
+  letter-spacing: -0.03em;
+}
+
+.catalog__head p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.catalog__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1rem;
+}
+
+.catalog__more {
+  margin: 1.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.catalog__more-link {
+  color: var(--color-azure);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.catalog__more-link:hover,
+.catalog__more-link:focus-visible {
+  text-decoration: underline;
+}
+
+.poi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.05rem 1.15rem 1.2rem;
+  border-radius: var(--radius-panel);
+  background: white;
+  border: 1px solid var(--color-border);
+  /* Category tone lives on a hairline, not a whole tinted card - colour stays
+     semantic without shouting. */
+  border-left: 3px solid var(--tone, var(--color-border));
+  transition:
+    box-shadow var(--duration-normal) var(--ease-out-expo),
+    border-color var(--duration-normal) var(--ease-out-expo);
+  overflow: hidden;
+}
+
+/* When the card has a cover photo the body sits below full-bleed media, so
+   the top padding of the card is absorbed by the image; padding stays on the
+   body block so text keeps its rhythm. */
+.poi-card--with-cover {
+  padding: 0;
+}
+.poi-card--with-cover .poi-card__body {
+  padding: 1.05rem 1.15rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.poi-card__cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--color-quartz-dim);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  /* Nudge the border-left tone stripe past the rounded top-left corner so
+     it does not appear to cut the cover. */
+  margin-left: -3px;
+}
+.poi-card__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.poi-card__credit {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.4rem;
+  padding: 0.15rem 0.45rem;
+  background: rgb(0 0 0 / 0.55);
+  color: white;
+  font-size: 0.68rem;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.poi-card--water {
+  --tone: var(--color-azure);
+}
+.poi-card--nature {
+  --tone: var(--color-emerald);
+}
+.poi-card--built {
+  --tone: var(--color-slate-raised);
+}
+
+.poi-card:hover,
+.poi-card:focus-within {
+  box-shadow: var(--shadow-lift);
+}
+
+.poi-card--featured {
+  background: linear-gradient(160deg, white 55%, var(--color-sand));
+}
+
+@media (min-width: 720px) {
+  .poi-card--featured {
+    grid-column: span 2;
+  }
+}
+
+/* Full-card hit target that keeps the card a single tab stop. */
+.poi-card__hit {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+.poi-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.poi-card__category {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--tone);
+  font-weight: 600;
+}
+
+.poi-card__elev {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.poi-card__elev-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.poi-card__name {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+.poi-card--featured .poi-card__name {
+  font-size: 1.45rem;
+}
+
+.poi-card__desc {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.poi-card__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poi-card__facts li {
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-badge);
+  background: var(--color-quartz-dim);
+  font-size: 0.72rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Linked routes row: sits below the fact chips. Chips are anchors that must
+   be clickable through the full-card overlay button — z-index and
+   position: relative pull them above .poi-card__hit. */
+.poi-card__routes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--color-border);
+}
+.poi-card__routes-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+.poi-card__routes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.poi-card__route-chip {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.55rem;
+  min-height: 28px;
+  font-size: 0.75rem;
+  color: var(--color-slate-deep);
+  background: rgb(255 255 255 / 0.9);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  text-decoration: none;
+  transition: background var(--duration-normal) var(--ease-out-expo);
+}
+.poi-card__route-chip:hover {
+  background: var(--color-quartz-dim);
+}
+
+@media (max-width: 720px) {
+  .hero {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .hero__scale {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  /* .panel container replaced by .glass-panel--sheet (see Liquid glass block).
+     The mobile bottom-sheet handles its own width/positioning; the previous
+     right:1rem/width:auto rule is no longer applicable. */
+
+  .dock {
+    display: none;
+  }
+}
+
+/* Motion policy (docs/design/03 section 6). Motion's MotionConfig covers the
+   JS layer; this covers CSS transitions and keyframes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

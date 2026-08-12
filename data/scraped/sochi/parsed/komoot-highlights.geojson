@@ -1,0 +1,2813 @@
+{
+  "type": "FeatureCollection",
+  "meta": {
+    "source": "komoot public HAL API (api.komoot.de/v007)",
+    "fetched": "2026-08-10",
+    "endpoints": [
+      "discover_tours/{id}?_embedded=...",
+      "smart_tours/{id}",
+      "highlights/{id}"
+    ],
+    "license_note": "Komoot tour + highlight content is user-generated and subject to komoot terms. Collected for internal analysis; do not redistribute verbatim."
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.231146,
+          43.688185,
+          545.3
+        ]
+      },
+      "properties": {
+        "id": "7252553",
+        "name": "Krasnaya Polyana – Esto-Sadok Trail",
+        "name_ru": null,
+        "base_name": "Krasnaya Polyana – Esto-Sadok Trail",
+        "category": "trail",
+        "categories": [
+          "trail",
+          "forest",
+          "viewpoint",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37385359",
+          "20686072",
+          "37385466",
+          "25020966",
+          "25020785",
+          "31178901",
+          "37386421",
+          "37384866",
+          "37385620",
+          "31179124",
+          "37384745",
+          "37385740",
+          "37385688"
+        ],
+        "route_count": 13,
+        "url": "https://www.komoot.com/highlight/7252553"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.200438,
+          43.683453,
+          596.8
+        ]
+      },
+      "properties": {
+        "id": "6580118",
+        "name": "Trailhead in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Trailhead in Sochi National Park",
+        "category": "trail",
+        "categories": [
+          "trail",
+          "forest",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.66,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "31177179",
+          "37386252",
+          "25020896",
+          "31177457",
+          "31177646",
+          "25020785",
+          "25020807",
+          "31179124",
+          "31177678",
+          "37386377",
+          "25020952"
+        ],
+        "route_count": 11,
+        "url": "https://www.komoot.com/highlight/6580118"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.229727,
+          43.700067,
+          1033.2
+        ]
+      },
+      "properties": {
+        "id": "3057152",
+        "name": "Keivu Waterfall",
+        "name_ru": null,
+        "base_name": "Keivu Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "viewpoint",
+          "forest",
+          "natural_monument",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.91,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37384763",
+          "37385359",
+          "20686072",
+          "15205270",
+          "37385466",
+          "25020966",
+          "37386421",
+          "31179124",
+          "37384745"
+        ],
+        "route_count": 9,
+        "url": "https://www.komoot.com/highlight/3057152"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.219227,
+          43.6875,
+          615
+        ]
+      },
+      "properties": {
+        "id": "7429192",
+        "name": "Sochi National Park",
+        "name_ru": null,
+        "base_name": "Sochi National Park",
+        "category": "forest",
+        "categories": [
+          "forest",
+          "natural_monument",
+          "intermediate",
+          "other_natural"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.47,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37384763",
+          "15205270",
+          "37385466",
+          "25020785",
+          "31178901",
+          "37386421",
+          "37385620",
+          "37385740"
+        ],
+        "route_count": 8,
+        "url": "https://www.komoot.com/highlight/7429192"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.825307,
+          43.558257,
+          132.9
+        ]
+      },
+      "properties": {
+        "id": "6703954",
+        "name": "Waterfall and Pool in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Waterfall and Pool in Sochi National Park",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "natural_monument",
+          "unknown",
+          "lake"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.73,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24793957",
+          "37050411",
+          "37049741",
+          "37049941",
+          "10594618",
+          "37050203",
+          "37050409",
+          "37049649"
+        ],
+        "route_count": 8,
+        "url": "https://www.komoot.com/highlight/6703954"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.822698,
+          43.55969,
+          377.4
+        ]
+      },
+      "properties": {
+        "id": "6354206",
+        "name": "Suspension Bridge in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Suspension Bridge in Sochi National Park",
+        "category": "bridge",
+        "categories": [
+          "bridge",
+          "natural_monument",
+          "viewpoint",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.66,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24793957",
+          "15097331",
+          "37049741",
+          "24793892",
+          "37050083",
+          "37049941",
+          "37050409",
+          "37049559"
+        ],
+        "route_count": 8,
+        "url": "https://www.komoot.com/highlight/6354206"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.822602,
+          43.55971,
+          392.8
+        ]
+      },
+      "properties": {
+        "id": "6703957",
+        "name": "Prometheus Statue",
+        "name_ru": null,
+        "base_name": "Prometheus Statue",
+        "category": "man_made_monument",
+        "categories": [
+          "man_made_monument",
+          "intermediate",
+          "viewpoint",
+          "other_man_made"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.71,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24793957",
+          "15097331",
+          "37049741",
+          "24793892",
+          "37050083",
+          "37049941",
+          "37050409",
+          "37049559"
+        ],
+        "route_count": 8,
+        "url": "https://www.komoot.com/highlight/6703957"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.826464,
+          43.558734,
+          181
+        ]
+      },
+      "properties": {
+        "id": "6703955",
+        "name": "Agura Waterfalls",
+        "name_ru": null,
+        "base_name": "Agura Waterfalls",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "natural_monument",
+          "intermediate",
+          "forest"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.73,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24793957",
+          "24794326",
+          "37049741",
+          "37049941",
+          "10594618",
+          "37050409",
+          "37049649"
+        ],
+        "route_count": 7,
+        "url": "https://www.komoot.com/highlight/6703955"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.286405,
+          43.611298,
+          1542.9
+        ]
+      },
+      "properties": {
+        "id": "4615599",
+        "name": "Waterfall in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Waterfall in Sochi National Park",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "natural_monument",
+          "forest",
+          "unknown"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.8,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "31179244",
+          "15205226",
+          "31179803",
+          "37385184",
+          "37385875",
+          "31179845"
+        ],
+        "route_count": 6,
+        "url": "https://www.komoot.com/highlight/4615599"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.271748,
+          43.652238,
+          1406.2
+        ]
+      },
+      "properties": {
+        "id": "3386470",
+        "name": "Polikarya Waterfall",
+        "name_ru": null,
+        "base_name": "Polikarya Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "natural_monument",
+          "viewpoint",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.83,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "31178012",
+          "10690071",
+          "20685763",
+          "37384910",
+          "37386031",
+          "17683189"
+        ],
+        "route_count": 6,
+        "url": "https://www.komoot.com/highlight/3386470"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.831389,
+          43.557204,
+          391.2
+        ]
+      },
+      "properties": {
+        "id": "2845344",
+        "name": "Cave in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Cave in Sochi National Park",
+        "category": "cave",
+        "categories": [
+          "cave",
+          "other_natural",
+          "natural_monument",
+          "challenging"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.56,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24794326",
+          "15097331",
+          "37049741",
+          "10594618",
+          "37049649",
+          "37049559"
+        ],
+        "route_count": 6,
+        "url": "https://www.komoot.com/highlight/2845344"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.282233,
+          43.609417,
+          1459.8
+        ]
+      },
+      "properties": {
+        "id": "6946775",
+        "name": "Chara Waterfall",
+        "name_ru": null,
+        "base_name": "Chara Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "viewpoint",
+          "forest",
+          "natural_monument",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.68,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "31179244",
+          "31179803",
+          "37385184",
+          "31179211",
+          "31179845"
+        ],
+        "route_count": 5,
+        "url": "https://www.komoot.com/highlight/6946775"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.18299,
+          43.673323,
+          773.2
+        ]
+      },
+      "properties": {
+        "id": "3414436",
+        "name": "Efremov's Viewpoint",
+        "name_ru": null,
+        "base_name": "Efremov's Viewpoint",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.84,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "31177179",
+          "37386252",
+          "31177457",
+          "31177678",
+          "25020952"
+        ],
+        "route_count": 5,
+        "url": "https://www.komoot.com/highlight/3414436"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.263537,
+          43.664445,
+          993.9
+        ]
+      },
+      "properties": {
+        "id": "3418220",
+        "name": "Waterfall in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Waterfall in Sochi National Park",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "natural_monument",
+          "intermediate",
+          "forest"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.6,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20685763",
+          "37384910",
+          "37385051",
+          "10690065",
+          "31177948"
+        ],
+        "route_count": 5,
+        "url": "https://www.komoot.com/highlight/3418220"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.825174,
+          43.560572,
+          356.8
+        ]
+      },
+      "properties": {
+        "id": "6703956",
+        "name": "View of the Cliffs and the Sea, Sochi National Park",
+        "name_ru": null,
+        "base_name": "View of the Cliffs and the Sea, Sochi National Park",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "natural_monument",
+          "intermediate",
+          "forest",
+          "gorge"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.73,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24794326",
+          "15097331",
+          "37049741",
+          "37049941",
+          "37050409"
+        ],
+        "route_count": 5,
+        "url": "https://www.komoot.com/highlight/6703956"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.731378,
+          43.573514,
+          31.4
+        ]
+      },
+      "properties": {
+        "id": "6591664",
+        "name": "Uspensky Dacha (1884)",
+        "name_ru": null,
+        "base_name": "Uspensky Dacha (1884)",
+        "category": "historical_site",
+        "categories": [
+          "historical_site",
+          "unknown",
+          "man_made_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37049683",
+          "37050466",
+          "24585099",
+          "37050036",
+          "37019566"
+        ],
+        "route_count": 5,
+        "url": "https://www.komoot.com/highlight/6591664"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.331208,
+          43.613302,
+          2473.3
+        ]
+      },
+      "properties": {
+        "id": "7011945",
+        "name": "Kamenniy Stolb",
+        "name_ru": null,
+        "base_name": "Kamenniy Stolb",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "intermediate",
+          "natural_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.57,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "25020993",
+          "37384935",
+          "31179803",
+          "31179845"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/7011945"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.218767,
+          43.692561,
+          754.9
+        ]
+      },
+      "properties": {
+        "id": "7427297",
+        "name": "Keyva Waterfall",
+        "name_ru": null,
+        "base_name": "Keyva Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_segment",
+        "score": 0.31,
+        "poor_quality": true,
+        "segment": {
+          "distance_m": 680,
+          "elevation_up_m": 106,
+          "elevation_down_m": 3,
+          "start_point": {
+            "lat": 43.690476,
+            "lng": 40.218974,
+            "alt": 699.3
+          },
+          "end_point": {
+            "lat": 43.692704,
+            "lng": 40.22075,
+            "alt": 802.3
+          }
+        },
+        "used_by_routes": [
+          "37384763",
+          "15205270",
+          "37385466",
+          "37386421"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/7427297"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.925441,
+          43.414629,
+          13.9
+        ]
+      },
+      "properties": {
+        "id": "6366309",
+        "name": "Sochifornia Beach",
+        "name_ru": null,
+        "base_name": "Sochifornia Beach",
+        "category": "beach",
+        "categories": [
+          "beach",
+          "family_friendly",
+          "viewpoint"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.57,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37049656",
+          "24794424",
+          "37050489",
+          "37049784"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/6366309"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.742142,
+          43.568395,
+          17.3
+        ]
+      },
+      "properties": {
+        "id": "7617576",
+        "name": "Sochi Arboretum",
+        "name_ru": null,
+        "base_name": "Sochi Arboretum",
+        "category": "forest",
+        "categories": [
+          "forest",
+          "natural_monument",
+          "other_natural",
+          "family_friendly"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.63,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24793875",
+          "37049683",
+          "37050466",
+          "37050036"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/7617576"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.73407,
+          43.569085,
+          15.5
+        ]
+      },
+      "properties": {
+        "id": "6588576",
+        "name": "Svetlana Guesthouse",
+        "name_ru": null,
+        "base_name": "Svetlana Guesthouse",
+        "category": "facilities",
+        "categories": [
+          "facilities",
+          "unknown"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.4,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24793875",
+          "24582156",
+          "37050036",
+          "37050450"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/6588576"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.843542,
+          43.550281,
+          659.1
+        ]
+      },
+      "properties": {
+        "id": "3831783",
+        "name": "Mount Akhun Tower",
+        "name_ru": null,
+        "base_name": "Mount Akhun Tower",
+        "category": "man_made_monument",
+        "categories": [
+          "man_made_monument",
+          "viewpoint",
+          "unknown",
+          "natural_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.68,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "24794326",
+          "37049741",
+          "10594618",
+          "37049649"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/3831783"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.251527,
+          43.647242,
+          2168
+        ]
+      },
+      "properties": {
+        "id": "3418207",
+        "name": "Suspension Bridge at 2200 Meters, Sochi National Park",
+        "name_ru": null,
+        "base_name": "Suspension Bridge at 2200 Meters, Sochi National Park",
+        "category": "bridge",
+        "categories": [
+          "bridge",
+          "challenging",
+          "other_man_made",
+          "viewpoint"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.41,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "15205178",
+          "37384910",
+          "20685898",
+          "15205179"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/3418207"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.930303,
+          43.959383,
+          1589
+        ]
+      },
+      "properties": {
+        "id": "6964772",
+        "name": "Fisht Shelter",
+        "name_ru": "Приют Фишт",
+        "base_name": "Приют Фишт",
+        "category": "hut",
+        "categories": [
+          "hut",
+          "intermediate",
+          "settlement",
+          "facilities"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.79,
+        "poor_quality": false,
+        "segment": null,
+        "used_by_routes": [
+          "25020510",
+          "31182501",
+          "31182525",
+          "31182555"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/6964772"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.274458,
+          43.684368,
+          648
+        ]
+      },
+      "properties": {
+        "id": "6636937",
+        "name": "Achipsinskaya Fortress",
+        "name_ru": null,
+        "base_name": "Achipsinskaya Fortress",
+        "category": "historical_site",
+        "categories": [
+          "historical_site",
+          "castle",
+          "intermediate",
+          "other_man_made"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.47,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "25021186",
+          "25020753",
+          "25020850",
+          "37385681"
+        ],
+        "route_count": 4,
+        "url": "https://www.komoot.com/highlight/6636937"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.330795,
+          43.649685,
+          969.6
+        ]
+      },
+      "properties": {
+        "id": "2613409",
+        "name": "Alchurs Viewpoint",
+        "name_ru": null,
+        "base_name": "Alchurs Viewpoint",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.79,
+        "poor_quality": false,
+        "segment": null,
+        "used_by_routes": [
+          "7046360",
+          "31179772",
+          "31179761"
+        ],
+        "route_count": 3,
+        "url": "https://www.komoot.com/highlight/2613409"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.29864,
+          43.67275,
+          574.2
+        ]
+      },
+      "properties": {
+        "id": "2915002",
+        "name": "Rosa Khutor Resort",
+        "name_ru": null,
+        "base_name": "Rosa Khutor Resort",
+        "category": "settlement",
+        "categories": [
+          "settlement",
+          "family_friendly",
+          "viewpoint",
+          "facilities"
+        ],
+        "sport": "touringbicycle",
+        "highlight_type": "highlight_point",
+        "score": 0.76,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "25020840",
+          "37385154",
+          "25021186"
+        ],
+        "route_count": 3,
+        "url": "https://www.komoot.com/highlight/2915002"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.275504,
+          43.606004,
+          1320.9
+        ]
+      },
+      "properties": {
+        "id": "6944637",
+        "name": "Golden Waterfall",
+        "name_ru": null,
+        "base_name": "Golden Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "forest",
+          "natural_monument",
+          "viewpoint",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "31179244",
+          "31179803",
+          "37385184"
+        ],
+        "route_count": 3,
+        "url": "https://www.komoot.com/highlight/6944637"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.265191,
+          43.660044,
+          1240.2
+        ]
+      },
+      "properties": {
+        "id": "8514976",
+        "name": "Polikarya Falls",
+        "name_ru": null,
+        "base_name": "Polikarya Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.4,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "10690071",
+          "20685763",
+          "17683189"
+        ],
+        "route_count": 3,
+        "url": "https://www.komoot.com/highlight/8514976"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.773858,
+          43.70703,
+          177.7
+        ]
+      },
+      "properties": {
+        "id": "3026267",
+        "name": "Orekhovsky Waterfall",
+        "name_ru": null,
+        "base_name": "Orekhovsky Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "forest",
+          "intermediate",
+          "viewpoint",
+          "natural_monument",
+          "river"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.71,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20169638",
+          "37019505",
+          "37019429"
+        ],
+        "route_count": 3,
+        "url": "https://www.komoot.com/highlight/3026267"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.833545,
+          43.554796,
+          488.6
+        ]
+      },
+      "properties": {
+        "id": "6723984",
+        "name": "Trail to Mount Akhun",
+        "name_ru": null,
+        "base_name": "Trail to Mount Akhun",
+        "category": "trail",
+        "categories": [
+          "trail",
+          "natural_monument",
+          "intermediate",
+          "viewpoint"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_segment",
+        "score": 0.57,
+        "poor_quality": true,
+        "segment": {
+          "distance_m": 2134,
+          "elevation_up_m": 408,
+          "elevation_down_m": 9,
+          "start_point": {
+            "lat": 43.560764,
+            "lng": 39.830834,
+            "alt": 218.4
+          },
+          "end_point": {
+            "lat": 43.550724,
+            "lng": 39.842393,
+            "alt": 617
+          }
+        },
+        "used_by_routes": [
+          "24794326",
+          "15097331",
+          "37049741"
+        ],
+        "route_count": 3,
+        "url": "https://www.komoot.com/highlight/6723984"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.266975,
+          43.668018,
+          917.8
+        ]
+      },
+      "properties": {
+        "id": "6845012",
+        "name": "View of the Mountains in Sochi National Park",
+        "name_ru": null,
+        "base_name": "View of the Mountains in Sochi National Park",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "natural_monument",
+          "forest",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.63,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37384910",
+          "37385051",
+          "31177948"
+        ],
+        "route_count": 3,
+        "url": "https://www.komoot.com/highlight/6845012"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.731562,
+          43.572322,
+          28.7
+        ]
+      },
+      "properties": {
+        "id": "6588587",
+        "name": "Phytophantasy Garden Corner by S. I. Venchagov",
+        "name_ru": null,
+        "base_name": "Phytophantasy Garden Corner by S. I. Venchagov",
+        "category": "other_man_made",
+        "categories": [
+          "other_man_made",
+          "other_natural",
+          "family_friendly"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37050466",
+          "24585099",
+          "37050036"
+        ],
+        "route_count": 3,
+        "url": "https://www.komoot.com/highlight/6588587"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.877472,
+          43.542812,
+          78.8
+        ]
+      },
+      "properties": {
+        "id": "508865",
+        "name": "Wooden Suspension Bridge",
+        "name_ru": null,
+        "base_name": "Wooden Suspension Bridge",
+        "category": "bridge",
+        "categories": [
+          "bridge",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.31,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "7009584",
+          "37049975"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/508865"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.87906,
+          43.54498,
+          74.7
+        ]
+      },
+      "properties": {
+        "id": "508860",
+        "name": "Natural Swimming Spot in Tiso-Boxwood Grove",
+        "name_ru": null,
+        "base_name": "Natural Swimming Spot in Tiso-Boxwood Grove",
+        "category": "river",
+        "categories": [
+          "river",
+          "family_friendly",
+          "natural_monument",
+          "other_natural"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.84,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "7009584",
+          "37049975"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/508860"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.87896,
+          43.544911,
+          63.3
+        ]
+      },
+      "properties": {
+        "id": "4001069",
+        "name": "Canyon in the Yew-Boxwood Grove",
+        "name_ru": null,
+        "base_name": "Canyon in the Yew-Boxwood Grove",
+        "category": "canyon",
+        "categories": [
+          "canyon",
+          "gorge",
+          "forest",
+          "intermediate",
+          "natural_monument",
+          "river"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.81,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "7009584",
+          "37049975"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/4001069"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.880714,
+          43.539207,
+          114.9
+        ]
+      },
+      "properties": {
+        "id": "508862",
+        "name": "River Beach on the Khosta River",
+        "name_ru": null,
+        "base_name": "River Beach on the Khosta River",
+        "category": "beach",
+        "categories": [
+          "beach",
+          "viewpoint",
+          "forest",
+          "intermediate",
+          "river"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.31,
+        "poor_quality": false,
+        "segment": null,
+        "used_by_routes": [
+          "7009584",
+          "37049975"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/508862"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.876972,
+          43.535255,
+          104.2
+        ]
+      },
+      "properties": {
+        "id": "508874",
+        "name": "Fresh Spring",
+        "name_ru": null,
+        "base_name": "Fresh Spring",
+        "category": "natural_monument",
+        "categories": [
+          "natural_monument",
+          "intermediate",
+          "other_natural"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.31,
+        "poor_quality": false,
+        "segment": null,
+        "used_by_routes": [
+          "7009584",
+          "37049975"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/508874"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.274982,
+          43.662029,
+          1140.1
+        ]
+      },
+      "properties": {
+        "id": "2642872",
+        "name": "Poykarya Waterfall",
+        "name_ru": null,
+        "base_name": "Poykarya Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "trail",
+          "natural_monument",
+          "viewpoint",
+          "forest",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_segment",
+        "score": 0.67,
+        "poor_quality": true,
+        "segment": {
+          "distance_m": 4132,
+          "elevation_up_m": 517,
+          "elevation_down_m": 10,
+          "start_point": {
+            "lat": 43.670205,
+            "lng": 40.262356,
+            "alt": 930.3
+          },
+          "end_point": {
+            "lat": 43.652689,
+            "lng": 40.272476,
+            "alt": 1437.4
+          }
+        },
+        "used_by_routes": [
+          "10690071",
+          "17683189"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/2642872"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.78615,
+          43.707392,
+          184.6
+        ]
+      },
+      "properties": {
+        "id": "3026272",
+        "name": "Sochi River",
+        "name_ru": null,
+        "base_name": "Sochi River",
+        "category": "river",
+        "categories": [
+          "river",
+          "unknown"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.6,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20169638",
+          "37019505"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/3026272"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.788146,
+          43.709717,
+          164.9
+        ]
+      },
+      "properties": {
+        "id": "3026381",
+        "name": "Bridge Over the Agva River",
+        "name_ru": null,
+        "base_name": "Bridge Over the Agva River",
+        "category": "bridge",
+        "categories": [
+          "bridge",
+          "trail",
+          "river",
+          "forest",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.68,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20169638",
+          "37019505"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/3026381"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.240775,
+          43.642342,
+          2049.3
+        ]
+      },
+      "properties": {
+        "id": "3418758",
+        "name": "Cirque 1, Sochi National Park",
+        "name_ru": null,
+        "base_name": "Cirque 1, Sochi National Park",
+        "category": "natural_monument",
+        "categories": [
+          "natural_monument",
+          "intermediate",
+          "trail",
+          "viewpoint"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.67,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "15205178",
+          "20685898"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/3418758"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.737143,
+          43.573732,
+          54.4
+        ]
+      },
+      "properties": {
+        "id": "6591632",
+        "name": "Dacha of P.A. Krasyuk",
+        "name_ru": null,
+        "base_name": "Dacha of P.A. Krasyuk",
+        "category": "historical_site",
+        "categories": [
+          "historical_site",
+          "unknown",
+          "settlement",
+          "man_made_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37049683",
+          "37050036"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/6591632"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.7374,
+          43.573613,
+          57.3
+        ]
+      },
+      "properties": {
+        "id": "6588596",
+        "name": "A. P. Brazol's Dacha (1904)",
+        "name_ru": null,
+        "base_name": "A. P. Brazol's Dacha (1904)",
+        "category": "historical_site",
+        "categories": [
+          "historical_site",
+          "unknown",
+          "man_made_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.57,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37049683",
+          "37050036"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/6588596"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.738648,
+          43.572707,
+          55
+        ]
+      },
+      "properties": {
+        "id": "6588675",
+        "name": "Pokrovsky Dacha (Sanatorium Moscow)",
+        "name_ru": null,
+        "base_name": "Pokrovsky Dacha (Sanatorium Moscow)",
+        "category": "historical_site",
+        "categories": [
+          "historical_site",
+          "unknown",
+          "man_made_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.39,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37049683",
+          "37050036"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/6588675"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.793648,
+          43.555288,
+          3
+        ]
+      },
+      "properties": {
+        "id": "7419395",
+        "name": "Matsesta Embankment",
+        "name_ru": null,
+        "base_name": "Matsesta Embankment",
+        "category": "other_man_made",
+        "categories": [
+          "other_man_made",
+          "viewpoint",
+          "river",
+          "wheelchair_accessible",
+          "trail"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.57,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37049941",
+          "37050000"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/7419395"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.913983,
+          43.990056,
+          2217
+        ]
+      },
+      "properties": {
+        "id": "6964763",
+        "name": "Fisht-Oshten Pass",
+        "name_ru": "Фишт-Оштенский перевал",
+        "base_name": "Фишт-Оштенский перевал",
+        "category": "mountain_pass",
+        "categories": [
+          "mountain_pass",
+          "viewpoint",
+          "challenging"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.57,
+        "poor_quality": false,
+        "segment": null,
+        "used_by_routes": [
+          "31182525",
+          "31182555"
+        ],
+        "route_count": 2,
+        "url": "https://www.komoot.com/highlight/6964763"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.876393,
+          43.529728,
+          63.5
+        ]
+      },
+      "properties": {
+        "id": "4454987",
+        "name": "Cave",
+        "name_ru": "Пещера",
+        "base_name": "Cave (Пещера)",
+        "category": "cave",
+        "categories": [
+          "cave",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_segment",
+        "score": 0.31,
+        "poor_quality": true,
+        "segment": {
+          "distance_m": 1270,
+          "elevation_up_m": 91,
+          "elevation_down_m": 78,
+          "start_point": {
+            "lat": 43.526859,
+            "lng": 39.87481,
+            "alt": 50.5
+          },
+          "end_point": {
+            "lat": 43.533266,
+            "lng": 39.877002,
+            "alt": 63.4
+          }
+        },
+        "used_by_routes": [
+          "7009584"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/4454987"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.303793,
+          43.62509,
+          2282.8
+        ]
+      },
+      "properties": {
+        "id": "6192595",
+        "name": "Rosa Peak – Polyana 2200",
+        "name_ru": null,
+        "base_name": "Rosa Peak – Polyana 2200",
+        "category": "summit",
+        "categories": [
+          "summit",
+          "intermediate",
+          "viewpoint",
+          "natural_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_segment",
+        "score": 0.33,
+        "poor_quality": true,
+        "segment": {
+          "distance_m": 2042,
+          "elevation_up_m": 3,
+          "elevation_down_m": 111,
+          "start_point": {
+            "lat": 43.625032,
+            "lng": 40.310098,
+            "alt": 2354.2
+          },
+          "end_point": {
+            "lat": 43.629517,
+            "lng": 40.293825,
+            "alt": 2246.3
+          }
+        },
+        "used_by_routes": [
+          "37384935"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/6192595"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.789848,
+          43.713823,
+          207.9
+        ]
+      },
+      "properties": {
+        "id": "4010867",
+        "name": "Svanidze Waterfall",
+        "name_ru": null,
+        "base_name": "Svanidze Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "natural_monument",
+          "forest",
+          "unknown"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.4,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20169638"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/4010867"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.213919,
+          43.684985,
+          549.9
+        ]
+      },
+      "properties": {
+        "id": "6027712",
+        "name": "Keivu Waterfall",
+        "name_ru": null,
+        "base_name": "Keivu Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "intermediate",
+          "natural_monument",
+          "forest"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_segment",
+        "score": 0.39,
+        "poor_quality": true,
+        "segment": {
+          "distance_m": 468,
+          "elevation_up_m": 27,
+          "elevation_down_m": 13,
+          "start_point": {
+            "lat": 43.684847,
+            "lng": 40.211622,
+            "alt": 540.6
+          },
+          "end_point": {
+            "lat": 43.684908,
+            "lng": 40.216603,
+            "alt": 555.4
+          }
+        },
+        "used_by_routes": [
+          "37385466"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/6027712"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.251267,
+          43.659018,
+          1460.2
+        ]
+      },
+      "properties": {
+        "id": "3393999",
+        "name": "Wooden Bridge and Mountain View in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Wooden Bridge and Mountain View in Sochi National Park",
+        "category": "bridge",
+        "categories": [
+          "bridge",
+          "forest",
+          "intermediate",
+          "viewpoint"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.43,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37384910"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/3393999"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.25529,
+          43.645407,
+          2056.1
+        ]
+      },
+      "properties": {
+        "id": "3418728",
+        "name": "Cirque 2, Sochi National Park",
+        "name_ru": null,
+        "base_name": "Cirque 2, Sochi National Park",
+        "category": "gorge",
+        "categories": [
+          "gorge",
+          "intermediate",
+          "natural_monument",
+          "viewpoint"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.71,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37384910"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/3418728"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.147072,
+          43.727455,
+          1753.7
+        ]
+      },
+      "properties": {
+        "id": "7676109",
+        "name": "Achishko Waterfalls",
+        "name_ru": null,
+        "base_name": "Achishko Waterfalls",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "viewpoint",
+          "other_natural",
+          "trail",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "25020972"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/7676109"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.272633,
+          43.634056,
+          2363
+        ]
+      },
+      "properties": {
+        "id": "960915",
+        "name": "Sedaya Rock Formation",
+        "name_ru": null,
+        "base_name": "Sedaya Rock Formation",
+        "category": "natural_monument",
+        "categories": [
+          "natural_monument",
+          "other_natural",
+          "intermediate",
+          "viewpoint"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.76,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20685898"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/960915"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.283519,
+          43.635163,
+          2251.1
+        ]
+      },
+      "properties": {
+        "id": "4615603",
+        "name": "View of Rosa Khutor",
+        "name_ru": null,
+        "base_name": "View of Rosa Khutor",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "other_natural",
+          "natural_monument",
+          "forest",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.71,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "15205229"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/4615603"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.957055,
+          43.548294,
+          180.3
+        ]
+      },
+      "properties": {
+        "id": "4619003",
+        "name": "Forest Stream in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Forest Stream in Sochi National Park",
+        "category": "river",
+        "categories": [
+          "river",
+          "other_natural",
+          "forest",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "10594649"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/4619003"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.956348,
+          43.546916,
+          186.5
+        ]
+      },
+      "properties": {
+        "id": "4618997",
+        "name": "Psakho River",
+        "name_ru": null,
+        "base_name": "Psakho River",
+        "category": "river",
+        "categories": [
+          "river",
+          "gorge",
+          "natural_monument",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.63,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "10594649"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/4618997"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.951431,
+          43.544043,
+          146
+        ]
+      },
+      "properties": {
+        "id": "7695446",
+        "name": "Waterfall in the Canyon",
+        "name_ru": null,
+        "base_name": "Waterfall in the Canyon",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "natural_monument",
+          "canyon",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "10594649"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/7695446"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.358967,
+          43.592305,
+          1899.3
+        ]
+      },
+      "properties": {
+        "id": "6251234",
+        "name": "Nakhazo Camping Area",
+        "name_ru": null,
+        "base_name": "Nakhazo Camping Area",
+        "category": "facilities",
+        "categories": [
+          "facilities",
+          "settlement",
+          "forest",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "31179861"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/6251234"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.917468,
+          43.952899,
+          1787
+        ]
+      },
+      "properties": {
+        "id": "8004329",
+        "name": "Fisht Minor Glacier",
+        "name_ru": null,
+        "base_name": "Fisht Minor Glacier",
+        "category": "natural_monument",
+        "categories": [
+          "natural_monument",
+          "other_natural",
+          "challenging",
+          "summit"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.4,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "31182501"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/8004329"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.913493,
+          43.953723,
+          1813
+        ]
+      },
+      "properties": {
+        "id": "6964780",
+        "name": "Maly Fishtinsky Glacier",
+        "name_ru": "Ледник Малый Фиштинский",
+        "base_name": "Ледник Малый Фиштинский",
+        "category": "natural_monument",
+        "categories": [
+          "natural_monument",
+          "challenging",
+          "other_natural",
+          "gorge"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.67,
+        "poor_quality": false,
+        "segment": null,
+        "used_by_routes": [
+          "31182501"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/6964780"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.733055,
+          43.57696,
+          83.5
+        ]
+      },
+      "properties": {
+        "id": "7955943",
+        "name": "Nikolai Ostrovsky Museum",
+        "name_ru": "Музей Николая Островского",
+        "base_name": "Музей Николая Островского",
+        "category": "unknown",
+        "categories": [],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37050036"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/7955943"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.898126,
+          43.560446,
+          107.8
+        ]
+      },
+      "properties": {
+        "id": "2667614",
+        "name": "White Cliffs Canyon",
+        "name_ru": null,
+        "base_name": "White Cliffs Canyon",
+        "category": "canyon",
+        "categories": [
+          "canyon",
+          "natural_monument",
+          "gorge",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.63,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37050424"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/2667614"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.180227,
+          43.698171,
+          840.6
+        ]
+      },
+      "properties": {
+        "id": "4402366",
+        "name": "Sochi National Park",
+        "name_ru": null,
+        "base_name": "Sochi National Park",
+        "category": "forest",
+        "categories": [
+          "forest",
+          "unknown",
+          "natural_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_segment",
+        "score": 0.39,
+        "poor_quality": true,
+        "segment": {
+          "distance_m": 2068,
+          "elevation_up_m": 249,
+          "elevation_down_m": 0,
+          "start_point": {
+            "lat": 43.692377,
+            "lng": 40.188488,
+            "alt": 729.2
+          },
+          "end_point": {
+            "lat": 43.701722,
+            "lng": 40.172948,
+            "alt": 978.5
+          }
+        },
+        "used_by_routes": [
+          "31179124"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/4402366"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.208128,
+          43.71963,
+          1822
+        ]
+      },
+      "properties": {
+        "id": "6662557",
+        "name": "Observation Deck at 1,822 Meters",
+        "name_ru": null,
+        "base_name": "Observation Deck at 1,822 Meters",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.4,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "37384745"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/6662557"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.003315,
+          43.519113,
+          254.4
+        ]
+      },
+      "properties": {
+        "id": "7581111",
+        "name": "Quarry in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Quarry in Sochi National Park",
+        "category": "other_man_made",
+        "categories": [
+          "other_man_made",
+          "unknown",
+          "viewpoint",
+          "other_natural"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "15097375"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/7581111"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.003628,
+          43.520067,
+          237.9
+        ]
+      },
+      "properties": {
+        "id": "3044422",
+        "name": "Waterfall on the Mzymta River",
+        "name_ru": null,
+        "base_name": "Waterfall on the Mzymta River",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "river",
+          "intermediate",
+          "forest",
+          "natural_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.71,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "15097375"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/3044422"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.009451,
+          43.524683,
+          274
+        ]
+      },
+      "properties": {
+        "id": "7581116",
+        "name": "Privalny Waterfall",
+        "name_ru": null,
+        "base_name": "Privalny Waterfall",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "intermediate",
+          "natural_monument",
+          "forest"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.4,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "15097375"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/7581116"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.010708,
+          43.524344,
+          289.3
+        ]
+      },
+      "properties": {
+        "id": "7581115",
+        "name": "Dzykhra Reservoir",
+        "name_ru": null,
+        "base_name": "Dzykhra Reservoir",
+        "category": "lake",
+        "categories": [
+          "lake",
+          "family_friendly"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.4,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "15097375"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/7581115"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.900383,
+          44.010754,
+          1950
+        ]
+      },
+      "properties": {
+        "id": "6964742",
+        "name": "Lake Psenodakh",
+        "name_ru": "Озеро Псенодах",
+        "base_name": "Озеро Псенодах",
+        "category": "lake",
+        "categories": [
+          "lake",
+          "intermediate",
+          "natural_monument",
+          "viewpoint"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.63,
+        "poor_quality": false,
+        "segment": null,
+        "used_by_routes": [
+          "31182555"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/6964742"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.789503,
+          43.643319,
+          642.1
+        ]
+      },
+      "properties": {
+        "id": "5304308",
+        "name": "View of the Mountains in Sochi National Park",
+        "name_ru": null,
+        "base_name": "View of the Mountains in Sochi National Park",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "forest",
+          "trail",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.5,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20169650"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/5304308"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.809386,
+          43.638802,
+          257.4
+        ]
+      },
+      "properties": {
+        "id": "3850706",
+        "name": "Last Waterfall, Sochi National Park",
+        "name_ru": null,
+        "base_name": "Last Waterfall, Sochi National Park",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "intermediate",
+          "forest",
+          "natural_monument"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.67,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20169650"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/3850706"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.816517,
+          43.634787,
+          181.6
+        ]
+      },
+      "properties": {
+        "id": "7225471",
+        "name": "Waterfall in Sochi National Park",
+        "name_ru": null,
+        "base_name": "Waterfall in Sochi National Park",
+        "category": "waterfall",
+        "categories": [
+          "waterfall",
+          "intermediate",
+          "natural_monument",
+          "forest"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_point",
+        "score": 0.57,
+        "poor_quality": true,
+        "segment": null,
+        "used_by_routes": [
+          "20169650"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/7225471"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.328578,
+          43.614211,
+          2410.3
+        ]
+      },
+      "properties": {
+        "id": "2662791",
+        "name": "Stone Pillar Viewpoint",
+        "name_ru": null,
+        "base_name": "Stone Pillar Viewpoint",
+        "category": "viewpoint",
+        "categories": [
+          "viewpoint",
+          "natural_monument",
+          "intermediate"
+        ],
+        "sport": "hike",
+        "highlight_type": "highlight_segment",
+        "score": 0.63,
+        "poor_quality": true,
+        "segment": {
+          "distance_m": 712,
+          "elevation_up_m": 161,
+          "elevation_down_m": 0,
+          "start_point": {
+            "lat": 43.614375,
+            "lng": 40.325543,
+            "alt": 2320.7
+          },
+          "end_point": {
+            "lat": 43.613409,
+            "lng": 40.331079,
+            "alt": 2481.3
+          }
+        },
+        "used_by_routes": [
+          "31179845"
+        ],
+        "route_count": 1,
+        "url": "https://www.komoot.com/highlight/2662791"
+      }
+    }
+  ]
+}

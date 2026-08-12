@@ -1,0 +1,15 @@
+{
+  "source": "https://www.outdooractive.com/en/backcountry-skiing-routes/sochi/backcountry-skiing-routes-in-sochi/275649183/",
+  "fetched": "2026-08-10",
+  "method": "WebFetch (SSR)",
+  "category": "backcountry-skiing",
+  "total_count": 6,
+  "tours": [
+    { "id": "299091538", "title": "Polikarya", "distance_km": 6.7, "ascent_m": 289, "descent_m": 1399, "difficulty": "difficult" },
+    { "id": "191183719", "title": "Cuba Inferno 1", "distance_km": 8.8, "ascent_m": 21, "descent_m": 1517, "difficulty": "moderate" },
+    { "id": "299058009", "title": "Rosa Peak - Didenko - Mendel - Edelweiss", "distance_km": 5.5, "ascent_m": 24, "descent_m": 823, "difficulty": "moderate" },
+    { "id": "296828963", "title": "Forest behind Arbor", "distance_km": 4.3, "ascent_m": 2, "descent_m": 623, "difficulty": "easy" },
+    { "id": "191184482", "title": "Cuba Inferno 3", "distance_km": 8.4, "ascent_m": 0, "descent_m": 1367, "difficulty": "moderate" },
+    { "id": "299112152", "title": "Circus 1 - Waterfalls of Farmer's Creek - Estosadok", "distance_km": 7.6, "ascent_m": 86, "descent_m": 1673, "difficulty": null }
+  ]
+}

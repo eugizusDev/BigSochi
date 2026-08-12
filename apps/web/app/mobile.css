@@ -1,0 +1,460 @@
+/* ===========================================================================
+   MOBILE LAYER
+   ===========================================================================
+
+   Every mobile-specific rule in the product lives here, imported LAST so it
+   wins the cascade on specificity ties without a single !important.
+
+   Why one file instead of a media query next to each component rule:
+
+     1. Auditability. "Is this site actually adapted?" is answerable by reading
+        one file, not by grepping 3 700 lines of CSS for @media.
+     2. Desktop safety. Nothing here runs above 900px, so a mobile change can
+        never regress the desktop layout. The reverse guarantee — that a
+        desktop tweak does not silently reshape mobile — is what scattering
+        media queries loses.
+     3. Ordering. Mobile overrides frequently need to beat a rule defined later
+        in pages.css. Importing this file last removes the specificity arms
+        race entirely.
+
+   Breakpoints, and what each one means physically:
+
+     900px  tablet portrait / small laptop - multi-column layouts collapse
+     780px  the phone/desktop line the app uses everywhere (matches the JS
+            MOBILE_MQ in PlannerPanel.tsx - keep the two in sync)
+     600px  large phone landscape / small phone portrait
+     400px  iPhone SE and the narrow Android class
+
+   Touch-target floor is 44x44 CSS px (WCAG 2.5.5 AAA / Apple HIG). Where a
+   control looks smaller than that, the hit area is grown with padding and
+   pulled back visually with a negative margin, so the design is unchanged and
+   the thumb target is not.
+   ========================================================================= */
+
+/* --- 900px: layout collapse ---------------------------------------------- */
+
+@media (max-width: 900px) {
+  /* Two-column editorial rows become stacked. Visual first would bury the
+     copy, so text keeps source order. */
+  .rb-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .feat-list {
+    grid-template-columns: 1fr;
+  }
+
+  .feat-sources {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- 780px: phone ---------------------------------------------------------
+   The main event. Below this the site is a phone app, not a shrunk website. */
+
+@media (max-width: 780px) {
+  /* ---- Global rhythm --------------------------------------------------- */
+
+  /* Section spacing that reads as generous on a 27" display is dead scroll on
+     a phone. Compress the scale rather than restating every margin. */
+  :root {
+    --space-section: clamp(2rem, 1.25rem + 3vw, 3rem);
+  }
+
+  .page {
+    /* Safe-area on both edges so landscape notches never clip content, and a
+       bottom pad that clears the home indicator. */
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-bottom: max(3.5rem, calc(env(safe-area-inset-bottom) + 2.5rem));
+  }
+
+  /* ---- Landing --------------------------------------------------------- */
+
+  .lp-hero {
+    padding: 2.25rem 1rem 2rem;
+  }
+
+  /* The desktop hero title runs to 6rem. On a 390px screen that is ~4
+     characters per line. Cap it hard and tighten the tracking so the two
+     lines still read as one typographic gesture. */
+  .lp-hero__title {
+    font-size: clamp(2.5rem, 1rem + 11vw, 3.75rem);
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+  }
+
+  .lp-hero__lead {
+    max-width: none;
+    font-size: 1rem;
+  }
+
+  /* Full-width stacked CTAs. Side-by-side buttons on a phone give each ~45%
+     of the width, which forces the label to wrap and makes the primary action
+     look like a chip rather than the main event. */
+  .lp-hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+    margin-top: 1.5rem;
+  }
+
+  /* The magnetic wrapper is what actually sits in the flex column, so it -
+     not the <a> inside it - is what has to stretch. Targeting the class,
+     not `> span`, keeps this working if the wrapper element ever changes. */
+  .lp-hero__actions .magnetic {
+    display: flex;
+    width: 100%;
+  }
+
+  .lp-btn {
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.85rem 1.25rem;
+    font-size: 1rem;
+  }
+
+  /* Stats become a 3-up strip: comparable figures should sit on one line so
+     the eye can scan them, not stack into a list. */
+  .lp-hero__band {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem 0.5rem;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+  }
+
+  .lp-hero__stat dt {
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    line-height: 1.3;
+  }
+
+  .lp-hero__stat dd {
+    font-size: 1.35rem;
+  }
+
+  .lp-statband {
+    padding: 2.25rem 0;
+  }
+
+  .lp-statband__grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem 1rem;
+    padding-inline: 1rem;
+  }
+
+  .lp-feature {
+    padding-inline: 1rem;
+    gap: 1.5rem;
+  }
+
+  .lp-feature__title {
+    font-size: clamp(1.4rem, 1rem + 3.5vw, 1.9rem);
+  }
+
+  .lp-feature__body {
+    font-size: 0.98rem;
+  }
+
+  .lp-catgrid {
+    padding-inline: 1rem;
+  }
+
+  /* Two per row at phone width. auto-fill with a 130px min produced a ragged
+     3-2-3 pattern on 390px screens; an explicit 2 is calmer. */
+  .lp-catgrid__list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.6rem;
+  }
+
+  .lp-cattile {
+    min-height: 96px;
+    padding: 0.85rem;
+  }
+
+  /* ---- Places ---------------------------------------------------------- */
+
+  .places-index__grid {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  .places-tile {
+    min-height: 76px;
+    padding: 0.85rem 1rem;
+  }
+
+  .places-index__title,
+  .places-cat__title {
+    font-size: clamp(1.6rem, 1rem + 5vw, 2.25rem);
+  }
+
+  .places-list {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  /* A featured card spanning 2 columns has nothing to span at 1 column. */
+  .poi-card--featured {
+    grid-column: auto;
+  }
+
+  .poi-card--featured .poi-card__name {
+    font-size: 1.25rem;
+  }
+
+  /* ---- Blog ------------------------------------------------------------ */
+
+  .blog-index__title {
+    font-size: clamp(1.7rem, 1rem + 5.5vw, 2.4rem);
+  }
+
+  .blog-index__list {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .blog-card__link {
+    padding: 1rem;
+    min-height: 44px;
+  }
+
+  .blog-card__title {
+    font-size: 1.15rem;
+  }
+
+  .article__title {
+    font-size: clamp(1.65rem, 1rem + 5.5vw, 2.4rem);
+    line-height: 1.15;
+  }
+
+  .article__excerpt {
+    font-size: 1rem;
+  }
+
+  /* Reading measure: 16px minimum. Anything smaller triggers iOS Safari's
+     auto-zoom on focus and is simply hard to read at arm's length. */
+  .article__paragraph,
+  .article__bullet-item,
+  .itinerary__stop-text {
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  .article__heading {
+    font-size: 1.3rem;
+    margin-top: 2rem;
+  }
+
+  /* Itinerary stops stack: the desktop time-gutter layout leaves ~200px for
+     the prose at phone width. */
+  .itinerary__stop {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .itinerary__stop-time {
+    font-size: 0.78rem;
+  }
+
+  .article__plan-cta {
+    padding: 1.25rem 1rem;
+  }
+
+  .article__plan-cta-btn {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+  }
+
+  /* ---- Features -------------------------------------------------------- */
+
+  .feat-head__title {
+    font-size: clamp(1.7rem, 1rem + 5.5vw, 2.4rem);
+  }
+
+  .feat-item {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .feat-cta {
+    padding: 1.5rem 1rem;
+  }
+
+  .feat-cta__btn {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+  }
+
+  /* ---- Routes ---------------------------------------------------------- */
+
+  .routes-head__title {
+    font-size: clamp(1.7rem, 1rem + 5.5vw, 2.4rem);
+  }
+
+  /* The filter rail becomes a horizontally scrollable chip row. Wrapping it
+     into 3 stacked lines pushed the actual route list below the fold on every
+     phone; a scroll strip keeps the list visible and the filters reachable. */
+  .rb-filters {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    /* Bleed to the screen edges so the strip reads as scrollable rather than
+       as a clipped box, while the first chip stays aligned to the text column. */
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    padding-bottom: 0.35rem;
+  }
+
+  .rb-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rb-filtergroup {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+
+  .rb-chip {
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+  }
+
+  .rb-reset {
+    min-height: 44px;
+  }
+
+  .rb-row {
+    padding: 0.9rem;
+  }
+
+  .rb-row__select {
+    min-height: 44px;
+  }
+
+  .rb-btn-planner {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .rb-metrics__values {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  /* ---- Site chrome ----------------------------------------------------- */
+
+  .site-footer__inner {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding-bottom: max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem));
+  }
+}
+
+/* --- 600px: small phone --------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .lp-statband__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Below this the 3-up stat strip starts truncating labels. Two columns with
+     the third wrapping under is more legible than three cramped ones. */
+  .lp-hero__band {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* --- 400px: iPhone SE class ----------------------------------------------- */
+
+@media (max-width: 400px) {
+  .page {
+    padding-left: max(0.85rem, env(safe-area-inset-left));
+    padding-right: max(0.85rem, env(safe-area-inset-right));
+  }
+
+  .lp-hero {
+    padding-inline: 0.85rem;
+  }
+
+  .lp-hero__title {
+    font-size: 2.35rem;
+  }
+
+  /* One column: two 130px tiles plus a gap no longer fit inside 400px minus
+     padding without the labels wrapping to three lines. */
+  .lp-catgrid__list {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-cattile {
+    min-height: 72px;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+}
+
+/* --- Landscape phone -------------------------------------------------------
+   Short viewports, not narrow ones. A 844x390 phone in landscape passes every
+   width query above but has only 390px of height, so vertical rhythm - not
+   column count - is what breaks. */
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .lp-hero {
+    padding-block: 1.5rem;
+  }
+
+  .lp-hero__band {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+  }
+
+  :root {
+    --space-section: 2rem;
+  }
+}
+
+/* --- Coarse pointer --------------------------------------------------------
+   Orthogonal to width: a touch laptop is wide AND coarse. Keying off pointer
+   rather than width is what stops hover-only affordances from becoming
+   permanently-stuck states on touch. */
+
+@media (pointer: coarse) {
+  /* A hover translate on a touch device latches after the tap and stays until
+     the user taps elsewhere - it reads as a stuck card, not as feedback. */
+  .poi-card:hover,
+  .lp-cattile:hover,
+  .places-tile:hover {
+    transform: none;
+  }
+
+  /* Every interactive leaf gets the 44px floor regardless of viewport. */
+  .rb-chip,
+  .rb-reset,
+  .rb-layerbtn,
+  .layerbtn,
+  .chip,
+  .mode,
+  .panel__action,
+  .panel__reset,
+  .offline-routes__action,
+  .offline-routes__save {
+    min-height: 44px;
+  }
+
+  .offline-routes__action {
+    min-width: 44px;
+  }
+}

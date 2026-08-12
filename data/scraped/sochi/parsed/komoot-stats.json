@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "source": "komoot.com discover - Sochi hikes",
+    "source_file": "C:/Users/1/Downloads/sochi_hikes_104.csv",
+    "parsed": "2026-08-10",
+    "license_note": "Scraped from public Komoot listing pages for internal analysis. Komoot tour content is user-generated and subject to komoot terms; do not redistribute verbatim."
+  },
+  "stats": {
+    "route_count": 104,
+    "poi_name_count": 143,
+    "poi_named_destinations": 133,
+    "trailhead_count": 38,
+    "difficulty_breakdown": {
+      "moderate": 61,
+      "easy": 17,
+      "difficult": 26
+    },
+    "distance_km": {
+      "total": 1052.06,
+      "min": 0.67,
+      "max": 27.43,
+      "mean": 10.12
+    },
+    "ascent_m": {
+      "total": 51664,
+      "min": 17,
+      "max": 2325,
+      "mean": 497
+    },
+    "duration_h": {
+      "min": 0.35,
+      "max": 11.233
+    },
+    "rated_routes": 52,
+    "bbox": {
+      "minLat": 43.392378,
+      "maxLat": 43.959357,
+      "minLng": 39.719845,
+      "maxLng": 40.318459
+    }
+  }
+}

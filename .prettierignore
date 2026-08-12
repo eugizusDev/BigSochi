@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+build
+.turbo
+.claude
+pnpm-lock.yaml
+*.osm.pbf
+*.pmtiles
+services/pipeline
+**/__pycache__
+Разработка туристического хаба Сочи.md
