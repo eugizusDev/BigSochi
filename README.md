@@ -46,6 +46,36 @@ pnpm --filter @bigsochi/web dev:turbo # Turbopack: no webpack cache to OOM on
 > WSL2 VM, use Turbopack, never `next build` with the stack up) is in
 > [docs/operations/local-memory.md](docs/operations/local-memory.md).
 
+### Full-stack Docker (local)
+
+To boot the entire stack (`web` + `migrate` + `postgres` + `graphhopper` + `tiles`)
+in Docker without running `pnpm dev` on the host, layer
+`infra/docker-compose.local.yml` over the base compose file:
+
+```bash
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.local.yml build
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.local.yml up -d
+# -> http://localhost:3000
+```
+
+### Pre-seeded databases & geo-data
+
+The repository includes the pre-seeded datasets so a fresh clone starts with
+populated catalogues, vector tiles, and a pre-built routing graph:
+
+| Path                                     | Contents                                                                                                                                                    |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `infra/db/dumps/bigsochi.sql.gz`         | PostGIS dump (2,598 POIs, 119 routes, 13 articles, 16 developers, 27 developments) — auto-restored on empty `pgdata` via `infra/db/init/02-restore-dump.sh` |
+| `infra/data/osm/sochi.osm.pbf`           | Clipped Greater Sochi OSM extract + `sochi-poi.geojson` / `.osm.pbf`                                                                                        |
+| `infra/data/graphhopper/gh-cache.tar.gz` | Pre-built GraphHopper routing graph & SRTM elevation cache — auto-extracted on empty `gh-cache`                                                             |
+| `services/tiles/data/`                   | `sochi.pmtiles` vector archive + MapLibre glyph fonts                                                                                                       |
+
+To restore the database dump manually into an already-running Postgres instance:
+
+```bash
+bash infra/scripts/restore-db.sh
+```
+
 ### The one-time data prep
 
 `prepare-osm.sh` downloads the South-Federal-District extract (~297 MB) **once** and

@@ -17,15 +17,23 @@ out/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
-# Data / generated artifacts (never commit heavy geo data)
-*.osm.pbf
-*.pmtiles
+# Data / generated artifacts (keep clipped Sochi extracts, tiles, and prebuilt caches;
+# exclude the raw 311 MB regional Geofabrik extract and scratch probe files)
 *.mbtiles
-infra/data/
+infra/data/*
+!infra/data/graphhopper/
+infra/data/graphhopper/*
+!infra/data/graphhopper/gh-cache.tar.gz
+!infra/data/osm/
+infra/data/osm/*
+!infra/data/osm/export-config.json
+!infra/data/osm/sochi-poi.geojson
+!infra/data/osm/sochi-poi.osm.pbf
+!infra/data/osm/sochi.osm.pbf
 services/graphhopper/data/
 services/graphhopper/graph-cache/
-services/tiles/data/
 
 # Generated deliverables
 sochi-design-system.zip

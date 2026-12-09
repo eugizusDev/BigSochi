@@ -66,7 +66,7 @@ function summaryRu(r) {
     .filter((p) => !/^(Автозаправочная|Parking|Парковка|Школа|Мегафон)/i.test(p))
     .slice(0, 3);
   if (stops.length > 0) s += `. Через: ${stops.join(', ')}`;
-  return `${s}. По треку Komoot.`;
+  return `${s}.`;
 }
 
 const sql = postgres(CONNECTION, { max: 4 });

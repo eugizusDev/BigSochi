@@ -33,6 +33,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./db/dumps:/dumps:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U bigsochi -d bigsochi']
       interval: 5s
@@ -62,6 +63,7 @@ services:
     volumes:
       # Shared prepared OSM data (read-only); the tiles service uses the same file.
       - ./data/osm:/gh/data
+      - ./data/graphhopper:/gh/prebuild:ro
       - gh-cache:/gh/graph-cache
     healthcheck:
       test: ['CMD-SHELL', 'curl -fsS http://localhost:8989/health || exit 1']

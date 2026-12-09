@@ -144,6 +144,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./db/dumps:/dumps:ro
     networks:
       - internal
     healthcheck:
@@ -189,6 +190,7 @@ services:
       JAVA_OPTS: -Xmx1g
     volumes:
       - ./data/osm:/gh/data
+      - ./data/graphhopper:/gh/prebuild:ro
       - gh-cache:/gh/graph-cache
     networks:
       - internal

@@ -39,7 +39,23 @@ COPY . .
 # lockfile changes, not on every source edit.
 # Pin turbo: `@latest` would make the image non-reproducible and could break
 # the build on any upstream release.
-RUN pnpm dlx turbo@2.10.8 prune --scope=@bigsochi/web --docker
+#
+# Network resilience mirrors the deps stage: `pnpm dlx` fetches turbo from the
+# registry, and on a flaky link a single CONNECT timeout kills the whole build
+# before it even starts pruning. The shared pnpm-store cache mount lets a partial
+# download resume across attempts, the fetch-retry config stops pnpm giving up
+# fast, and the loop re-tries the dlx up to six times. `test -d out` fails the
+# layer loudly if every attempt still failed, rather than proceeding with no
+# pruned output.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm config set store-dir /pnpm/store --global && \
+    pnpm config set fetch-retries 6 --global && \
+    pnpm config set fetch-retry-mintimeout 5000 --global && \
+    pnpm config set fetch-retry-maxtimeout 120000 --global && \
+    for i in 1 2 3 4 5 6; do \
+      pnpm dlx turbo@2.10.8 prune --scope=@bigsochi/web --docker && break; \
+      echo "turbo prune attempt $i failed; retrying in 10s..."; sleep 10; \
+    done && test -d out
 
 # -- STAGE 2: deps ------------------------------------------------------------
 FROM node:22-slim AS deps

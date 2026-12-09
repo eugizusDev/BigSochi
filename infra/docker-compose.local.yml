@@ -1,0 +1,140 @@
+# BigSochi FULL local stack - overlay that adds the web app to the dev infra.
+# Dev credentials only - never reuse in prod.
+#
+# Usage (overlay on top of the base file, order matters):
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.local.yml build web
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.local.yml run --rm migrate
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.local.yml up -d
+#   -> http://localhost:3000
+#
+# WHY THIS FILE EXISTS
+# Neither existing compose file can be opened in a browser on localhost:
+#   - docker-compose.yml deliberately OMITS web: the dev loop runs `pnpm dev` on
+#     the host, so nothing serves port 3000 when only the infra is up.
+#   - docker-compose.prod.yml DOES define web, but it has no host port binding
+#     (expose only) and sits on an `internal: true` network behind Caddy, which
+#     demands a real DOMAIN plus an ACME/Let's Encrypt challenge. Pointed at
+#     localhost it cannot issue a certificate and never becomes reachable.
+# This overlay is the missing third case: the whole system in Docker, plain HTTP,
+# reachable at localhost, no TLS and no domain.
+#
+# MEMORY BUDGET (Docker host measured at 2.84 GiB / 4 CPU on 2026-08-20)
+# Caps of the services started by default:
+#   postgres 512m + graphhopper 1024m + tiles 128m + web 640m = 2304m
+# That leaves ~0.5 GiB of headroom on this host. `pipeline` is pushed behind a
+# profile below precisely to keep that headroom - see the note on that service.
+
+name: bigsochi
+
+services:
+  # --------------------------------------------------------------------------
+  # ETL worker - moved behind a profile for the full-stack run.
+  #
+  # In the base file pipeline starts with a plain `up`. Adding web to the same
+  # host costs 640m, and pipeline is an idle worker that contributes nothing to
+  # browsing the site, so paying its 512m cap here would eat the remaining
+  # headroom on a 2.84 GiB host. `profiles` is list-merged by compose, so
+  # declaring it here removes pipeline from the default `up` without editing the
+  # base file. Run it explicitly when seeding:
+  #   docker compose -f infra/docker-compose.yml -f infra/docker-compose.local.yml \
+  #     run --rm pipeline uv run --no-dev python -m pipeline.etl.seed
+  # --------------------------------------------------------------------------
+  pipeline:
+    profiles: ['etl']
+
+  # --------------------------------------------------------------------------
+  # One-shot migration runner. Forward-only, idempotent: packages/db/src/migrate.ts
+  # records each applied file in the _migrations table and skips what is already
+  # there, so re-running against a populated volume is a no-op.
+  # restart: 'no' - it must exit 0 and stay exited, never loop.
+  # --------------------------------------------------------------------------
+  migrate:
+    build:
+      # Monorepo root: packages/db/Dockerfile copies the root lockfile and the
+      # workspace manifests, which are not reachable from packages/db/.
+      context: ..
+      dockerfile: packages/db/Dockerfile
+    restart: 'no'
+    environment:
+      # Container DNS, not localhost: this runs on the compose network where
+      # postgres is a sibling service, and 127.0.0.1 would be the container itself.
+      DATABASE_URL: postgres://bigsochi:bigsochi@postgres:5432/bigsochi
+    mem_limit: 512m
+    mem_reservation: 64m
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # --------------------------------------------------------------------------
+  # Next.js 15 app (standalone build from apps/web/Dockerfile).
+  # The ONLY service here with a host port binding - this is what the browser hits.
+  # --------------------------------------------------------------------------
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        # NEXT_PUBLIC_* are read by Next.js at BUILD time; passing them only at
+        # runtime is a no-op for anything that lands in the client bundle. These
+        # are browser-facing URLs, so they must be localhost (the host's view),
+        # NOT the container DNS name - the browser cannot resolve `tiles`.
+        NEXT_PUBLIC_TILES_URL: http://localhost:8080/sochi.pmtiles
+        NEXT_PUBLIC_MAP_STYLE_URL: http://localhost:3000/map/style.json
+        # Bound V8 during `next build`. Without this the builder grows until the
+        # 2.84 GiB VM starts swapping and the build either crawls or is OOM-killed.
+        # 2048 leaves room for the pnpm/turbo processes alongside it.
+        NODE_OPTIONS: --max-old-space-size=2048
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      # REQUIRED whenever NODE_ENV=production. apps/web/lib/siteUrl.ts resolves this
+      # at module scope and THROWS if it is unset outside the build phase; the public
+      # layout renders SiteJsonLd, which imports it, so a missing value 500s every
+      # page - including static ones like /features and /admin/login - while the API
+      # routes keep answering 200 because they never import the layout. That split is
+      # exactly what this looks like when it happens. Not listed in .env.example.
+      SITE_URL: http://localhost:3000
+      # Server-side calls: container DNS on the compose network.
+      DATABASE_URL: postgres://bigsochi:bigsochi@postgres:5432/bigsochi
+      GRAPHHOPPER_URL: http://graphhopper:8989
+      # Browser-side URLs: repeated at runtime because apps/web reads
+      # NEXT_PUBLIC_TILES_URL from process.env inside server components too.
+      NEXT_PUBLIC_TILES_URL: http://localhost:8080/sochi.pmtiles
+      NEXT_PUBLIC_MAP_STYLE_URL: http://localhost:3000/map/style.json
+      # middleware.ts derives the CSP connect-src origin from TILES_ORIGIN first,
+      # falling back to NEXT_PUBLIC_TILES_URL. If neither is set the directive
+      # collapses to 'self' and the browser silently blocks every PMTiles range
+      # request - the map renders as an empty canvas with no obvious error.
+      TILES_ORIGIN: http://localhost:8080
+      # Admin cabinet. auth.ts fails CLOSED unless BOTH are set, so leaving either
+      # blank makes /admin unreachable rather than open. These are throwaway local
+      # values in the same spirit as the postgres bigsochi/bigsochi above - the
+      # real ones come from .env.production, which is never committed.
+      # AUTH_SECRET is imported directly as an HMAC-SHA256 raw key (no length
+      # constraint in the schema), so any string works; length is the only thing
+      # standing between this and a forgeable session cookie.
+      ADMIN_PASSWORD: bigsochi-dev
+      AUTH_SECRET: local-dev-only-insecure-hmac-key-do-not-reuse
+      # Phase-0 defaults: heavy subsystems off (mirrors .env.example).
+      FLAG_PSEO_PIPELINE: 'false'
+      FLAG_B2B_CABINET: 'false'
+      FLAG_MULTIMODAL_ROUTING: 'false'
+      FLAG_ROUTING_CACHE: 'false'
+    # Measured RSS for a standalone Next.js server at idle is ~120 MiB; 640m
+    # absorbs request-time spikes on the map pages without crowding graphhopper.
+    mem_limit: 640m
+    mem_reservation: 192m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # Gate web on the schema being current. Without this a plain `up -d` races
+      # migrate against web, and a web container that wins the race serves 500s
+      # from every DB-backed page until it is restarted by hand.
+      migrate:
+        condition: service_completed_successfully
+      # tiles has no healthcheck in the base file, so this is start-order only -
+      # which is enough, because tiles are fetched by the browser, not at boot.
+      tiles:
+        condition: service_started

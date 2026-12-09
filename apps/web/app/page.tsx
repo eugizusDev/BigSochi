@@ -2,16 +2,13 @@ import type { Metadata } from 'next';
 import { countPoisByCategory, loadCatalogStats } from '@bigsochi/db';
 import type { CatalogStats } from '@bigsochi/db';
 import { getDb } from '../lib/db';
-import { loadHeroPois } from '../lib/heroPois';
+import { loadHeroRoutes } from '../lib/heroRoutes';
 import { Hero } from '../components/landing/Hero';
 import { StatBand } from '../components/landing/StatBand';
 import { FeatureRow } from '../components/landing/FeatureRow';
+import { TerrainScrolly } from '../components/landing/TerrainScrolly';
 import { CategoryGrid } from '../components/landing/CategoryGrid';
-import {
-  TerrainVisual,
-  GemsVisual,
-  OfflineVisual,
-} from '../components/landing/FeatureVisuals';
+import { OfflineVisual } from '../components/landing/FeatureVisuals';
 
 // Rendered per-request via the global force-dynamic in app/layout.tsx (the nonce
 // CSP forbids static output). Every figure here is a live catalogue count, so
@@ -47,28 +44,13 @@ async function loadStats(): Promise<CatalogStats> {
   }
 }
 
-// Copy that quotes a catalogue figure builds it here, from the same snapshot the
-// hero band prints. Hardcoding "2 500+" or "треть" means the sentence silently
-// becomes false the next time the importer runs.
-function formatApprox(n: number): string {
-  if (n < 50) {
-    return String(n);
-  }
-  // Round DOWN so the claim is never larger than reality, but with a step small
-  // enough that it does not understate: flooring 390 to 300 would be true and
-  // still misleading.
-  const step = n >= 1000 ? 100 : 10;
-  return `${(Math.floor(n / step) * step).toLocaleString('ru-RU')}+`;
-}
-
 export default async function HomePage() {
-  // All three run in parallel - none depends on another. loadHeroPois is its own
-  // fail-soft loader, so losing it costs the 3D hero its constellation of places
-  // and nothing else on the page.
-  const [categoryCounts, stats, heroPois] = await Promise.all([
+  // Run in parallel - none depends on another. Each is its own fail-soft loader,
+  // so a single failure degrades only its section, never the whole front door.
+  const [categoryCounts, stats, heroRoutes] = await Promise.all([
     loadCounts(),
     loadStats(),
-    loadHeroPois(),
+    loadHeroRoutes(),
   ]);
 
   return (
@@ -77,31 +59,15 @@ export default async function HomePage() {
         totalPois={stats.total}
         gemPois={stats.gems}
         maxElevationM={stats.maxElevationM}
-        pois={heroPois}
       />
 
       <StatBand categoryCounts={categoryCounts} />
 
-      <FeatureRow
-        eyebrow="Планировщик маршрутов"
-        title="Маршруты, которые знают рельеф"
-        body="Кликни две точки на карте - планировщик покажет профиль высот, набор и сброс, и выберет тип покрытия: пешеходный, велосипедный или автомобильный. Никаких плоских километров."
-        ctaHref="/plan"
-        ctaLabel="Открыть планировщик"
-      >
-        <TerrainVisual />
-      </FeatureRow>
-
-      <FeatureRow
-        eyebrow="Каталог мест"
-        title="Скрытые жемчужины региона"
-        body={`${formatApprox(stats.gems)} точек каталога помечены как малоизвестные: водопады без асфальтированной дороги, смотровые без вышек телефонии, пещеры без тура. Координаты - из OpenStreetMap.`}
-        ctaHref="/places"
-        ctaLabel="Смотреть каталог"
-        reversed
-      >
-        <GemsVisual />
-      </FeatureRow>
+      {/* Full-bleed scrollytelling terrain: the massif is the BACKGROUND, the
+          camera flies in on scroll, one random route draws itself and a
+          geo-marker rides its growing tip. Carries the planner + catalogue
+          messages as overlaid scroll steps. */}
+      <TerrainScrolly routes={heroRoutes} />
 
       <FeatureRow
         eyebrow="Офлайн-карты"
