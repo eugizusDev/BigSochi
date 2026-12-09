@@ -3,13 +3,16 @@ import { geoToUv } from './projection';
 
 // One heightmap, shared by every 3D surface on the landing page.
 //
-// The hero needs it for the terrain mesh and the feature scenes need it for the
-// elevation transect. Fetching twice would mean 9 more tile requests and a
-// second megabyte of GPU-bound float data for identical numbers.
+// Currently one consumer (TerrainScrollScene's terrain mesh), but kept as a
+// shared fetch rather than a component-local one: this DEM is also the source
+// for any elevation transect or profile a future section might add, and a
+// second consumer fetching independently would mean 9 more tile requests and
+// a second megabyte of GPU-bound float data for identical numbers.
 //
-// A module-level promise (not a React cache) because the consumers live in two
-// different canvases and two different component subtrees; the only thing they
-// reliably share is the module registry.
+// A module-level promise (not a React cache) because a consumer can live in
+// its own canvas and its own component subtree, each in a separate React
+// render tree; the only thing they are guaranteed to share is the module
+// registry.
 
 let pending: Promise<Heightmap> | null = null;
 

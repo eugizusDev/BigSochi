@@ -1,6 +1,6 @@
-// Adaptive quality tiers for the 3D hero.
+// Adaptive quality tiers for the terrain scroll scene.
 //
-// The hero is decoration on a content page, so it must never be the reason a
+// The scene is decoration on a content page, so it must never be the reason a
 // laptop's fan spins up or a phone drops frames while the reader is trying to
 // read. Rather than shipping one budget and hoping, the scene measures the
 // device once and picks a tier.

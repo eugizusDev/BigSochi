@@ -22,10 +22,6 @@
   margin: 0 auto;
   padding: var(--space-section) 1.25rem 3rem;
   isolation: isolate;
-  /* The 3D canvas child (.lp-hero3d) is now interactive; if this parent box kept
-     intercepting, it would swallow terrain hover over bare areas. none here makes
-     the parent transparent to events - the controls below opt back in. */
-  pointer-events: none;
 }
 
 /* --- Hero atmosphere ------------------------------------------------------
@@ -74,45 +70,44 @@
   will-change: transform, opacity;
 }
 
-/* --- 3D terrain layer -----------------------------------------------------
-   Sits in the same slot as .lp-atmo and directly on top of it, so the WebGPU
-   terrain cross-fades in over the CSS gradient rather than replacing it. Both
-   are inside .lp-hero's `isolation: isolate` stacking context, so the negative
+/* --- Hero video layer -------------------------------------------------------
+   Sits in the same slot as .lp-atmo and directly on top of it, so the footage
+   cross-fades in over the CSS gradient rather than replacing it. Both are
+   inside .lp-hero's `isolation: isolate` stacking context, so the negative
    z-index stays behind the hero text without escaping to the page root.
 
-   pointer-events: AUTO here is what makes the terrain interactive (cursor
-   parallax, the ripple + glow on the surface, marker hover). On its own that
-   would let the canvas eat clicks meant for the headline's CTAs - so .lp-hero
-   itself is pointer-events:none (its box stops intercepting over bare terrain)
-   and only the interactive controls (.lp-hero__actions) re-enable events above
-   the canvas. Buttons stay clickable; the terrain becomes hoverable. */
-.lp-hero3d {
+   Purely decorative - pointer-events:none throughout, unlike the terrain that
+   used to live here (that scene was interactive and needed the opposite
+   pointer-events dance on .lp-hero; a <video> needs none of that). */
+.lp-hero-video {
   position: absolute;
   inset: -10% -30% auto -30%;
   height: 150%;
   z-index: -1;
-  pointer-events: auto;
+  pointer-events: none;
   overflow: hidden;
 }
 
-.lp-hero3d__canvas {
+.lp-hero-video__el,
+.lp-hero-video__poster {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   /* TWO masks, intersected (mask-composite: intersect).
 
-     Vertical: dissolves the terrain into the stat band instead of ending on a
+     Vertical: dissolves the footage into the stat band instead of ending on a
      hard rectangular edge.
 
      Horizontal: this one is a legibility fix, not decoration. The headline and
-     lead sit in the left ~45% of the hero, and the terrain was rendering
-     straight through them - "до вершин" in teal over green ridges, and the grey
-     lead paragraph over mid-tones, were both close to unreadable. Fading the
-     canvas out across the text column means the type always lands on the page
-     background while the massif still fills the right side.
+     lead sit in the left ~45% of the hero; fading the footage out across the
+     text column means the type always lands on the page background while the
+     frame still fills the right side.
 
      Doing this in the mask rather than by adding a scrim ON TOP keeps the
-     terrain's own silhouette intact - a scrim would flatten the ridgeline into
-     a grey wash exactly where it is most legible. */
+     footage's own contrast intact - a scrim would flatten it into a grey wash
+     exactly where it needs to read clearly. */
   mask-image: linear-gradient(to bottom, black 58%, transparent 94%),
     linear-gradient(to right, transparent 4%, rgb(0 0 0 / 0.35) 26%, black 52%);
   -webkit-mask-image: linear-gradient(to bottom, black 58%, transparent 94%),
@@ -122,46 +117,16 @@
 }
 
 /* Below 780px the hero text spans the full width, so a horizontal fade would
-   erase the terrain entirely. There the vertical dissolve alone does the job,
-   and the terrain reads as a band under the copy. */
+   erase the footage entirely. There the vertical dissolve alone does the job,
+   and the video reads as a band under the copy. */
 @media (max-width: 780px) {
-  .lp-hero3d__canvas {
+  .lp-hero-video__el,
+  .lp-hero-video__poster {
     mask-image: linear-gradient(to bottom, transparent 6%, black 46%, transparent 96%);
     -webkit-mask-image: linear-gradient(to bottom, transparent 6%, black 46%, transparent 96%);
     mask-composite: add;
     -webkit-mask-composite: source-over;
   }
-}
-
-.lp-hero3d__canvas canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Hover label for a hero marker: real place, real elevation. Non-interactive so
-   it never steals the pointer from the terrain underneath it. */
-.lp-hero-marker-label {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  padding: 0.28rem 0.6rem;
-  white-space: nowrap;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-text);
-  background: rgb(255 255 255 / 0.94);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-badge);
-  box-shadow: var(--shadow-lift);
-  pointer-events: none;
-}
-
-.lp-hero-marker-label em {
-  font-style: normal;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
 }
 
 /* Scroll affordance: a hairline that drains downward on a loop. Absolute, so it
@@ -250,9 +215,6 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 2rem;
-  /* Re-enable events for the CTAs: their .lp-hero parent is pointer-events:none
-     so the terrain canvas beneath stays hoverable. */
-  pointer-events: auto;
 }
 
 .lp-hero__band {
@@ -376,6 +338,137 @@
   color: var(--color-azure-light);
 }
 
+/* --- Terrain scroll section (routes + hidden gems, one pinned 3D scene) ---
+   Replaces what used to be two separate FeatureRow entries. A tall, non-sticky
+   wrapper (.lp-terrain-scroll) is the scroll target; a `position: sticky`
+   stage inside it (.lp-terrain-scroll__stage) holds the 3D canvas AND both
+   text panels, so all three stay pinned to the viewport together while the
+   wrapper scrolls past underneath - the standard scrollytelling structure:
+   scroll target taller than the pinned viewport, sticky child equal to it. */
+.lp-terrain-scroll {
+  position: relative;
+  /* Two panels' worth of pinned scroll distance. */
+  height: 200vh;
+}
+
+.lp-terrain-scroll__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+  /* Always-mounted CSS fallback, same role HeroAtmosphere plays under the
+     hero: paints instantly, and is what a reader sees for the entire section
+     if 3D never loads (no WebGPU/WebGL2, Save-Data, low RAM). A muted echo of
+     the elevation ramp so the section still feels like "terrain" on its own. */
+  background: linear-gradient(
+    135deg,
+    oklch(96% 0.01 240) 0%,
+    oklch(93% 0.03 200) 45%,
+    oklch(90% 0.04 280) 100%
+  );
+}
+
+.lp-terrain-scroll__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.lp-terrain-scroll__canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lp-terrain-scroll__panel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 0 1.25rem;
+  /* The panel box spans the full stage so its flex alignment can position the
+     card; only the card itself should catch clicks. */
+  pointer-events: none;
+}
+
+.lp-terrain-scroll__card {
+  max-width: 30rem;
+  padding: 2rem 2.25rem;
+  /* Aligns to the same 1240px content column every other section uses, rather
+     than sitting at the raw viewport edge. */
+  margin-left: max(1.25rem, calc((100vw - 1240px) / 2));
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-lift);
+  pointer-events: auto;
+}
+
+/* Reused text styles from the feature row (see below); the card just needs
+   them flush against its own edge rather than centred by a grid column. */
+.lp-terrain-scroll__card .lp-feature__eyebrow,
+.lp-terrain-scroll__card .lp-feature__title,
+.lp-terrain-scroll__card .lp-feature__body {
+  margin-left: 0;
+}
+
+/* A 200vh pinned scroll is a motion-heavy pattern independent of any single
+   animation inside it - dropping the pin entirely (not just slowing an
+   animation) is the correct reduced-motion response. Both panels fall back to
+   a normal stacked layout, forced fully visible by TerrainScrollStage. */
+@media (prefers-reduced-motion: reduce) {
+  .lp-terrain-scroll {
+    height: auto;
+  }
+  .lp-terrain-scroll__stage {
+    position: relative;
+    height: auto;
+    min-height: 70vh;
+    padding: var(--space-section) 0;
+  }
+  .lp-terrain-scroll__panel {
+    position: relative;
+    inset: auto;
+    padding: 1.5rem 1.25rem;
+  }
+}
+
+@media (max-width: 780px) {
+  .lp-terrain-scroll__card {
+    max-width: none;
+    margin: 0 1.25rem;
+  }
+}
+
+/* Hover label for a terrain marker: real place, real elevation. Non-interactive
+   so it never steals the pointer from the scene underneath it. */
+.lp-terrain-marker-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.28rem 0.6rem;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: rgb(255 255 255 / 0.94);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-badge);
+  box-shadow: var(--shadow-lift);
+  pointer-events: none;
+}
+
+.lp-terrain-marker-label em {
+  font-style: normal;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
 /* --- Feature row --------------------------------------------------------- */
 
 .lp-feature {
@@ -474,37 +567,6 @@
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: oklch(75% 0.02 240);
-}
-
-.lp-visual--gems {
-  gap: 0.6rem;
-  padding: 1.25rem;
-  align-items: stretch;
-  justify-content: center;
-}
-
-.lp-visual__card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.65rem 0.75rem 0.65rem 1rem;
-  border-radius: var(--radius-badge);
-  background: white;
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--card-color, var(--color-border));
-  transform: translateX(var(--card-offset, 0));
-}
-
-.lp-visual__card-name {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.lp-visual__card-meta {
-  font-size: 0.72rem;
-  color: var(--color-muted);
 }
 
 .lp-visual--offline {

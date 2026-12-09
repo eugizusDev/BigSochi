@@ -8,8 +8,7 @@ import { Reveal, RevealLine } from '../motion/Reveal';
 import { CountUp } from '../motion/CountUp';
 import { MagneticLink } from '../motion/MagneticLink';
 import { HeroAtmosphere } from './HeroAtmosphere';
-import { Hero3D } from '../hero3d/Hero3D';
-import type { HeroPoi } from '../../lib/heroPois';
+import { HeroVideo } from './HeroVideo';
 
 type Props = {
   readonly totalPois: number;
@@ -17,20 +16,20 @@ type Props = {
   // Measured from the catalogue, not asserted. null when no published row
   // carries an elevation - then the stat is omitted rather than guessed.
   readonly maxElevationM: number | null;
-  /** Marker set for the 3D terrain. Empty is a valid state - the hero degrades. */
-  readonly pois?: readonly HeroPoi[];
 };
 
-export function Hero({ totalPois, gemPois, maxElevationM, pois = [] }: Props) {
+export function Hero({ totalPois, gemPois, maxElevationM }: Props) {
   return (
     <header className="lp-hero">
-      {/* Two atmosphere layers, deliberately both mounted. HeroAtmosphere is the
-          CSS gradient that has always shipped and needs no GPU; Hero3D fades the
-          real terrain in on top of it only once the DEM has actually decoded. So
-          every failure path - no WebGPU, no WebGL2, saveData, dead tiles, JS off
-          - lands on a design that was already finished. */}
+      {/* Two atmosphere layers, both always mounted. HeroAtmosphere is the CSS
+          gradient that paints instantly and needs no network; HeroVideo fades
+          the real footage in on top once it can play. So every failure path
+          - reduced motion, Save-Data, a slow connection, JS disabled entirely
+          - lands on a design that was already finished. The 3D terrain that
+          used to render here now lives further down the page, in
+          TerrainScrollStage behind the next two sections. */}
       <HeroAtmosphere />
-      <Hero3D pois={pois} />
+      <HeroVideo />
 
       <div className="lp-hero__text">
         <Reveal as="p" className="lp-hero__eyebrow" y={12}>

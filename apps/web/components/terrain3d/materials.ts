@@ -35,9 +35,11 @@ import type { InstancedBufferAttribute, Node } from 'three/webgpu';
 import type { Heightmap } from '../../lib/terrain/heightmap';
 import { TERRAIN_WIDTH, TERRAIN_DEPTH, elevationToSceneY } from '../../lib/terrain/projection';
 
-// TSL node materials for the hero. Every one of these compiles to WGSL on the
-// WebGPU backend and to GLSL on the WebGL2 fallback from the SAME source - that
-// is the entire reason for using TSL rather than hand-written shaders.
+// TSL node materials for the terrain scroll section (pinned behind the
+// "routes" and "hidden gems" feature rows - see TerrainScrollStage). Every one
+// of these compiles to WGSL on the WebGPU backend and to GLSL on the WebGL2
+// fallback from the SAME source - that is the entire reason for using TSL
+// rather than hand-written shaders.
 //
 // These are plain factories, not hooks: they own no React state, and keeping
 // them outside the component tree makes the disposal contract explicit (the
