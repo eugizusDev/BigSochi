@@ -5,12 +5,14 @@
 // - admin preview: passes undefined (stops render as plain text, no map link)
 
 import type { ReactNode } from 'react';
+import type { LngLat } from '@bigsochi/domain';
 import Link from 'next/link';
 import type { Section, ItineraryStop } from '../../content/articles';
 
 // Minimal resolved POI data the section renderer needs. Using a narrow type
 // keeps this component independent from the full Poi domain object.
 export type ResolvedPoi = {
+  readonly point: LngLat;
   readonly elevationM: number | null;
   readonly plannerHref: string;
 };
@@ -72,7 +74,7 @@ function renderSection(
 
     case 'heading':
       return (
-        <h2 key={index} className="article__heading">
+        <h2 key={index} id={`part-${index}`} className="article__heading">
           {section.text}
         </h2>
       );
@@ -80,7 +82,7 @@ function renderSection(
     case 'itinerary':
       return (
         <section key={index}>
-          <h2 className="article__heading">{section.title}</h2>
+          <h2 id={`part-${index}`} className="article__heading">{section.title}</h2>
           <ol className="itinerary__list" role="list">
             {section.stops.map((stop, i) => renderStop(stop, i, poiResolver))}
           </ol>
@@ -90,7 +92,7 @@ function renderSection(
     case 'list':
       return (
         <section key={index} className="article__list-section">
-          <h2 className="article__heading">{section.title}</h2>
+          <h2 id={`part-${index}`} className="article__heading">{section.title}</h2>
           <ul className="article__bullet-list" role="list">
             {section.items.map((item, i) => (
               <li key={i} className="article__bullet-item">

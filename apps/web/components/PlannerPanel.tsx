@@ -50,10 +50,15 @@ import { MOTION } from '@bigsochi/ui';
 type Props = { children: ReactNode };
 
 const SNAP_PEEK_VH = 88;
-const SNAP_HALF_VH = 45;
 const SNAP_FULL_PX = 16;
 
 const MOBILE_MQ = '(max-width: 780px)';
+
+// On a landscape phone, leave room above the sheet for both controls and
+// the route. The camera must fit to this same edge when the device rotates.
+export function plannerSheetTop(height: number): number {
+  return Math.min(height * 0.7, Math.max(292, height * 0.45));
+}
 
 // Viewport-height math, SSR-safe. Only called from effects; 800 is a plausible
 // desktop fallback for the SSR branch, immediately corrected on hydration.
@@ -62,19 +67,11 @@ const vh = (v: number): number =>
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-// Lazy initial: run the media query on mount so first paint on a phone renders
-// the sheet, not the desktop card that gets thrown away one frame later.
-// typeof-check guards SSR where `window` and `matchMedia` are undefined.
-function initialIsMobile(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia(MOBILE_MQ).matches;
-}
-
+// The first client render must match SSR, even on a phone. After hydration
+// the media query swaps the card for a draggable bottom sheet.
 export function PlannerPanel({ children }: Props) {
   const reducedMotion = useReducedMotion();
-  const [isMobile, setIsMobile] = useState<boolean>(initialIsMobile);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_MQ);
@@ -148,7 +145,7 @@ const SNAP_ORDER: readonly SnapKey[] = ['full', 'half', 'peek'];
 function computeSnaps(): Snaps {
   return {
     peek: vh(SNAP_PEEK_VH),
-    half: vh(SNAP_HALF_VH),
+    half: plannerSheetTop(vh(100)),
     full: SNAP_FULL_PX,
   };
 }

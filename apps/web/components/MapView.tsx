@@ -24,6 +24,8 @@ export type MapViewProps = {
   readonly tilesUrl: string;
   readonly basemap?: BasemapId;
   readonly route?: ComputedRoute | null;
+  readonly aerial?: boolean;
+  readonly hiddenLayers?: readonly string[];
   readonly waypoints?: readonly LngLat[];
   readonly onClickPoint?: (point: LngLat) => void;
   readonly onSelectPoi?: (poiId: string) => void;
@@ -48,6 +50,8 @@ export function MapView({
   tilesUrl,
   basemap = 'schematic',
   route = null,
+  aerial = false,
+  hiddenLayers,
   waypoints = [],
   onClickPoint,
   onSelectPoi,
@@ -72,6 +76,8 @@ export function MapView({
       basemap={basemap}
       pois={pois}
       route={route}
+      aerial={aerial}
+      hiddenLayers={hiddenLayers}
       waypoints={waypoints}
       onClickPoint={onClickPoint}
       onSelectPoi={onSelectPoi}

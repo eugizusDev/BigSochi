@@ -136,11 +136,13 @@ export function SiteHeader() {
                 </Link>
               );
             })}
+            <a className="site-nav__link site-nav__flight" href="/polet/">Полёт орла</a>
           </nav>
 
           <Link href="/plan" className="site-cta">
             Построить маршрут
           </Link>
+          <a className="site-mobile-flight" href="/polet/">Полёт орла</a>
 
           {/* Mobile burger. Sits after the CTA in DOM order so tab order still
               reaches the CTA first; CSS moves the CTA out of sight on narrow
@@ -218,6 +220,9 @@ export function SiteHeader() {
                   </motion.div>
                 );
               })}
+              <motion.div variants={linkItem}>
+                <a className="site-drawer__link" href="/polet/">Полёт орла</a>
+              </motion.div>
               <motion.div variants={linkItem}>
                 <Link href="/plan" className="site-drawer__cta">
                   Построить маршрут

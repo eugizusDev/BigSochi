@@ -4,6 +4,9 @@ import { listPublishedArticles } from '@bigsochi/db';
 import { getDb } from '../../lib/db';
 import { absoluteUrl, SITE_URL } from '../../lib/siteUrl';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { blogSeoFor } from '../../lib/blogSeo';
+import { FieldJournal } from '../../components/blog/FieldJournal';
+import type { Section } from '../../content/articles';
 
 export const metadata: Metadata = {
   title: 'Блог о путешествиях по Большому Сочи',
@@ -98,41 +101,25 @@ export default async function BlogIndexPage() {
         </nav>
 
         <header className="blog-index__head">
-          <p className="hero__eyebrow">Блог</p>
+          <p className="journal-kicker">Полевой журнал · BigSochi</p>
           <h1 className="blog-index__title">Путешествия по Большому Сочи</h1>
           <p className="blog-index__lead">
-            Маршруты, путеводители и практические советы для тех, кто едет в
-            регион впервые или хочет открыть его с новой стороны.
+            Выберите прогулку, откройте точки на карте или пролетите над ними с беркутом.
           </p>
         </header>
 
-        <ul className="blog-index__list" role="list">
-          {articles.map((article) => (
-            <li key={article.slug} className="blog-card">
-              <Link href={`/blog/${article.slug}`} className="blog-card__link">
-                <article>
-                  <header className="blog-card__meta">
-                    <time
-                      dateTime={article.publishedAt ?? ''}
-                      className="blog-card__date"
-                    >
-                      {/* publishedAt is always non-null for published rows (DB constraint) */}
-                      {article.publishedAt ? formatDate(article.publishedAt) : ''}
-                    </time>
-                    <span className="blog-card__reading" aria-label="Время чтения">
-                      {article.readingMinutes} мин
-                    </span>
-                  </header>
-                  <h2 className="blog-card__title">{article.title}</h2>
-                  <p className="blog-card__excerpt">{article.excerpt}</p>
-                  <span className="blog-card__cta" aria-hidden="true">
-                    Читать &rarr;
-                  </span>
-                </article>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <FieldJournal entries={articles.map(a => {
+          const seo = blogSeoFor(a.slug);
+          const sections = a.sections as Section[];
+          const stops = sections.flatMap(s => s.kind === 'itinerary' ? s.stops : []);
+          const headings = sections.flatMap(s => s.kind === 'heading' ? [s.text] : []);
+          return {
+            slug: a.slug, title: a.title, excerpt: a.excerpt, minutes: a.readingMinutes,
+            date: a.publishedAt ?? '', displayDate: a.publishedAt ? formatDate(a.publishedAt) : '',
+            section: seo.section, stops: Math.min(10, stops.filter(s => s.poiSlug).length),
+            terms: [...seo.keywords, ...headings, ...stops.map(s => s.title)].join(' '),
+          };
+        })} />
       </main>
     </>
   );

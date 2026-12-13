@@ -1,7 +1,6 @@
 import type { StyleSpecification, LayerSpecification, ExpressionSpecification } from 'maplibre-gl';
 import {
   ATTRIBUTION,
-  DEM_TILE_URL,
   SATELLITE_TILE_URL,
   TERRAIN_TILE_URLS,
   type BasemapId,
@@ -22,32 +21,19 @@ import {
 // console warning per failed range request but continues rendering geometry. The
 // map remains usable without labels; only text is absent.
 
-const demSource = {
-  type: 'raster-dem' as const,
-  tiles: [DEM_TILE_URL],
-  encoding: 'terrarium' as const,
-  tileSize: 256,
-  maxzoom: 13,
-  attribution: ATTRIBUTION.dem,
-};
-
-// Hillshade is what turns a flat schematic into terrain you can read. It fails
-// soft: offline the DEM tiles simply do not arrive and the layer renders nothing.
-//
-// It sits BELOW landuse, which is then drawn semi-transparent, so the relief
-// shows through the forest green. Hillshade painted on top instead washes the
-// whole map out to grey.
-const hillshadeLayer = {
-  id: 'hillshade',
-  type: 'hillshade' as const,
-  source: 'dem',
-  paint: {
-    'hillshade-exaggeration': 0.5,
-    'hillshade-shadow-color': '#41525c',
-    'hillshade-highlight-color': '#ffffff',
-    'hillshade-accent-color': '#6f8a80',
-  },
-};
+// From the same DEM as the eagle. A local image also means an unavailable
+// external DEM server can no longer delay the initial map load / route reveal.
+const paths = ['track', 'path', 'footway', 'steps'];
+const major = ['motorway', 'trunk', 'primary', 'secondary'];
+const majorRoad: ExpressionSpecification = ['in', ['get', 'kind'], ['literal', major]];
+const isPath: ExpressionSpecification = ['in', ['get', 'kind'], ['literal', paths]];
+const streetWidth = (extra: number): ExpressionSpecification => [
+  'interpolate', ['linear'], ['zoom'],
+  8, ['case', majorRoad, 1 + extra, 0],
+  11, ['case', majorRoad, 2 + extra, 0.32 + extra * 0.25],
+  14, ['case', majorRoad, 4.5 + extra, 2.2 + extra],
+  18, 14 + extra,
+];
 
 // Derive the tiles server origin from the pmtiles URL so that glyphs, sprites,
 // and any future static assets all resolve to the same host without hardcoding.
@@ -214,18 +200,29 @@ function schematic(pmtilesUrl: string): StyleSpecification {
         url: `pmtiles://${pmtilesUrl}`,
         attribution: ATTRIBUTION.osm,
       },
-      dem: demSource,
+      coast: { type: 'geojson', data: '/map/sea.geojson', attribution: 'NASA SRTM' },
+      ridge: {
+        type: 'image', url: '/map/ridge.webp',
+        coordinates: [[39, 44.1], [40.4, 44.1], [40.4, 43.3], [39, 43.3]],
+      },
     },
     layers: [
-      { id: 'background', type: 'background', paint: { 'background-color': '#eef2f4' } },
-      hillshadeLayer,
+      { id: 'background', type: 'background', paint: { 'background-color': '#f6f1e4' } },
+      { id: 'ridge', type: 'raster', source: 'ridge', paint: {
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.79, 11, 0.57, 14, 0.13, 16, 0],
+      } },
       {
         id: 'landuse',
         type: 'fill',
         source: 'bigsochi',
         'source-layer': 'landuse',
-        paint: { 'fill-color': '#8fbf86', 'fill-opacity': 0.42 },
+        paint: { 'fill-color': '#78b884', 'fill-opacity': 0.36 },
       },
+      { id: 'sea', type: 'fill', source: 'coast', paint: { 'fill-color': '#8dcede' } },
+      { id: 'surf', type: 'line', source: 'coast', paint: {
+        'line-color': '#ecfffb', 'line-width': 5, 'line-opacity': 0.6,
+      } },
+      { id: 'shoreline', type: 'line', source: 'coast', paint: { 'line-color': '#56b2c1' } },
       {
         id: 'water',
         type: 'fill',
@@ -238,27 +235,35 @@ function schematic(pmtilesUrl: string): StyleSpecification {
         type: 'line',
         source: 'bigsochi',
         'source-layer': 'waterway',
-        paint: { 'line-color': '#9dc3d4', 'line-width': 1.2 },
+        paint: { 'line-color': '#58afc3', 'line-width': ['match', ['get', 'kind'], 'river', 2, 0.6] },
       },
       {
         id: 'road-casing',
+        filter: ['!', isPath],
         type: 'line',
         source: 'bigsochi',
         'source-layer': 'transportation',
         paint: {
-          'line-color': '#c9d2d7',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.2, 14, 6, 18, 20],
+          'line-color': ['case', majorRoad, '#d6ac72', '#c4caba'],
+          'line-width': streetWidth(1.35),
         },
       },
       {
         id: 'road',
+        filter: ['!', isPath],
         type: 'line',
         source: 'bigsochi',
         'source-layer': 'transportation',
         paint: {
-          'line-color': '#ffffff',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 14, 4, 18, 16],
+          'line-color': ['case', majorRoad, '#ffe6ad', '#ffffff'],
+          'line-width': streetWidth(0),
         },
+      },
+      {
+        id: 'trails', type: 'line', minzoom: 12, source: 'bigsochi',
+        'source-layer': 'transportation', filter: isPath,
+        paint: { 'line-color': '#845e42', 'line-dasharray': [2, 2], 'line-opacity': 0.58,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.45, 16, 1.4] },
       },
       {
         id: 'building',
@@ -279,6 +284,7 @@ function satellite(pmtilesUrl: string): StyleSpecification {
   return {
     version: 8,
     name: 'BigSochi Satellite',
+    glyphs: `${tilesOrigin(pmtilesUrl)}/fonts/{fontstack}/{range}.pbf`,
     sources: {
       imagery: {
         type: 'raster',
@@ -313,10 +319,11 @@ function satellite(pmtilesUrl: string): StyleSpecification {
   };
 }
 
-function terrain(): StyleSpecification {
+function terrain(pmtilesUrl: string): StyleSpecification {
   return {
     version: 8,
     name: 'BigSochi Terrain',
+    glyphs: `${tilesOrigin(pmtilesUrl)}/fonts/{fontstack}/{range}.pbf`,
     sources: {
       topo: {
         type: 'raster',
@@ -335,7 +342,7 @@ export function buildBasemapStyle(pmtilesUrl: string, id: BasemapId = 'schematic
     return satellite(pmtilesUrl);
   }
   if (id === 'terrain') {
-    return terrain();
+    return terrain(pmtilesUrl);
   }
   return schematic(pmtilesUrl);
 }

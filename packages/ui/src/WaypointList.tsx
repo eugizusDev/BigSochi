@@ -194,11 +194,11 @@ export function WaypointList({
           className="wp-btn wp-btn--reverse"
           onClick={onReverse}
           disabled={!canReverse}
-          aria-label="Reverse route direction"
-          title="Reverse direction"
+          aria-label="Развернуть маршрут"
+          title="Развернуть маршрут"
         >
           {/* Simple bidirectional arrow using ASCII entities */}
-          &#x21C5; Reverse
+          &#x21C5; Развернуть
         </button>
       </div>
 

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#153a42">
+  <title>Крылья Сочи · Полёт над Большим Сочи</title>
+  <link rel="stylesheet" href="./flight.css">
+</head>
+<body>
+  <div id="view" aria-hidden="true"></div>
+  <main>
+    <header>
+      <a href="/" class="home" aria-label="На главную BigSochi">
+        <svg viewBox="0 0 42 25" width="38" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+          <path d="M2 5Q15 6 21 17Q27 6 40 5M10 15L21 22L32 15"/>
+        </svg>
+        BigSochi
+      </a>
+      <nav aria-label="Инструменты полёта">
+        <button id="editor">Карта</button><button id="missions">Вылеты</button><button id="journal">Журнал</button>
+        <button id="settings">Слои</button><button id="photo">Фото</button>
+        <button id="help" aria-label="Как играть">?</button>
+      </nav>
+    </header>
+    <section id="brief">
+      <div id="chapter" class="label">Чёрное море · Кавказ</div>
+      <h1 id="mission">Крылья Сочи</h1>
+      <div id="readout" role="status">Загружаем рельеф Большого Сочи…</div>
+      <a id="planner" href="/plan">В планировщик &rarr;</a>
+    </section>
+    <button id="radar" aria-label="Открыть карту" title="Карта · M">
+      <canvas id="mini" width="300" height="300"></canvas><span>С</span>
+    </button>
+    <output id="event" aria-live="polite"></output>
+    <div id="track"><div id="travelled"></div></div>
+    <a class="source" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+    <footer>
+      <div class="gauges">
+        <div><small>Над землёй</small><strong id="height">—</strong></div>
+        <div><small>Курс</small><strong id="heading">—</strong></div>
+        <div><small>В полёте</small><strong id="clock">00:00</strong></div>
+      </div>
+      <div class="commands">
+        <button id="play" disabled>Начать полёт</button>
+        <button id="aim" disabled>К маяку</button>
+        <button id="follow" aria-pressed="false" disabled>Автопилот</button>
+        <button id="reset" disabled title="Вернуться к старту" aria-label="Вернуться к старту">↺</button>
+      </div>
+      <div class="tricks">
+        <button id="roll">Бочка</button>
+        <button id="boost" data-action="boost">Ускорение</button>
+      </div>
+    </footer>
+    <p id="keys">WASD / стрелки — полёт &nbsp; · &nbsp; Shift — ускорение &nbsp; · &nbsp; R — бочка &nbsp; · &nbsp; M — карта &nbsp; · &nbsp; Пробел — пауза</p>
+    <p id="touch">Проведите по небу, чтобы повернуть или сменить высоту</p>
+  </main>
+  <dialog id="panel" aria-labelledby="dialog-title">
+    <button id="close" aria-label="Закрыть">×</button>
+    <h2 id="dialog-title"></h2>
+    <section id="routes" hidden></section>
+    <section id="atlas" hidden>
+      <div>
+        <div class="plot">
+          <canvas id="chart" width="1000" height="790" aria-label="Карта высот, маршрут и положение птицы"></canvas>
+          <div class="zoom">
+            <button id="zoomIn" aria-label="Приблизить">+</button>
+            <button id="zoomOut" aria-label="Отдалить">−</button>
+            <button id="fit" aria-label="Показать весь маршрут">⤢</button>
+          </div>
+        </div>
+        <p>Нажмите на карту, чтобы добавить точку. Тяните за букву, чтобы передвинуть её, или за фон, чтобы сдвинуть карту. При правке точки соединяются по воздуху.</p>
+      </div>
+      <div class="edit">
+        <form id="placeForm"><input type="search" id="placeQuery" required minlength="2" maxlength="60" placeholder="Например, Ахун" aria-label="Поиск места"><button>Найти</button></form>
+        <div id="matches" aria-live="polite"></div>
+        <div class="edit-tools"><button id="clear">Очистить</button><button id="reverse">Развернуть</button></div>
+        <ol id="pinList"></ol>
+        <strong id="pinCount" role="status"></strong>
+        <button id="launch">Начать полёт</button>
+        <a id="routeLink" href="/plan">Открыть в планировщике</a>
+      </div>
+    </section>
+    <section id="log" hidden></section>
+    <section id="sky" hidden>
+      <label>Карта <select id="surface"><option value="satellite">Спутник</option><option value="schematic">Схема</option><option value="terrain">Рельеф</option></select></label>
+      <label>Время суток <select id="hour"><option value="day">День</option><option value="sunset">Закат</option><option value="dawn">Рассвет</option><option value="night">Ночь</option></select></label>
+      <label>Погода <select id="weather"><option value="clear">Ясно</option><option value="mist">Дымка</option><option value="fog">Туман</option></select></label>
+      <label>Высота рельефа <select id="scale"><option value="1">×1</option><option value="1.7" selected>×1,7</option><option value="3">×3</option><option value="5">×5</option></select></label>
+      <label>Камера <select id="camera"><option value="bird">За беркутом</option><option value="eye">От первого лица</option></select></label>
+      <div class="checks">
+        <label><input id="buildings" type="checkbox" checked>Здания</label>
+        <label><input id="roads" type="checkbox" checked>Дороги</label>
+        <label><input id="rivers" type="checkbox" checked>Реки</label>
+        <label><input id="labels" type="checkbox" checked>Названия</label>
+        <label><input id="relief" type="checkbox" checked>Тени рельефа</label>
+        <label><input id="route" type="checkbox" checked>Линия пути</label>
+      </div>
+      <button id="saveSky">Вернуться в полёт</button>
+    </section>
+    <section id="guide" hidden>
+      <p>Пройдите маяки в указанном порядке. За каждый маяк — 100 очков, за точный проход на высоте кольца — ещё 50. Солнечные склоны дают подъём. Бочка в воздухе приносит 10 очков один раз на этапе.</p>
+      <p><b>A / D</b> — поворот, <b>W / S</b> — высота. Можно вести мышью или пальцем по небу. <b>Shift</b> — ускорение, <b>R</b> — бочка, <b>пробел</b> — пауза. «К маяку» меняет курс один раз. Автопилот ведёт до финиша.</p>
+      <p><b>M</b> — редактор до 10 точек, <b>J</b> — журнал, <b>P</b> — сохранить кадр, <b>T</b> — автопилот. Чтобы лететь свободно, поверните или отключите автопилот. Прогресс и рекорды хранятся в этом браузере.</p>
+      <a href="/blog?topic=С+воздуха">Путеводители для полётов</a>
+      <hr>
+      <small>Рельеф: NASA SRTM. Пропуски интерполированы. Усиление рельефа ×1–×5 визуальное. Время ускорено. Дороги и упрощённые здания: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Высоты без данных оценены по этажности или типу зданий. Contains modified Copernicus Sentinel data (2025). <a href="./THREE-LICENSE.txt">Three.js, MIT</a>.</small>
+      <p><small>Модель: <a href="https://sketchfab.com/3d-models/white-eagle-animation-fast-fly-30203bf39e5145f19c79e83c550139d3">White Eagle Animation Fast Fly</a>, GremorySaiyan, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Изменены окраска, масштаб и воспроизведение анимации.</small></p>
+    </section>
+  </dialog>
+  <script type="module" src="./flight.js"></script>
+</body>
+</html>
