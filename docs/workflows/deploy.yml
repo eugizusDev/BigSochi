@@ -1,0 +1,226 @@
+name: Deploy
+
+# Manual trigger only - prevents accidental deployments from branch pushes.
+# An environment approval gate (configured in GitHub repo settings under
+# Environments -> production) adds a required reviewer step before SSH access
+# to the production VM is granted.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or tag to deploy (default: main)'
+        required: false
+        default: main
+
+# Images are NOT pushed to a registry before deployment.
+# They are built directly on the VM via "docker compose build".
+#
+# Why build-on-VM instead of push-to-registry:
+#   The production VM runs on Yandex Cloud (ru-central1) to satisfy 152-FZ data
+#   localisation requirements. Yandex Cloud Container Registry (cr.yandex) is the
+#   correct registry for this setup - it is hosted in Russia and reliably reachable
+#   from the VM. However, as an MVP optimisation we avoid the registry round-trip
+#   entirely: the VM pulls the latest source via git and builds images locally.
+#   This removes the need for registry credentials in CI, eliminates the
+#   GitHub -> cr.yandex push (which is the most network-sensitive step), and means
+#   the exact source on disk is always what is running.
+#
+#   When to switch to a registry:
+#     - Multiple VMs need the same image (build-on-VM does not scale out).
+#     - Build times on the VM exceed acceptable deploy windows.
+#     - You want image immutability guarantees (sha-pinned deploys).
+#   At that point add a "build-and-push" job using yc-actions/yc-cr-login@v3 and
+#   wire cr.yandex/<registry-id>/bigsochi-web:<sha> into the compose IMAGE env var.
+
+jobs:
+  deploy:
+    name: Deploy to production VM
+    runs-on: ubuntu-latest
+
+    # "production" environment maps to the GitHub Environment configured in
+    # Settings -> Environments -> production. Add required reviewers there to
+    # enforce a human approval gate before any SSH command runs.
+    environment: production
+
+    steps:
+      - name: Configure SSH agent
+        uses: webfactory/ssh-agent@v0.9
+        with:
+          # ED25519 private key stored as a GitHub secret.
+          # The corresponding public key must appear in the deploy user's
+          # ~/.ssh/authorized_keys on the VM with connection restrictions:
+          #
+          #   no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty <pubkey>
+          #
+          # We do NOT use command= because this workflow sends multiple distinct
+          # shell heredocs. command= intercepts the entire SSH invocation and
+          # allows only one fixed command, which conflicts with multi-step heredoc
+          # deploys. The deploy user is instead granted only docker compose sudo
+          # rights (see /etc/sudoers.d/bigsochi-deploy in the runbook), which
+          # limits what can be done even if the key is compromised.
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - name: Add VM to known_hosts
+        # Populate known_hosts from a stored fingerprint, not from live key
+        # exchange. Live exchange is vulnerable to MITM on the first connection.
+        # Store the VM's ED25519 host key fingerprint in DEPLOY_SSH_KNOWN_HOSTS.
+        # Obtain it once with: ssh-keyscan -H <VM_HOST>
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Pull source and build images on VM
+        # All docker compose commands run as the deploy user.
+        # The deploy user has passwordless sudo scoped ONLY to docker compose
+        # (configured in /etc/sudoers.d/bigsochi-deploy on the VM).
+        env:
+          VM_HOST: ${{ secrets.DEPLOY_VM_HOST }}
+          VM_USER: ${{ secrets.DEPLOY_VM_USER }}
+          DEPLOY_REF: ${{ github.event.inputs.ref || 'main' }}
+        run: |
+          # Pass DEPLOY_REF as a positional arg so it expands on the runner
+          # (before SSH) and the remote bash receives a literal string.
+          # The heredoc delimiter is quoted ('ENDSSH') so other shell metacharacters
+          # inside the script are not interpreted locally.
+          ssh -o BatchMode=yes "${VM_USER}@${VM_HOST}" bash -s -- "${DEPLOY_REF}" << 'ENDSSH'
+            set -euo pipefail
+            DEPLOY_REF="${1}"
+            cd /opt/bigsochi
+
+            echo "==> pulling source: ${DEPLOY_REF}"
+            git fetch --tags origin
+            git checkout "${DEPLOY_REF}"
+            # Only pull when DEPLOY_REF is a remote branch (not a tag or detached SHA).
+            # "git pull --ff-only" on a tag fails because a tag has no upstream tracking ref.
+            # After "git checkout <tag>", git is in detached HEAD and "rev-parse --verify"
+            # for the remote branch ref will fail, so we skip the pull safely.
+            if git rev-parse --verify "refs/remotes/origin/${DEPLOY_REF}" > /dev/null 2>&1; then
+              git pull --ff-only origin "${DEPLOY_REF}"
+            else
+              echo "    ${DEPLOY_REF} is a tag or non-tracking ref - skipping pull"
+            fi
+
+            echo "==> building images"
+            docker compose -f infra/docker-compose.prod.yml build --pull
+          ENDSSH
+
+      - name: Run database migrations (one-shot)
+        # Migrations run as a separate one-shot container that must exit 0 before
+        # any application container starts. This avoids the race condition in
+        # migrate.ts where two concurrent callers can both pass the check-then-insert
+        # guard before either has committed, executing the same SQL file twice.
+        # The migrate service in docker-compose.prod.yml declares:
+        #   restart: "no"
+        #   depends_on: postgres: condition: service_healthy
+        # and app services declare:
+        #   depends_on: migrate: condition: service_completed_successfully
+        # The advisory lock inside migrate.ts is a second safety net for rolling
+        # updates where this step might be triggered concurrently by mistake.
+        env:
+          VM_HOST: ${{ secrets.DEPLOY_VM_HOST }}
+          VM_USER: ${{ secrets.DEPLOY_VM_USER }}
+        run: |
+          ssh -o BatchMode=yes "${VM_USER}@${VM_HOST}" bash -s << 'ENDSSH'
+            set -euo pipefail
+            cd /opt/bigsochi
+
+            echo "==> running migrations"
+            docker compose -f infra/docker-compose.prod.yml run --rm migrate
+
+            echo "==> migrations complete"
+          ENDSSH
+
+      - name: Bring up application services
+        # "up -d" is idempotent: only services whose image or config changed are
+        # recreated, keeping running services alive. "--remove-orphans" cleans up
+        # containers from services removed from the compose file so ghost containers
+        # do not accumulate across deployments.
+        # Never use "docker compose restart" here - it brings down ALL services
+        # regardless of whether their image changed.
+        env:
+          VM_HOST: ${{ secrets.DEPLOY_VM_HOST }}
+          VM_USER: ${{ secrets.DEPLOY_VM_USER }}
+        run: |
+          ssh -o BatchMode=yes "${VM_USER}@${VM_HOST}" bash -s << 'ENDSSH'
+            set -euo pipefail
+            cd /opt/bigsochi
+
+            echo "==> starting services"
+            docker compose -f infra/docker-compose.prod.yml up -d --remove-orphans
+
+            echo "==> waiting for web healthcheck"
+            # Docker marks the container healthy when /api/health returns 200.
+            # Poll the container health status until healthy or 90 seconds elapse.
+            # docker inspect returns a single object; compose ps --format returns
+            # one JSON object per line (not an array), so we use docker inspect.
+            WEB_ID=$(docker compose -f infra/docker-compose.prod.yml ps -q web 2>/dev/null || true)
+            WEB_HEALTHY=0
+            for i in $(seq 1 18); do
+              STATUS=$(docker inspect --format='{{.State.Health.Status}}' "${WEB_ID}" 2>/dev/null || true)
+              if [ "${STATUS}" = "healthy" ]; then
+                echo "==> web is healthy"
+                WEB_HEALTHY=1
+                break
+              fi
+              echo "    waiting... (${i}/18) status=${STATUS}"
+              sleep 5
+            done
+            # Fail explicitly if the container never reached healthy within 90 seconds.
+            # Without this the loop falls through silently on a crash-looping container
+            # and the step reports success even though the service is not up.
+            if [ "${WEB_HEALTHY}" -eq 0 ]; then
+              echo "ERROR: web container did not become healthy within 90 seconds"
+              exit 1
+            fi
+          ENDSSH
+
+      - name: Verify deep health
+        # Probe /api/health/deep to confirm all downstream dependencies (Postgres,
+        # GraphHopper) are reachable after the deploy. The step fails the job if
+        # the endpoint returns anything other than HTTP 200, surfacing dependency
+        # failures before the deploy is declared successful.
+        #
+        # The request is made FROM THE VM so it hits the service over the internal
+        # Docker network, not through Caddy/TLS. This avoids DNS propagation delays
+        # and tests the same path the application uses internally.
+        env:
+          VM_HOST: ${{ secrets.DEPLOY_VM_HOST }}
+          VM_USER: ${{ secrets.DEPLOY_VM_USER }}
+          HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
+        run: |
+          # Pass HEALTH_TOKEN as a positional arg so it expands on the runner
+          # before being sent over SSH; it is never echoed to the step log.
+          ssh -o BatchMode=yes "${VM_USER}@${VM_HOST}" bash -s -- "${HEALTH_TOKEN}" << 'ENDSSH'
+            set -euo pipefail
+            HEALTH_TOKEN="${1}"
+
+            echo "==> checking /api/health/deep"
+            # Run curl from INSIDE the compose network via "docker compose exec" so
+            # the request reaches the web service on its internal port 3000 without
+            # requiring the port to be published to the VM host (the compose file uses
+            # "expose", not "ports", so host-side curl always gets connection refused).
+            # curl writes the response body to a file and the HTTP status code to stdout
+            # via -w so we can check both independently.
+            HTTP_CODE=$(docker compose -f infra/docker-compose.prod.yml exec -T web \
+              sh -c 'curl -s -o /tmp/health_body.json -w "%{http_code}" \
+                -H "Authorization: Bearer '"${HEALTH_TOKEN}"'" \
+                http://localhost:3000/api/health/deep')
+            BODY=$(docker compose -f infra/docker-compose.prod.yml exec -T web \
+              cat /tmp/health_body.json 2>/dev/null || true)
+
+            echo "    response body: ${BODY}"
+
+            if [ "${HTTP_CODE}" != "200" ]; then
+              echo "ERROR: /api/health/deep returned ${HTTP_CODE} - deploy marked as failed"
+              exit 1
+            fi
+
+            echo "==> deep health OK"
+          ENDSSH
+
+      - name: Report deploy ref
+        if: success()
+        env:
+          DEPLOY_REF: ${{ github.event.inputs.ref || 'main' }}
+        run: echo "Deployed ref ${DEPLOY_REF} successfully."
