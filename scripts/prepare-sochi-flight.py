@@ -1,87 +1,23 @@
-"""Build the standalone flight game from SRTM, OSM, Sentinel-2 and Yaraltay.
+"""Build the standalone flight game from Copernicus GLO-30, OSM, Sentinel-2 and Yaraltay.
 
-    python -m pip install numpy scipy Pillow osmium tifffile pyproj
-    python scripts/prepare-sochi-flight.py PATH_TO_PREVIEW
+    uv venv out/venv && uv pip install --python out/venv numpy scipy pillow osmium tifffile imagecodecs pyproj
+    out/venv/Scripts/python scripts/prepare-sochi-flight.py PATH_TO_PREVIEW --work out/cache
     python -m http.server 3001 --bind 127.0.0.1 --directory PATH_TO_PREVIEW
 
-Requires the workspace's installed three package. The first run downloads
-Sentinel imagery into the private work directory; subsequent runs reuse it.
+Requires the workspace's installed three package. The first run downloads the
+Sentinel imagery and the Copernicus DEM (~135 MB) into the private work
+directory; subsequent runs reuse them.
 """
 
 import argparse
 import hashlib
-import io
-import json
 import shutil
-import struct
 import subprocess
 import sys
-import tarfile
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "apps/web"
-SAMPLES_PER_DEGREE = 1200
-VOID = -32768
-# Whole HGT cells available locally cover the coast from Lazarevskoye to Adler.
-WEST, SOUTH, EAST, NORTH = 39.0, 43.3, 40.4, 44.1
-STRIDE = 1
-
-
-def read_tiles() -> dict[tuple[int, int], bytes]:
-    result = {}
-    with tarfile.open(ROOT / "infra/data/graphhopper/gh-cache.tar.gz") as archive:
-        for lat in range(int(SOUTH), int(NORTH) + 1):
-            for lon in range(int(WEST), int(EAST) + 1):
-                name = f"N{lat:02}E{lon:03}.hgt"
-                member = archive.extractfile(f"./elevation-cache/{name}.zip")
-                if member is None:
-                    raise ValueError(f"Missing SRTM tile: {name}")
-                with zipfile.ZipFile(io.BytesIO(member.read())) as tile:
-                    data = tile.read(name)
-                if len(data) != 2 * (SAMPLES_PER_DEGREE + 1) ** 2:
-                    raise ValueError(f"Unexpected SRTM dimensions: {name}")
-                result[lat, lon] = data
-    return result
-
-
-def build_grid() -> tuple[list[int], int, int]:
-    tiles = read_tiles()
-    west, north = round(WEST * SAMPLES_PER_DEGREE), round(NORTH * SAMPLES_PER_DEGREE)
-    cols = round((EAST - WEST) * SAMPLES_PER_DEGREE / STRIDE) + 1
-    rows = round((NORTH - SOUTH) * SAMPLES_PER_DEGREE / STRIDE) + 1
-    grid = []
-    for row in range(rows):
-        lat, sub_lat = divmod(north - row * STRIDE, SAMPLES_PER_DEGREE)
-        for col in range(cols):
-            lon, sub_lon = divmod(west + col * STRIDE, SAMPLES_PER_DEGREE)
-            index = (SAMPLES_PER_DEGREE - sub_lat) * (SAMPLES_PER_DEGREE + 1) + sub_lon
-            grid.append(struct.unpack_from(">h", tiles[lat, lon], index * 2)[0])
-    return grid, cols, rows
-
-
-def fill_voids(grid: list[int], cols: int) -> int:
-    """Interpolate inward from valid four-connected neighbours, one ring per pass."""
-    missing = {i for i, height in enumerate(grid) if height == VOID}
-    total = len(missing)
-    while missing:
-        changes = {}
-        for i in missing:
-            neighbours = [i - cols, i + cols]
-            if i % cols:
-                neighbours.append(i - 1)
-            if i % cols != cols - 1:
-                neighbours.append(i + 1)
-            values = [grid[j] for j in neighbours if 0 <= j < len(grid) and grid[j] != VOID]
-            if values:
-                changes[i] = round(sum(values) / len(values))
-        if not changes:
-            raise ValueError("No valid SRTM samples")
-        for i, height in changes.items():
-            grid[i] = height
-        missing.difference_update(changes)
-    return total
 
 
 def import_engine(source: Path, output: Path, three: Path) -> None:
@@ -145,21 +81,13 @@ def main() -> None:
     parser.add_argument("output", type=Path, help="directory dedicated to the static preview")
     parser.add_argument("--engine", type=Path, default=ROOT.parent / "Yaraltay")
     parser.add_argument("--work", type=Path, default=ROOT / "infra/data/flight",
-                        help="Private directory containing the sentinel/ download cache")
+                        help="Private directory with the sentinel/ and copernicus/ download caches")
     args = parser.parse_args()
     output = args.output
     three = WEB / "node_modules/three"
     if not (three / "build/three.module.min.js").is_file():
         parser.error("Install workspace dependencies with pnpm install first")
-    grid, cols, rows = build_grid()
-    filled = fill_voids(grid, cols)
-    metadata = {
-        "west": WEST, "south": SOUTH, "east": EAST, "north": NORTH,
-        "cols": cols, "rows": rows, "interpolatedSamples": filled,
-    }
     output.mkdir(parents=True, exist_ok=True)
-    (output / "terrain.i16").write_bytes(struct.pack(f"<{len(grid)}h", *grid))
-    (output / "terrain.json").write_text(json.dumps(metadata), encoding="utf-8")
     for module in ("three.module.min.js", "three.core.min.js"):
         shutil.copyfile(three / "build" / module, output / module)
     shutil.copyfile(three / "LICENSE", output / "THREE-LICENSE.txt")
@@ -177,7 +105,11 @@ def main() -> None:
     subprocess.run(["node", "-e", compile_js, str((output / "airway.js").resolve())], cwd=WEB, check=True)
     version_app(output)
     landscape(output, args.work)
-    print(f"{cols}x{rows} samples, {min(grid)}..{max(grid)} m, {filled} interpolated -> {output}")
+    # After landscape(): the relief flattens the DSM's building bumps under city.bin
+    # and writes both levels (relief/ tiles and the coarse terrain.i16).
+    subprocess.run([sys.executable, ROOT / "scripts/sochi-relief.py", output, "--work", args.work],
+                   check=True)
+    print(f"Flight build ready -> {output}")
 
 
 if __name__ == "__main__":
