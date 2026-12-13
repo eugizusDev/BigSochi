@@ -1,0 +1,68 @@
+import { describe, it, expect } from 'vitest';
+import { COARSE, FINE, sceneSize } from './grid.js';
+import { createHeightField } from './heightField.js';
+
+const { widthKm, depthKm } = sceneSize();
+const coarse = (metres: number) => new Int16Array(COARSE.cols * COARSE.rows).fill(metres);
+const tile = (metres: number) => new Float32Array(FINE.tile * FINE.tile).fill(metres);
+// Scene position of a fine-grid sample (columns west->east, rows north->south).
+const at = (fx: number, fy: number) => ({
+  x: (fx / (FINE.cols - 1) - 0.5) * widthKm,
+  z: (fy / (FINE.rows - 1) - 0.5) * depthKm,
+});
+
+describe('createHeightField', () => {
+  it('falls back to coarse without tiles', () => {
+    const field = createHeightField(coarse(500));
+    const points: Array<[number, number]> = [
+      [0, 0], [-widthKm / 2, -depthKm / 2], [widthKm / 2, depthKm / 2], [widthKm / 2, -depthKm / 2],
+    ];
+    for (const [x, z] of points) {
+      expect(field.heightKm(x, z)).toBeCloseTo(0.5, 9);
+    }
+  });
+
+  it('uses resident fine tile', () => {
+    const field = createHeightField(coarse(500));
+    field.setTile(5, 5, tile(800));
+    field.setWeight(5, 5, 1);
+    const p = at(5 * 256 + 128.25, 5 * 256 + 128.75);
+    expect(field.heightKm(p.x, p.z)).toBeCloseTo(0.8, 9);
+  });
+
+  it('blends by weight', () => {
+    const field = createHeightField(coarse(500));
+    field.setTile(5, 5, tile(800));
+    field.setWeight(5, 5, 0.5);
+    const p = at(5 * 256 + 100, 5 * 256 + 100);
+    expect(field.heightKm(p.x, p.z)).toBeCloseTo(0.65, 9);
+  });
+
+  it('has no spike at a missing neighbour', () => {
+    const field = createHeightField(coarse(500));
+    field.setTile(5, 5, tile(800));
+    field.setWeight(5, 5, 1);
+    // Halfway between the last column of tile 5 and the first of absent tile 6.
+    const p = at(6 * 256 - 0.5, 5 * 256 + 64);
+    const h = field.heightKm(p.x, p.z);
+    expect(Number.isFinite(h)).toBe(true);
+    expect(h).toBeGreaterThanOrEqual(0.5);
+    expect(h).toBeLessThanOrEqual(0.8);
+    expect(h).toBeCloseTo(0.65, 9);
+  });
+
+  it('returns to coarse when a tile is dropped', () => {
+    const field = createHeightField(coarse(500));
+    field.setTile(5, 5, tile(800));
+    field.setWeight(5, 5, 1);
+    field.dropTile(5, 5);
+    const p = at(5 * 256 + 100, 5 * 256 + 100);
+    expect(field.heightKm(p.x, p.z)).toBeCloseTo(0.5, 9);
+  });
+
+  it('is exaggeration-free', () => {
+    const field = createHeightField(coarse(1234));
+    expect(field.heightKm.length).toBe(2);
+    expect(field.heightKm(1, -2)).toBeCloseTo(1.234, 9);
+  });
+});
