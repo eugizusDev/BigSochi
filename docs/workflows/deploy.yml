@@ -193,21 +193,25 @@ jobs:
           # before being sent over SSH; it is never echoed to the step log.
           ssh -o BatchMode=yes "${VM_USER}@${VM_HOST}" bash -s -- "${HEALTH_TOKEN}" << 'ENDSSH'
             set -euo pipefail
-            HEALTH_TOKEN="${1}"
+            export HEALTH_TOKEN="${1}"
+            # Each step is a fresh SSH session starting in $HOME; the relative
+            # -f path below only resolves from the repository root.
+            cd /opt/bigsochi
 
             echo "==> checking /api/health/deep"
-            # Run curl from INSIDE the compose network via "docker compose exec" so
-            # the request reaches the web service on its internal port 3000 without
+            # Probe from INSIDE the compose network via "docker compose exec" so the
+            # request reaches the web service on its internal port 3000 without
             # requiring the port to be published to the VM host (the compose file uses
             # "expose", not "ports", so host-side curl always gets connection refused).
-            # curl writes the response body to a file and the HTTP status code to stdout
-            # via -w so we can check both independently.
-            HTTP_CODE=$(docker compose -f infra/docker-compose.prod.yml exec -T web \
-              sh -c 'curl -s -o /tmp/health_body.json -w "%{http_code}" \
-                -H "Authorization: Bearer '"${HEALTH_TOKEN}"'" \
-                http://localhost:3000/api/health/deep')
-            BODY=$(docker compose -f infra/docker-compose.prod.yml exec -T web \
-              cat /tmp/health_body.json 2>/dev/null || true)
+            # node + fetch, not curl: the node:slim runtime image ships neither curl
+            # nor wget. `-e HEALTH_TOKEN` (name only) forwards the exported value,
+            # so the token never appears on a command line.
+            # The probe prints "<status> <body>"; the status is checked below.
+            RESULT=$(docker compose -f infra/docker-compose.prod.yml exec -T \
+              -e HEALTH_TOKEN web node -e \
+              "fetch('http://127.0.0.1:3000/api/health/deep',{headers:{authorization:'Bearer '+process.env.HEALTH_TOKEN}}).then(async r=>console.log(r.status+' '+await r.text())).catch(e=>console.log('000 '+e.message))")
+            HTTP_CODE="${RESULT%% *}"
+            BODY="${RESULT#* }"
 
             echo "    response body: ${BODY}"
 

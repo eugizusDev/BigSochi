@@ -131,6 +131,8 @@ uv run --directory services/pipeline pytest
 
 ## Documentation
 
+- Deployment: [docs/deployment.md](docs/deployment.md), REG.RU runbook (RU):
+  [docs/deployment-regru.md](docs/deployment-regru.md)
 - Architecture: [docs/architecture/](docs/architecture/)
 - Decisions: [docs/adr/](docs/adr/)
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)

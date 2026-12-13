@@ -3,6 +3,15 @@
 Single-VM deployment to Yandex Cloud (ru-central1). Personal data stays in Russia
 per 152-FZ (see ADR-007, ADR-011).
 
+> **Deploying to a REG.RU cloud server?** Follow
+> [deployment-regru.md](deployment-regru.md) (RU) - it is the end-to-end runbook
+> verified against `infra/docker-compose.prod.yml`.
+>
+> **All `docker compose -f infra/docker-compose.prod.yml` commands below require
+> `infra/.env` -> `../.env.production`** (`ln -s ../.env.production infra/.env`):
+> compose resolves `${...}` from `infra/.env`, not from `env_file`, and now
+> refuses to start without it. See the header of the compose file.
+
 ---
 
 ## VM provisioning
@@ -156,10 +165,10 @@ The production compose file references this path via `env_file`. Required variab
 | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `DATABASE_URL`                                        | Yandex Cloud managed Postgres connection string with PostGIS enabled         |
 | `GRAPHHOPPER_URL`                                     | `http://graphhopper:8989` (internal Docker network name)                     |
-| `NEXT_PUBLIC_TILES_URL`                               | `https://<DOMAIN>/tiles`                                                     |
+| `NEXT_PUBLIC_TILES_URL`                               | `https://<DOMAIN>/tiles/sochi.pmtiles`                                       |
 | `NEXT_PUBLIC_MAP_STYLE_URL`                           | `https://<DOMAIN>/map/style.json`                                            |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | For the postgres container healthcheck                                       |
-| `DOMAIN`                                              | Public hostname (non-.ru TLD; see Caddyfile note on LE and .RU domains)      |
+| `DOMAIN`                                              | Public hostname (see the Caddyfile TLS note on LE and .RU domains)           |
 | `ACME_EMAIL`                                          | Let's Encrypt registration email                                             |
 | `HEALTH_TOKEN`                                        | Random secret for `/api/health/deep` bearer auth (`openssl rand -base64 32`) |
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`                | LLM keys scoped to minimum required                                          |
@@ -249,18 +258,20 @@ Time: ~2-5 minutes on the clipped extract.
 Point your domain's A record at the VM's external IP.
 
 TLS is handled automatically by Caddy using Let's Encrypt (HTTP-01 challenge).
-**The domain must be a non-.ru TLD** (e.g. `.com`, `.io`). As of 2026, Let's
-Encrypt Subscriber Agreement v1.7 and ZeroSSL both block certificate issuance for
-`.ru` and `.su` domains. This is a domain-zone restriction, not a server-IP
-restriction - a non-.ru domain served from a Russian IP works fine.
+Let's Encrypt does not block the `.ru` zone as a whole (the June 2026 Subscriber
+Agreement v1.7 wording was replaced by v1.8 on July 6, 2026), but it refuses
+individual names it ties to sanctioned entities with `forbidden by policy`, and
+ZeroSSL does not issue for `.ru`. Details and options: the TLS note in
+`infra/caddy/Caddyfile` and section 3 of [deployment-regru.md](deployment-regru.md).
 
 Set `DOMAIN` and `ACME_EMAIL` in `/opt/bigsochi/.env.production` before first
 start. Caddy obtains the certificate on first request to port 80 and persists it
 in the `caddy_data` volume.
 
-If automatic TLS fails (staging environment, private IP, etc.), place your cert
-and key files in the `caddy_config` volume and uncomment the manual `tls` directive
-in `infra/caddy/Caddyfile`.
+If automatic TLS fails, put `fullchain.pem` and `privkey.pem` into
+`/opt/bigsochi/certs/` (mounted read-only at `/etc/caddy/certs`) and set
+`CADDY_TLS_DIRECTIVE="tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem"`
+in `.env.production`. After replacing the files later, `restart caddy`.
 
 ---
 
@@ -343,9 +354,13 @@ with cron on the VM:
 
 ```bash
 crontab -e -u deploy
-# Add:
-0 3 * * * /opt/bigsochi/infra/scripts/backup.sh >> /var/log/bigsochi-backup.log 2>&1
+# Add (cron starts with an empty environment - source the env file first):
+0 3 * * * cd /opt/bigsochi && set -a && . ./.env.production && set +a && infra/scripts/backup.sh >> /var/log/bigsochi/backup.log 2>&1
 ```
+
+With a managed database set `BACKUP_SOURCE=url` (host `pg_dump` against
+`DATABASE_URL`); with the postgres container use `BACKUP_SOURCE=compose`.
+Upload settings are `S3_ENDPOINT` / `S3_BUCKET` (`YOS_BUCKET` still works).
 
 All backup destinations must be `storage.yandexcloud.net` in `ru-central1`.
 Backup buckets outside Russia violate 152-FZ (as amended by 23-FZ, effective
@@ -368,18 +383,17 @@ changed, then redeploy the application.
 **From pg_dump export:**
 
 ```bash
-# Download the encrypted backup from YOS.
-aws s3 cp s3://<backup-bucket>/bigsochi-<date>.sql.gz.enc /tmp/ \
+# Download the encrypted backup (backup.sh uploads under pg_dump/).
+aws s3 cp s3://<backup-bucket>/pg_dump/bigsochi_<timestamp>.sql.gz.enc /tmp/ \
   --endpoint-url https://storage.yandexcloud.net
 
-# Decrypt.
-openssl enc -d -aes-256-cbc -pbkdf2 \
-  -in /tmp/bigsochi-<date>.sql.gz.enc \
-  -out /tmp/bigsochi-<date>.sql.gz \
-  -pass pass:"${BACKUP_PASSPHRASE}"
-
-# Restore to a running Postgres instance.
-gunzip -c /tmp/bigsochi-<date>.sql.gz | psql "${DATABASE_URL}"
+# Decrypt + restore in one stream (same cipher parameters as backup.sh) into an
+# EMPTY database - the dump has no --clean. For the single-VM container flow see
+# section 9 of deployment-regru.md.
+printf '%s' "${BACKUP_CIPHER_PASS}" \
+  | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+      -in /tmp/bigsochi_<timestamp>.sql.gz.enc -pass stdin \
+  | gunzip | psql -v ON_ERROR_STOP=1 "${DATABASE_URL}"
 ```
 
 After restore, run migrations to ensure the schema is at the current version:
@@ -442,20 +456,22 @@ docker compose -f infra/docker-compose.prod.yml logs -f --tail=50
 ### Check the shallow health endpoint
 
 The web service uses `expose` (internal Docker network only), not `ports`, so
-`curl localhost:3000` from the VM host gets connection refused. Run curl from
-inside the container instead:
+`curl localhost:3000` from the VM host gets connection refused. Probe from
+inside the container instead - with `node`, because the node:slim runtime image
+ships neither curl nor wget:
 
 ```bash
-docker compose -f infra/docker-compose.prod.yml exec web \
-  curl -s http://localhost:3000/api/health
-# Expected: {"status":"ok","service":"web"}
+docker compose -f infra/docker-compose.prod.yml exec -T web node -e \
+  "fetch('http://127.0.0.1:3000/api/health').then(async r=>console.log(r.status, await r.text()))"
+# Expected: 200 {"status":"ok","service":"web"}
 ```
 
 ### Check the deep health endpoint
 
 ```bash
-docker compose -f infra/docker-compose.prod.yml exec web \
-  curl -s -H "Authorization: Bearer $HEALTH_TOKEN" http://localhost:3000/api/health/deep
+# The container already has HEALTH_TOKEN from env_file.
+docker compose -f infra/docker-compose.prod.yml exec -T web node -e \
+  "fetch('http://127.0.0.1:3000/api/health/deep',{headers:{authorization:'Bearer '+process.env.HEALTH_TOKEN}}).then(async r=>console.log(r.status, await r.text()))"
 # Expected 200: {"status":"ok","checks":{"db":"up","routing":"up"}}
 # Degraded 503: {"status":"degraded","checks":{"db":"up","routing":"timeout"}}
 ```

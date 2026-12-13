@@ -9,11 +9,21 @@
 #   5. Replace named volumes with network-attached block devices.
 # For now: one VM, one operator, validate fast.
 #
-# Required before first deploy:
-#   cp .env.example .env.production && $EDITOR .env.production
-#   docker compose -f infra/docker-compose.prod.yml pull
+# Required before first deploy (from the repository root):
+#   cp .env.production.example .env.production && $EDITOR .env.production
+#   ln -s ../.env.production infra/.env
 #   docker compose -f infra/docker-compose.prod.yml build
 #   docker compose -f infra/docker-compose.prod.yml up -d
+#
+# WHY THE infra/.env SYMLINK: env_file only feeds container environments. The
+# ${VAR} interpolation below (postgres credentials, NEXT_PUBLIC_* build args) is
+# resolved from the shell or from .env in the PROJECT directory, which is the
+# directory of this file (infra/). Without the link those values resolve to "",
+# and an empty `environment:` entry OVERRIDES the env_file value: postgres boots
+# with no password and Next.js bakes an empty tiles URL into the bundle. The
+# `:?` guards below turn that silent failure into a hard error.
+#
+# Full runbook for REG.RU: docs/deployment-regru.md.
 #
 # Secrets: all via env_file: .env.production - no hardcoded credentials here.
 # 152-FZ: postgres must run on a Russian cloud host (see ADR-007).
@@ -37,7 +47,8 @@ volumes:
   # gh-data removed: OSM input is a bind mount (./data/osm) produced by
   # infra/scripts/prepare-osm.sh and pre-seeded before first deploy.
   gh-cache:
-  tile-data:
+  # tile-data removed: tiles are a read-only bind mount of the committed
+  # services/tiles/data (see the tiles service).
 
 services:
   # --------------------------------------------------------------------------
@@ -55,8 +66,11 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Persist TLS certs across restarts (avoids LE rate-limit on re-issue).
       - caddy_data:/data
-      # Mounted at /etc/caddy so manual cert files can be dropped here if needed.
       - caddy_config:/config
+      # Manual TLS certificate (fullchain.pem + privkey.pem), used only when
+      # CADDY_TLS_DIRECTIVE is set. The directory is git-ignored; create it
+      # (empty is fine) before the first `up` so Docker does not create it as root.
+      - ../certs:/etc/caddy/certs:ro
     env_file:
       - ../.env.production
     networks:
@@ -92,8 +106,9 @@ services:
       args:
         # NEXT_PUBLIC_* vars are baked into the JS bundle at build time by
         # Next.js. Passing them only via env_file at runtime has no effect.
-        NEXT_PUBLIC_TILES_URL: ${NEXT_PUBLIC_TILES_URL}
-        NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL}
+        # :? fails the build loudly instead of baking "" into the bundle.
+        NEXT_PUBLIC_TILES_URL: ${NEXT_PUBLIC_TILES_URL:?link infra/.env to ../.env.production}
+        NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL:?link infra/.env to ../.env.production}
     restart: unless-stopped
     # No ports: key - reachable from caddy over the internal network only.
     expose:
@@ -105,8 +120,21 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # Gate web on the schema being current (same as the local overlay). A plain
+      # `up -d` otherwise races migrate against web, and a web that wins serves
+      # 500s from every DB-backed page until restarted by hand.
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
-      test: ['CMD-SHELL', 'wget -q --spider http://localhost:3000/api/health || exit 1']
+      # node, not wget: the node:slim runtime image ships no wget, so a wget probe
+      # never passes, web never turns healthy and caddy (depends_on healthy) never
+      # starts. 127.0.0.1, not localhost: HOSTNAME=0.0.0.0 binds IPv4 only, while
+      # localhost resolves to ::1 first inside the container.
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:3000/api/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
       interval: 10s
       timeout: 5s
       retries: 5
@@ -138,9 +166,9 @@ services:
     # postgis image does NOT parse DATABASE_URL; individual vars are required.
     # Keep POSTGRES_USER/PASSWORD/DB in sync with the DATABASE_URL in .env.production.
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?link infra/.env to ../.env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?link infra/.env to ../.env.production}
+      POSTGRES_DB: ${POSTGRES_DB:?link infra/.env to ../.env.production}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
@@ -149,7 +177,11 @@ services:
       - internal
     healthcheck:
       # Uses the same vars exposed above so the check survives a credential rotation.
-      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      # -h 127.0.0.1 (TCP), not the default unix socket: during first-boot init the
+      # entrypoint runs a temporary server with listen_addresses='' that answers on
+      # the socket only. A socket probe reports healthy mid dump-restore, migrate
+      # then gets ECONNREFUSED over TCP and web (gated on migrate) never starts.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -195,7 +227,8 @@ services:
     networks:
       - internal
     healthcheck:
-      test: ['CMD-SHELL', 'wget -q --spider http://localhost:8989/health || exit 1']
+      # 127.0.0.1: Jetty binds 0.0.0.0 (IPv4) and localhost may resolve to ::1.
+      test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1:8989/health || exit 1']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -216,9 +249,10 @@ services:
 
   # --------------------------------------------------------------------------
   # Tile server (nginx) - serves the sochi.pmtiles archive with Range support.
-  # Internal only; Caddy proxies /tiles/* here and passes Range headers through.
-  # Elevation: generate tiles once with services/tiles/generate.sh, then mount
-  # the output directory as tile-data volume.
+  # Internal only; Caddy proxies /tiles/* (prefix stripped) and /fonts/* here.
+  # The archive and glyphs are committed under services/tiles/data; regenerate
+  # with services/tiles/generate.sh and redeploy. A bind mount, not a named
+  # volume: the image carries no data, so an empty named volume served nothing.
   # --------------------------------------------------------------------------
   tiles:
     build:
@@ -227,11 +261,14 @@ services:
     expose:
       - '8080'
     volumes:
-      - tile-data:/usr/share/nginx/html:ro
+      - ../services/tiles/data:/usr/share/nginx/html:ro
     networks:
       - internal
     healthcheck:
-      test: ['CMD-SHELL', 'wget -q --spider http://localhost:8080/ || exit 1']
+      # /healthz (nginx.conf): "/" has no index file and always fails.
+      # 127.0.0.1: busybox wget resolves localhost to ::1 and does not fall back,
+      # while nginx listens on IPv4 only - the probe got "connection refused".
+      test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1:8080/healthz || exit 1']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -249,13 +286,16 @@ services:
           memory: 64m
 
   # --------------------------------------------------------------------------
-  # Pipeline ETL worker. Runs idle by default; seed on demand:
+  # Pipeline ETL worker. Behind the `etl` profile: the catalogue ships in the
+  # pre-seeded dump, so an idle worker would only hold up to 512m on a 4-8 GB VPS.
+  # Seed on demand:
   #   docker compose -f infra/docker-compose.prod.yml run --rm pipeline \
   #     uv run --no-dev python -m pipeline.etl.seed
   # on-failure:3 prevents infinite restart loops on bad ETL data.
   # Higher log budget because seed runs emit volume import logs.
   # --------------------------------------------------------------------------
   pipeline:
+    profiles: ['etl']
     build:
       context: ../services/pipeline
     restart: on-failure:3

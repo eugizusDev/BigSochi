@@ -35,7 +35,9 @@ services:
       - ./db/init:/docker-entrypoint-initdb.d:ro
       - ./db/dumps:/dumps:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U bigsochi -d bigsochi']
+      # -h 127.0.0.1: probe TCP, not the unix socket - the first-boot init server
+      # answers on the socket only, so a socket probe goes healthy mid dump-restore.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U bigsochi -d bigsochi']
       interval: 5s
       timeout: 5s
       retries: 10

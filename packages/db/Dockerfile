@@ -36,4 +36,8 @@ WORKDIR /app/packages/db
 
 # tsx is a devDependency of @bigsochi/db; pnpm install above pulls it in.
 # DATABASE_URL is injected at runtime via env_file in docker-compose.prod.yml.
-CMD ["pnpm", "db:migrate"]
+# Invoke tsx directly (same as `pnpm db:migrate`), NOT through pnpm: corepack
+# prepared pnpm into /root/.cache at build time, so as USER node it re-downloads
+# pnpm from registry.npmjs.org on every start - which fails on the prod
+# `internal: true` network (no egress) and makes migrate exit 1.
+CMD ["node_modules/.bin/tsx", "src/migrate.ts"]

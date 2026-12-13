@@ -12,9 +12,13 @@
 .gitignore
 
 # Local env files - secrets must come from runtime env, never baked in.
+# **/.env also covers infra/.env (link to .env.production on the prod VM).
 .env
 .env.*
+**/.env
 !.env.example
+# Manual TLS certificate + private key for Caddy - never part of any image layer.
+certs
 
 # Python virtual environments - not used in Node stages; Python stage uses uv.
 **/.venv

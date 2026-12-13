@@ -5,27 +5,41 @@
 #   - GraphHopper has no auth layer; internal routing calls come from the web
 #     container over the Docker bridge, not from browsers.
 #
-# TLS / Let's Encrypt in Russia (August 2026 situation):
-#   Let's Encrypt Subscriber Agreement v1.7 (effective June 4, 2026) and ZeroSSL
-#   both block certificate issuance for .RU and .SU domain zones.
-#   Buypass Go SSL shut down October 16, 2025 - do not reference it.
+# TLS / Let's Encrypt in Russia (December 2026 situation):
+#   LE Subscriber Agreement v1.7 (June 4, 2026) added sanctions wording that was
+#   widely reported as a .RU/.SU ban. It was replaced by v1.8 (July 6, 2026); LE
+#   staff stated it "does not change where or to whom Let's Encrypt issues
+#   certificates". LE does NOT block the .ru zone as a whole, but it refuses
+#   individual names it ties to sanctioned (SDN) entities with "forbidden by
+#   policy" - there are false positives, and a refusal can hit a renewal.
+#   ZeroSSL (Sectigo) stopped issuing for .ru in 2022, so Caddy's LE -> ZeroSSL
+#   fallback does not help a .ru name that LE refused.
 #   Russian national CA (NCA via Gosuslugi) is NOT trusted by Chrome/Firefox/Safari.
-#   Resolution: register the public-facing hostname as a non-.ru TLD (.com, .io,
-#   etc.) and point it at the Russian VPS. LE works fine for non-.ru domains
-#   served from a Russian IP - the restriction is on the domain zone, not server IP.
-#   Caddy's automatic chain tries LE -> ZeroSSL; both work for non-.ru domains.
-#   Manual cert fallback: uncomment the tls directive below and mount the cert+key.
+#   Options, in order of preference:
+#     1. Automatic ACME (default): works for most .ru and all non-.ru names.
+#     2. Manual certificate (e.g. GlobalSign DomainSSL bought at REG.RU): put
+#        fullchain.pem + privkey.pem into <repo>/certs/ (mounted read-only at
+#        /etc/caddy/certs) and set CADDY_TLS_DIRECTIVE in .env.production.
+#        Since March 15, 2026 public certs live at most 200 days - calendar the
+#        reissue, nothing renews a manual cert automatically.
+#     3. A non-.ru hostname pointed at the same Russian VPS.
+#   Runbook: docs/deployment-regru.md, section "TLS".
 #
 # Required env vars:
-#   DOMAIN      - public hostname, e.g. bigsochi.com (non-.ru TLD; see note above)
-#   ACME_EMAIL  - contact email for Let's Encrypt account
+#   DOMAIN      - public hostname, e.g. bigsochi.ru
+#   ACME_EMAIL  - contact email for the ACME account
+# Optional env vars:
+#   CADDY_TLS_DIRECTIVE - empty (default) = automatic ACME. For a manual cert:
+#     CADDY_TLS_DIRECTIVE="tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem"
+#     Caddy substitutes {$ENV} placeholders before parsing, so an empty value
+#     leaves a blank line and a multi-token value becomes a full directive.
 
 {
 	# Global options block.
 	email {$ACME_EMAIL}
 
 	# Retain the default automatic HTTPS behaviour (LE -> ZeroSSL fallback).
-	# For non-.ru TLDs this works without any extra config.
+	# A manual certificate is switched on per site via CADDY_TLS_DIRECTIVE.
 
 	# Remove the X-Powered-By header and Caddy's "Server" header leakage.
 	servers {
@@ -38,11 +52,9 @@
 	# Content-Encoding, so this is safe even when Next.js gzips responses.
 	encode zstd gzip
 
-	# Manual TLS cert fallback for edge cases (see comment block above).
-	# To activate: bind-mount the directory containing cert.pem and key.pem to
-	# /etc/caddy/certs/ (read-only) in the caddy service, uncomment the line
-	# below, and comment out the {$ACME_EMAIL} line in the global block above.
-	# tls /etc/caddy/certs/cert.pem /etc/caddy/certs/key.pem
+	# Manual TLS certificate (see comment block above). Expands to nothing when
+	# CADDY_TLS_DIRECTIVE is unset, which keeps automatic ACME.
+	{$CADDY_TLS_DIRECTIVE}
 
 	# Security headers applied to ALL responses, regardless of which handle
 	# branch below serves the request.
@@ -68,12 +80,17 @@
 		# the .pmtiles archive. Caddy's reverse_proxy passes Range headers through
 		# to the tiles nginx service, which responds with 206 Partial Content.
 		# CORS headers let browser map clients (any origin) fetch tiles directly.
-		handle /tiles/* {
+		# handle_path (not handle): strips the /tiles prefix. nginx serves the
+		# archive at /sochi.pmtiles; with the prefix kept it looks for
+		# /usr/share/nginx/html/tiles/sochi.pmtiles and every map request 404s.
+		handle_path /tiles/* {
 			reverse_proxy tiles:8080 {
 				# Propagate the Range header so 206 responses flow correctly.
 				header_up Range {http.request.header.Range}
 				# Surface upstream health; remove the upstream from pool after 3 fails.
-				health_uri /
+				# /healthz, not /: the data dir has no index file, so / is a 403/404
+				# and the only upstream would be marked down permanently.
+				health_uri /healthz
 				health_interval 15s
 				health_timeout 5s
 			}
@@ -85,6 +102,16 @@
 			header Access-Control-Allow-Origin "*"
 			header Access-Control-Allow-Headers "Range, Content-Type"
 			header Access-Control-Expose-Headers "Content-Length, Content-Range"
+		}
+
+		# --- Map glyphs (label fonts) ---
+		# packages/ui/src/basemapStyle.ts derives the glyph URL from the ORIGIN of
+		# the tiles URL: https://<DOMAIN>/fonts/{fontstack}/{range}.pbf. Without
+		# this branch /fonts/* falls through to Next.js, 404s, and MapLibre drops
+		# every label silently. Prefix kept: nginx serves them under /fonts/.
+		handle /fonts/* {
+			reverse_proxy tiles:8080
+			header Cache-Control "public, max-age=86400"
 		}
 
 		# --- Next.js application ---

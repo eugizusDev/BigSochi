@@ -18,6 +18,8 @@ out/
 .env.*
 !.env.example
 !.env.production.example
+# Manual TLS certificate + private key for Caddy (docker-compose.prod.yml).
+/certs/
 
 # Data / generated artifacts (keep clipped Sochi extracts, tiles, and prebuilt caches;
 # exclude the raw 311 MB regional Geofabrik extract and scratch probe files)
