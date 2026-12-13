@@ -4,11 +4,11 @@ B2B2C tourism hub for Greater Sochi - minimalist interactive map, unique route
 building, verified reviews, programmatic-SEO content, and a B2B cabinet for local
 business.
 
-This repository is the **Phase-0 architectural foundation**: a runnable skeleton
-(monorepo + local infra + typed packages + CI + docs), optimized for the
-"traveler core" first slice. No product features yet - see
-[docs/roadmap.md](docs/roadmap.md) and the plan-of-record decisions in
-[docs/adr/](docs/adr/).
+The public [planner](https://sochi.domavoice.ru/plan),
+[travel journal](https://sochi.domavoice.ru/blog) and
+[WebGL flight game](https://sochi.domavoice.ru/polet/) share route links and
+terrain data. See [the REG.RU build and deployment guide](infra/shared/README.md)
+for the public snapshot and the standalone flight build.
 
 ## Prerequisites
 

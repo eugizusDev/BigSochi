@@ -1,0 +1,133 @@
+* { box-sizing: border-box }
+:root { color-scheme: dark; font: 15px/1.45 system-ui,sans-serif; --ink: #0c3038; --sun: #ffce75; --glass: #0b2b35df }
+body { margin: 0; color: #fffdf6; background: #315964; overflow: hidden }
+#view, main, main::before { position: fixed; inset: 0 }
+#view { touch-action: none; cursor: grab; background: linear-gradient(#529aba88,#15373d55), url(/hero/hero-poster.jpg) center/cover }
+#view:active { cursor: grabbing }
+main { pointer-events: none; --pad: clamp(14px, 3vw, 46px); padding: max(env(safe-area-inset-top), var(--pad)) var(--pad) }
+main::before { content: ''; background: linear-gradient(#0725347d,transparent 42%,transparent 66%,#062833bf),radial-gradient(ellipse at 2% 20%,#082d4590,transparent 47%); z-index: -1 }
+canvas { display: block; width: 100%; height: 100% }
+button, select, a { pointer-events: auto; font: inherit; color: inherit; touch-action: manipulation; cursor: pointer }
+button,select { font-weight: 600; min-height: 44px; padding: 9px 16px; border: 1px solid #fff3; border-radius: 30px; background: var(--glass); user-select: none; -webkit-user-select: none }
+button:hover, button:focus-visible { border-color: var(--sun) }
+button:focus-visible,select:focus-visible,a:focus-visible { outline: 3px solid #ffae46; outline-offset: 3px }
+button:disabled { opacity: .6; cursor: default }
+button[aria-pressed=true], button:active, #play { color: var(--ink); background: var(--sun) }
+header, nav, footer, .commands, .tricks, .home, .gauges { display: flex; align-items: center; gap: 7px }
+header, footer { justify-content: space-between }
+.home { font-size: 19px; font-weight: 800; letter-spacing: -.7px; text-decoration: none }
+.home svg { color: var(--sun) }
+#help, #reset, #close { padding: 0; width: 44px; font-size: 20px; flex-shrink: 0 }
+#brief { position: absolute; top: calc(76px + var(--pad) + env(safe-area-inset-top)); text-shadow: 0 1px 5px #0e2e43aa,0 1px 22px #172f35a8; max-width: min(60vw,690px) }
+.label { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .14em }
+h1,h2 { font: 500 clamp(36px,5.6vw,82px)/1.07 Georgia,serif; letter-spacing: -.045em; margin: .13em 0 }
+body:not([data-state=ready]) h1 { font-size: clamp(30px,3.8vw,60px) }
+#readout { font-size: clamp(15px,1.3vw,20px); font-weight: 560; font-variant-numeric: tabular-nums }
+#radar { position: absolute; right: var(--pad); top: calc(var(--pad) + 72px + env(safe-area-inset-top)); width: clamp(125px,14vw,194px); aspect-ratio: 1; padding: 0; border-radius: 50%; overflow: hidden; box-shadow: 0 8px 36px #071e3633; border: 3px solid #ffffffac }
+#radar span { position: absolute; top: 3px; left: 50%; font-size: 12px; text-shadow: 0 1px 2px var(--ink) }
+footer { position: absolute; left: var(--pad); right: var(--pad); bottom: max(45px, calc(env(safe-area-inset-bottom) + 34px)); gap: 10px }
+.gauges { gap: 18px; text-shadow: 0 1px 4px #0b2637 }
+.gauges strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums }
+.gauges small { font-size: 10px; text-transform: uppercase; letter-spacing: .08em }
+#play { min-width: 130px; font-size: 16px; min-height: 50px }
+#boost { touch-action: none }
+#keys, #touch { position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); width: 100%; left: 0; text-align: center; font-size: 12px; color: #fbffff; margin: 0; text-shadow: 0 1px 4px #123 }
+#touch { display: none }
+#event { position: absolute; top: 72%; left: 50%; transform: translateX(-50%); text-align: center; background: var(--glass); padding: 9px 18px; border-radius: 30px; color: var(--sun) }
+#event:empty { display: none }
+dialog { padding: 24px; width: min(510px,94vw); max-height: 90dvh; border: 1px solid #fffa; border-radius: 22px; background: #f9f6e9; color: var(--ink); box-shadow: 0 10px 60px #08233040 }
+dialog::backdrop { background: #0624315e }
+#close { position: absolute; top: 12px; right: 12px }
+dialog h2 { font-size: 32px; margin: 0 34px 22px 0 }
+dialog button,select { background: #e4e9df; color: var(--ink) }
+dialog label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px }
+dialog select { min-width: 125px }
+dialog hr { border: none; border-top: 1px solid #bdc9bc; margin: 18px 0 }
+#routes button { display: block; text-align: left; width: 100%; border-radius: 14px; padding: 16px; margin-bottom: 9px }
+#routes small { display: block; font-weight: 400; margin-top: 6px }
+#routes button.active, #saveSky { color: white; background: #14515a }
+#chart { height: auto; cursor: crosshair; border-radius: 12px; touch-action: none }
+.source { position:absolute; color:#fff; right:var(--pad); bottom:8px; font-size:10px; text-decoration:none; text-shadow:0 1px 5px #052233 }
+#planner { display:inline-block; padding: 8px 0; font-size: 14px; text-underline-offset: 4px }
+#track { height: 4px; background:#fff3; position:absolute; bottom:0; left:0; right:0 }
+#travelled { height:100%; background:var(--sun); width:0 }
+.landmark { pointer-events:none; position:absolute; top:0; left:0; padding:4px 10px; background:#082e38ac; border:1px solid #fff5; border-radius:8px; font-size:13px; font-weight:550; white-space:nowrap; max-width:52vw; overflow:hidden; text-overflow:ellipsis }
+.landmark.target { background:#ffcf74; color:#182f38; font-weight:750; border-color:#fff9 }
+#panel:has(#atlas:not([hidden])) { width:min(990px,95vw) }
+#atlas:not([hidden]) { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr); gap:18px }
+.plot { position:relative }
+.zoom { position:absolute; right:8px; bottom:8px; display:grid; gap:4px }
+.zoom button { width:42px; padding:0; font-size:20px; color:white; background:#0b3038e8 }
+#atlas p { font-size:13px; margin:9px 0 }
+#placeForm,.edit-tools,#pinList li { display:flex; gap:6px; margin-bottom:6px }
+#placeQuery { flex:1; min-width:0; color:var(--ink); background:white; border:1px solid #bec9c3; border-radius:12px; padding:10px; font:inherit; font-size:16px }
+#pinList { list-style:none; padding:0; margin:8px 0; max-height:218px; overflow:auto }
+#pinList li button:first-child { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#pinList button,#matches button { padding:8px 10px; min-height:40px; border-radius:10px; background:#e1e9dd }
+#pinList li button:last-child { width:42px; font-size:18px }
+#matches button { text-align:left; width:100%; margin-bottom:5px; background:#d2e8e8 }
+#launch,#saveSky { width:100%; background:#105861; color:white; margin:10px 0 }
+#routeLink { text-align:center; font-weight:650; padding:6px 0 }
+#routeLink:not([hidden]) { display:block }
+.checks { display:grid; grid-template-columns:repeat(2,1fr); gap:8px }
+.checks label { justify-content:flex-start; gap:7px; cursor:pointer; padding:6px 0; margin:0 }
+.checks input { accent-color:#105861; width:19px; height:19px; color-scheme:light }
+body:not([data-state]) main button { visibility:hidden }
+@media(max-width:1200px) { .source { bottom:28px; font-size:9px } }
+#log h3 { margin: 15px 0 0 }
+#log p { margin: 4px 0 }
+@media(max-width:1050px) {
+  footer { flex-wrap: wrap }
+  .gauges { flex: 1 }
+  .commands { order: 3; width: 100%; justify-content: center }
+  #event { top: 62% }
+}
+@media(pointer:coarse),(max-width:760px) {
+  #keys { display:none }
+  #touch { display:block }
+}
+@media(max-width:760px) {
+  #panel { padding:16px }
+  #atlas:not([hidden]) { grid-template-columns:minmax(0,1fr); gap:5px }
+  .source { display:none }
+  .landmark { font-size:11px; padding:3px 6px }
+  #planner { font-size:12px }
+  .zoom button { min-height:37px; width:37px }
+  :root { font-size: 13px }
+  button { padding: 7px 10px }
+  .home { font-size: 0; gap:0 }
+  .home svg { width: 27px }
+  nav, header, .tricks, .commands { gap: 4px }
+  nav button { padding: 6px 7px; font-size:12px }
+  #help,#reset { width: 38px }
+  #brief { top: calc(80px + env(safe-area-inset-top)); max-width: 65vw }
+  #radar { width: 23vw; top: calc(80px + env(safe-area-inset-top)) }
+  h1 { font-size: clamp(27px,7vw,37px) }
+  .label { font-size: 10px }
+  #readout { font-size: 13px }
+  #event { width: max-content; max-width: 90vw; top: 64% }
+  .gauges { gap: 10px }
+  .gauges strong { font-size: 15px }
+  .gauges small { font-size: 9px; letter-spacing: 0 }
+  #play { min-width: 0; min-height: 44px; font-size: 13px; flex:1 }
+  .commands button { padding: 6px 8px }
+  #touch { font-size: 11px; padding: 0 6px }
+}
+@media(max-width:370px) {
+  nav button, .tricks button, .commands button { font-size: 11px; padding: 5px 7px }
+  .gauges { gap: 6px }
+  .gauges > :nth-child(2) { display:none }
+  .home svg { width: 21px }
+  #help,#reset { width:31px }
+  nav,header { gap:2px }
+}
+@media(max-height:500px) {
+  #keys,#touch,.gauges { display:none }
+  main { --pad:10px }
+  #brief,#radar { top:66px }
+  #radar { width:80px }
+  h1,body:not([data-state=ready]) h1 { font-size:26px }
+  footer { bottom:max(10px,env(safe-area-inset-bottom)); flex-wrap:nowrap }
+  .commands { order:0; width:auto }
+  footer button,#play { padding:5px 9px; min-width:0; font-size:12px }
+}

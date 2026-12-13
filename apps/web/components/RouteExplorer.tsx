@@ -20,13 +20,15 @@ import {
   WaypointList,
   PlaceSearch,
   HighlightSuggestions,
+  MAP_CONTENT_REGISTRY,
   MOTION,
 } from '@bigsochi/ui';
 import { useWaypointHistory } from '../lib/useWaypointHistory';
 import { encodeRouteState, decodeRouteState } from '../lib/routeUrlState';
+import { airPath, elevation, flightSeconds, insideRegion, readTerrain } from '../lib/airway';
 import { MapView } from './MapView';
 import { MapControls } from './MapControls';
-import { PlannerPanel } from './PlannerPanel';
+import { PlannerPanel, plannerSheetTop } from './PlannerPanel';
 import { OfflineRoutes } from './OfflineRoutes';
 
 const MODES: { value: TravelMode; label: string }[] = [
@@ -37,23 +39,56 @@ const MODES: { value: TravelMode; label: string }[] = [
 
 // Reachability budgets offered in the UI, in minutes (docs/design/02 s.5).
 const ISO_MINUTES = [15, 30, 60] as const;
+const BASE_LAYERS = [
+  ['roads', 'Дороги и тропы'], ['rivers', 'Реки и озёра'], ['buildings', 'Здания при приближении'],
+  ['labels', 'Названия мест'], ['relief', 'Тени рельефа'],
+] as const;
+
+const SCENIC = [
+  { point: { lng: 39.721, lat: 43.5789 }, label: 'Морской вокзал' },
+  { point: { lng: 39.84354, lat: 43.55028 }, label: 'Большой Ахун' },
+  { point: { lng: 40.2065, lat: 43.6797 }, label: 'Красная Поляна' },
+];
+
+async function flyover(points: readonly LngLat[], mode: TravelMode): Promise<ComputedRoute> {
+  if (!points.every(insideRegion)) throw new Error('outside_dem');
+  const { coordinates, distanceM, metres } = airPath(points);
+  if (distanceM < 1) throw new Error('same_point');
+  const { grid, heights } = await readTerrain('/polet/');
+  let ascentM = 0, descentM = 0, last = 0;
+  const profile = coordinates.map((xy, i) => {
+    const height = elevation(grid, heights, xy);
+    if (i > 0) {
+      ascentM += Math.max(0, height - last);
+      descentM += Math.max(0, last - height);
+    }
+    last = height;
+    const at = metres[i] ?? 0;
+    return { progress: at / distanceM, distanceM: at, elevationM: height };
+  });
+  return { mode, geometry: { type: 'LineString', coordinates }, profile,
+    distanceM, durationS: flightSeconds(distanceM), ascentM, descentM };
+}
 
 type FitPad = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
 
 // Desktop: pad away from the floating glass panel on the left and the elevation
 // dock on the bottom. Left = panel (340) + offset (16) + shadow bleed (~44).
-const DESKTOP_FIT_PADDING: FitPad = { top: 90, right: 90, bottom: 160, left: 400 };
+const DESKTOP_FIT_PADDING: FitPad = { top: 138, right: 198, bottom: 188, left: 400 };
 
-// Mobile: the bottom-sheet occupies ~55dvh at the HALF snap. If bottom padding
-// were left at 160 px, fitBounds would center the route under the sheet and the
-// user would see chrome instead of a route. Compute at runtime because dvh is
-// not usable inside a MapLibre padding object (which needs plain pixels).
-function computeMobileFitPadding(): FitPad {
-  const h = typeof window === 'undefined' ? 800 : window.innerHeight;
-  // Sheet at HALF sits at 45dvh from the top, so it covers ~55dvh at the bottom.
-  // +32px breathing room above its top edge so the route is not glued to it.
-  const bottom = Math.round(h * 0.55) + 32;
-  return { top: 60, right: 40, bottom, left: 40 };
+function plannerInsets(): FitPad {
+  const h = window.innerHeight;
+  // The geolocation control ends 40px from the right edge. Allow for the
+  // whole waypoint circle and a gap, not just its centre.
+  if (window.matchMedia('(max-width: 780px)').matches) {
+    return { top: 86, right: 60, bottom: Math.round(h - plannerSheetTop(h)) + 28, left: 28 };
+  }
+  // Compact layouts move the development switch into the panel and, on
+  // short landscape screens, remove the floating elevation dock.
+  if (window.matchMedia('(max-width: 1040px), (max-height: 525px)').matches) {
+    return { ...DESKTOP_FIT_PADDING, right: 60, left: 382, bottom: h <= 525 ? 52 : 188 };
+  }
+  return DESKTOP_FIT_PADDING;
 }
 
 const panelMotion = {
@@ -113,6 +148,8 @@ async function fetchHighlights(
 
 const errorMessage = (error: unknown): string => {
   const code = error instanceof Error ? error.message : '';
+  if (code === 'outside_dem') return 'Для полёта выберите точки в пределах рельефа Большого Сочи';
+  if (code === 'same_point') return 'Выберите две разные точки';
   return code === 'no_route'
     ? 'Маршрут не найден - выберите точки ближе к дорогам и тропам'
     : 'Сервис маршрутов недоступен, попробуйте ещё раз';
@@ -132,13 +169,35 @@ export type RouteExplorerProps = {
 };
 
 export function RouteExplorer({
-  pois,
+  pois: initialPois,
   tilesUrl,
   developments = [],
   catalogAvailable = true,
 }: RouteExplorerProps) {
   const plan = useWaypointHistory();
+  const catalog = useQuery({
+    queryKey: ['planner-catalog'],
+    queryFn: async ({ signal }) => {
+      const response = await fetch('/api/pois', { signal });
+      if (!response.ok) throw new Error('catalog_unavailable');
+      const data: { pois: Poi[] } = await response.json();
+      return data.pois;
+    },
+    staleTime: 300_000,
+  });
+  // Keep the twelve featured DOM pins; the rest still participate in the
+  // filtered, clustered GPU layer, with all coordinates and descriptions.
+  const pois = useMemo(() => {
+    let featured = 0;
+    return (catalog.data ?? initialPois).map((p): Poi =>
+      p.tier === 'gem' && ++featured > 12 ? { ...p, tier: 'standard' } : p);
+  }, [catalog.data, initialPois]);
   const [mode, setMode] = useState<TravelMode>('foot');
+  const [air, setAir] = useState(false);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [groups, setGroups] = useState(() => MAP_CONTENT_REGISTRY.map(g => g.id));
+  const categories = useMemo(() => MAP_CONTENT_REGISTRY.filter(g => groups.includes(g.id))
+    .flatMap(g => g.categories), [groups]);
   const [scrub, setScrub] = useState<number | null>(null);
   // POI hover-highlight used to be driven by the PoiGrid below the map. The
   // grid is now owned by /places, so the planner has no hover source. Left as
@@ -155,20 +214,21 @@ export function RouteExplorer({
   const [showDevelopments, setShowDevelopments] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 780px)');
-    const update = () => {
-      setFitPadding(mq.matches ? computeMobileFitPadding() : DESKTOP_FIT_PADDING);
-    };
+    const update = () => setFitPadding(plannerInsets());
     update();
-    mq.addEventListener('change', update);
     window.addEventListener('resize', update);
-    return () => {
-      mq.removeEventListener('change', update);
-      window.removeEventListener('resize', update);
-    };
+    return () => window.removeEventListener('resize', update);
   }, []);
 
   const points = useMemo(() => plan.waypoints.map((w) => w.point), [plan.waypoints]);
+  const flightQuery = new URLSearchParams(encodeRouteState({ points, mode }));
+  if (air) flightQuery.set('air', '1');
+  if (hidden.length) flightQuery.set('hide', hidden.join(','));
+  flightQuery.set('surface', basemap);
+  if (plan.waypoints.some(w => w.label)) {
+    for (const w of plan.waypoints) flightQuery.append('label', w.label?.slice(0, 70) ?? '');
+  }
+  const query = flightQuery.toString();
   const origin = points[0] ?? null;
 
   // Restore a shared plan AFTER mount rather than during render: seeding state
@@ -176,9 +236,16 @@ export function RouteExplorer({
   // and React would report a hydration mismatch.
   const hydratedRef = useRef(false);
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setAir(params.get('air') === '1');
+    const off = params.get('hide')?.split(',') ?? [];
+    setHidden(BASE_LAYERS.filter(([k]) => off.includes(k)).map(([k]) => k));
+    const surface = params.get('surface');
+    if (surface === 'satellite' || surface === 'terrain') setBasemap(surface);
     const shared = decodeRouteState(window.location.search);
     if (shared) {
-      plan.hydrate(shared.points.map((point) => ({ point, label: null })));
+      const labels = params.getAll('label');
+      plan.hydrate(shared.points.map((point, i) => ({ point, label: labels[i]?.slice(0, 70) || null })));
       setMode(shared.mode);
     }
     hydratedRef.current = true;
@@ -193,16 +260,15 @@ export function RouteExplorer({
     if (!hydratedRef.current) {
       return;
     }
-    const query = encodeRouteState({ points, mode });
     window.history.replaceState(null, '', `${window.location.pathname}?${query}`);
-  }, [points, mode]);
+  }, [query]);
 
   // TanStack Query rather than fetch-in-effect: it dedupes, aborts superseded
   // requests and owns the loading/error state, which a hand-rolled effect
   // reliably gets wrong.
   const routeQuery = useQuery({
-    queryKey: ['route', points, mode],
-    queryFn: () => fetchRoute(points, mode),
+    queryKey: ['route', points, mode, air],
+    queryFn: () => air ? flyover(points, mode) : fetchRoute(points, mode),
     enabled: points.length >= 2,
     retry: false,
   });
@@ -210,7 +276,7 @@ export function RouteExplorer({
   const isoQuery = useQuery({
     queryKey: ['isochrone', origin, isoMinutes, mode],
     queryFn: () => fetchIsochrone(origin as LngLat, isoMinutes as number, mode),
-    enabled: origin !== null && isoMinutes !== null,
+    enabled: !air && origin !== null && isoMinutes !== null,
     retry: false,
   });
 
@@ -220,17 +286,18 @@ export function RouteExplorer({
   const highlightsQuery = useQuery({
     queryKey: ['highlights', points, mode, acceptedGemIds],
     queryFn: () => fetchHighlights(points, mode, acceptedGemIds),
-    enabled: points.length >= 2,
+    enabled: !air && points.length >= 2,
     retry: false,
   });
 
   const route = points.length >= 2 ? (routeQuery.data ?? null) : null;
   const hasProfile = route !== null && route.profile.length > 1;
-  const isochrone = isoMinutes === null ? null : (isoQuery.data ?? null);
+  const isochrone = air || isoMinutes === null ? null : (isoQuery.data ?? null);
 
   const addPoint = useCallback(
     (point: LngLat, label: string | null) => {
       setScrub(null);
+      if (plan.waypoints.length >= 10) return;
       plan.add(point, label);
     },
     [plan],
@@ -265,6 +332,7 @@ export function RouteExplorer({
   }, [plan]);
 
   const hint =
+    air && points.length === 0 ? 'Поставьте на карте старт и маяки. Орёл полетит над рельефом по плавной дуге.' :
     plan.waypoints.length === 0
       ? 'Кликните точку старта на карте или найдите место'
       : 'Добавьте следующую точку';
@@ -279,6 +347,7 @@ export function RouteExplorer({
       setAcceptedGemIds([]);
       plan.hydrate(pack.waypoints.map((w) => ({ point: w.point, label: w.label })));
       setMode(pack.mode);
+      setAir(false);
     },
     [plan],
   );
@@ -297,7 +366,9 @@ export function RouteExplorer({
             highlightPoiId={null}
             scrubProgress={scrub}
             isochrone={isochrone}
-            visibleCategories={undefined}
+            visibleCategories={categories}
+            aerial={air}
+            hiddenLayers={hidden}
             developments={developments}
             showDevelopments={showDevelopments}
             onSelectDevelopment={(slug) => {
@@ -332,11 +403,11 @@ export function RouteExplorer({
                 key={m.value}
                 type="button"
                 role="radio"
-                aria-checked={mode === m.value}
-                className={`mode${mode === m.value ? ' mode--active' : ''}`}
-                onClick={() => setMode(m.value)}
+                aria-checked={!air && mode === m.value}
+                className={`mode${!air && mode === m.value ? ' mode--active' : ''}`}
+                onClick={() => { setAir(false); setMode(m.value); }}
               >
-                {mode === m.value && (
+                {!air && mode === m.value && (
                   <motion.span
                     layoutId="mode-pill"
                     className="mode__pill"
@@ -346,8 +417,28 @@ export function RouteExplorer({
                 <span className="mode__label">{m.label}</span>
               </button>
             ))}
+            <button type="button" className={`mode${air ? ' mode--active' : ''}`} role="radio"
+              aria-checked={air} onClick={() => { setScrub(null); setAir(true); }}>
+              {air && <motion.span layoutId="mode-pill" className="mode__pill" transition={MOTION.spring.micro} />}
+              <span className="mode__label">Полёт</span>
+            </button>
           </div>
 
+          {route && points.every(insideRegion) && (
+            <a className="eagle-action" href={`/polet/?${flightQuery}`}>
+              <svg width="26" height="19" viewBox="0 0 34 22" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                <path d="M1 4Q13 5 17 15Q22 5 33 4M8 13L17 19L26 13" />
+              </svg>
+              {air ? 'Запустить полёт орла' : 'Пролететь над маршрутом'}
+            </a>
+          )}
+          {points.length === 0 && (
+            <button className="eagle-action" type="button"
+              onClick={() => { setAir(true); plan.hydrate(SCENIC); }}>
+              Показать полёт: порт → Ахун → Поляна
+            </button>
+          )}
+          {points.length >= 10 && <small role="status">10 точек — максимум для одного маршрута.</small>}
           {plan.waypoints.length > 0 && (
             <WaypointList
               waypoints={plan.waypoints as Waypoint[]}
@@ -369,21 +460,21 @@ export function RouteExplorer({
                   </dd>
                 </div>
                 <div>
-                  <dt>Время</dt>
+                  <dt>{air ? 'Пролёт' : 'Время'}</dt>
                   <dd>
-                    <AnimatedNumber value={route.durationS / 60} />
-                    <span className="metrics__unit">мин</span>
+                    <AnimatedNumber value={route.durationS / (air ? 1 : 60)} />
+                    <span className="metrics__unit">{air ? 'с' : 'мин'}</span>
                   </dd>
                 </div>
                 <div>
-                  <dt>Набор</dt>
+                  <dt>{air ? 'Подъём рельефа' : 'Набор'}</dt>
                   <dd className="metrics__up">
                     <AnimatedNumber value={route.ascentM} />
                     <span className="metrics__unit">м</span>
                   </dd>
                 </div>
                 <div>
-                  <dt>Спуск</dt>
+                  <dt>{air ? 'Спуск рельефа' : 'Спуск'}</dt>
                   <dd>
                     <AnimatedNumber value={route.descentM} />
                     <span className="metrics__unit">м</span>
@@ -412,7 +503,7 @@ export function RouteExplorer({
           </AnimatePresence>
 
           <AnimatePresence>
-            {origin && (
+            {!air && origin && (
               <motion.div
                 className="reach"
                 initial={{ opacity: 0, height: 0 }}
@@ -469,7 +560,30 @@ export function RouteExplorer({
             </button>
           </div>
 
-          {route !== null && (
+          <details className="eagle-layers">
+            <summary>Слои карты и места · {groups.length} из {MAP_CONTENT_REGISTRY.length}</summary>
+            {developments.length > 0 && (
+              <label className="mobile-developments">
+                <input type="checkbox" checked={showDevelopments}
+                  onChange={e => setShowDevelopments(e.target.checked)} />
+                Новостройки · {developments.length}
+              </label>
+            )}
+            {BASE_LAYERS.filter(([k]) => basemap === 'schematic' || (basemap === 'satellite' && k === 'roads'))
+              .map(([k, title]) => <label key={k}>
+                <input type="checkbox" checked={!hidden.includes(k)} onChange={e =>
+                  setHidden(e.target.checked ? hidden.filter(id => id !== k) : [...hidden, k])} />
+                {title}
+              </label>)}
+            {MAP_CONTENT_REGISTRY.map(g => (
+              <label key={g.id}>
+                <input type="checkbox" checked={groups.includes(g.id)} onChange={e =>
+                  setGroups(e.target.checked ? [...groups, g.id] : groups.filter(id => id !== g.id))} />
+                {g.label}
+              </label>
+            ))}
+          </details>
+          {!air && route !== null && points.length < 10 && (
             <HighlightSuggestions
               suggestions={highlightsQuery.data ?? []}
               onAdd={addSuggestion}
@@ -477,12 +591,12 @@ export function RouteExplorer({
             />
           )}
 
-          <OfflineRoutes
+          {!air && <OfflineRoutes
             currentMode={mode}
             currentWaypoints={plan.waypoints as Waypoint[]}
             currentRoute={route}
             onLoad={loadOfflinePack}
-          />
+          />}
         </PlannerPanel>
 
         <AnimatePresence>

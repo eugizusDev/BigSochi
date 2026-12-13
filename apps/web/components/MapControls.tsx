@@ -161,7 +161,9 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
             <motion.button
               key="idle"
               type="button"
-              className="offline"
+              className="offline offline--idle"
+              aria-label="Скачать карту офлайн"
+              title="Скачать карту офлайн"
               onClick={download}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -169,7 +171,11 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
               whileHover={{ y: -1 }}
               transition={MOTION.spring.micro}
             >
-              Скачать карту офлайн
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"
+                fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+              </svg>
+              <span>Скачать карту офлайн</span>
             </motion.button>
           )}
         </AnimatePresence>

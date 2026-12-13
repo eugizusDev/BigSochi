@@ -5,6 +5,7 @@ import { findArticleBySlug, findPoisBySlugs } from '@bigsochi/db';
 import type { Poi, LngLat } from '@bigsochi/domain';
 import { getDb } from '../../../lib/db';
 import { encodeRouteState } from '../../../lib/routeUrlState';
+import { insideRegion } from '../../../lib/airway';
 import { pluralRu, POINTS, STOPS } from '../../../lib/plural';
 import { absoluteUrl, SITE_URL } from '../../../lib/siteUrl';
 import { safeJsonLd } from '../../../lib/jsonLd';
@@ -26,7 +27,7 @@ const BLOG_ID = `${SITE_URL}/blog#blog`;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const article = await findArticleBySlug(getDb(), slug);
-  if (!article) {
+  if (!article || article.status !== 'published') {
     // Explicit absolute title for the 404 path - relying on the template
     // fallback for a missing title is undocumented behaviour.
     return { title: { absolute: 'Статья не найдена - BigSochi' } };
@@ -108,6 +109,7 @@ async function buildPoiResolver(sections: readonly Section[]): Promise<PoiResolv
       pois.map((poi) => [
         poi.slug,
         {
+          point: toLngLat(poi),
           elevationM: poi.elevationM,
           plannerHref: `/plan?${encodeRouteState({ points: [toLngLat(poi)], mode: 'car' })}`,
         } satisfies ResolvedPoi,
@@ -125,7 +127,7 @@ export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
   const article = await findArticleBySlug(getDb(), slug);
 
-  if (!article) notFound();
+  if (!article || article.status !== 'published') notFound();
 
   // Cast sections from opaque DB unknown to the domain union. The DB stores
   // exactly what we wrote (a Section[] serialised as jsonb) so this is safe.
@@ -133,48 +135,26 @@ export default async function ArticlePage({ params }: Props) {
 
   const poiResolver = await buildPoiResolver(sections);
 
-  // Collect raw LngLat waypoints for the combined planner CTA. This is separate
-  // from the per-stop links (which each point to a single POI) because the CTA
-  // button encodes the full route in one URL.
-  const allPoiSlugs = sections.flatMap((s) =>
-    s.kind === 'itinerary' ? s.stops.flatMap((st) => (st.poiSlug ? [st.poiSlug] : [])) : [],
-  );
-  // Resolve once more for LngLat coords we need for the combined route URL.
-  // We already have a map of ResolvedPoi (elevation + plannerHref per single POI),
-  // but building the combined route needs coordinates. Fetch them from DB again
-  // only when there are itinerary stops - the extra round-trip is on the same
-  // connection and the result is small.
-  let lngLatWaypoints: LngLat[] = [];
-  let totalStops = 0;
-  if (allPoiSlugs.length > 0) {
-    try {
-      const pois = await findPoisBySlugs(getDb(), allPoiSlugs);
-      const coordMap = new Map<string, LngLat>(
-        pois.map((poi) => [poi.slug, toLngLat(poi)]),
-      );
-      lngLatWaypoints = sections.flatMap((section) =>
-        section.kind === 'itinerary'
-          ? section.stops.flatMap((stop) => {
-              const coords = stop.poiSlug ? coordMap.get(stop.poiSlug) : undefined;
-              return coords ? [coords] : [];
-            })
-          : [],
-      );
-      totalStops = sections.reduce(
-        (n, section) => (section.kind === 'itinerary' ? n + section.stops.length : n),
-        0,
-      );
-    } catch {
-      // Fail soft - CTA will fall back to the plain planner link.
-    }
-  }
-
-  const plannerHref =
-    lngLatWaypoints.length >= 2
-      ? `/plan?${encodeRouteState({ points: lngLatWaypoints, mode: 'car' })}`
-      : '/plan';
-
   const seo = blogSeoFor(slug);
+  const stops = sections.flatMap(s => s.kind === 'itinerary' ? s.stops : []);
+  const totalStops = stops.length;
+  const located = stops.flatMap(s => {
+    const point = s.poiSlug && poiResolver?.get(s.poiSlug)?.point;
+    return point ? [{ point, label: s.title }] : [];
+  }).slice(0, 10);
+  const lngLatWaypoints = located.map(s => s.point);
+  const canFly = located.length > 1 && lngLatWaypoints.every(insideRegion);
+  const mode = ['Маршруты', 'Природа'].includes(seo.section) ? 'car' : 'foot';
+  const query = new URLSearchParams(encodeRouteState({ points: lngLatWaypoints, mode }));
+  for (const stop of located) query.append('label', stop.label.slice(0, 70));
+  if (seo.section === 'С воздуха' && canFly) query.set('air', '1');
+  const plannerHref = located.length > 1 ? `/plan?${query}` : '/plan';
+  query.set('air', '1');
+  query.set('surface', 'satellite');
+  const outline = sections.flatMap((s, i) => {
+    const title = s.kind === 'heading' ? s.text : 'title' in s ? s.title : '';
+    return title ? [{ title, i }] : [];
+  });
   const url = absoluteUrl(`/blog/${slug}`);
   const modified =
     article.updatedAt instanceof Date ? article.updatedAt.toISOString() : article.publishedAt;
@@ -280,8 +260,16 @@ export default async function ArticlePage({ params }: Props) {
 
           <h1 className="article__title">{article.title}</h1>
           <p className="article__excerpt">{article.excerpt}</p>
+          {canFly && <div className="journal-links">
+            <a href={plannerHref}>На карте · {located.length} {pluralRu(located.length, POINTS)}</a>
+            <a href={`/polet/?${query}`}>Пролететь с беркутом &rarr;</a>
+          </div>}
         </header>
 
+        {outline.length >= 2 && <details className="journal-outline">
+          <summary>Содержание</summary>
+          {outline.map(o => <a href={`#part-${o.i}`} key={o.i}>{o.title}</a>)}
+        </details>}
         <div className="article__body">
           <ArticleSections sections={sections} poiResolver={poiResolver} />
         </div>
@@ -290,8 +278,8 @@ export default async function ArticlePage({ params }: Props) {
         <aside className="article__plan-cta">
           <p className="article__plan-cta-text">
             {lngLatWaypoints.length >= 2
-              ? 'Готовы проехать этот маршрут? Планировщик уже знает точки — откройте его, чтобы получить профиль высот, расчёт времени в пути и подсказки по местам вдоль дороги.'
-              : 'Готовы проехать этот маршрут? Откройте планировщик, добавьте нужные точки и получите профиль высот и расчёт времени в пути.'}
+              ? 'Точки уже на карте. Посмотрите профиль высот, измените порядок остановок или выберите другой способ передвижения.'
+              : 'Найдите места из статьи на карте и постройте свой маршрут с профилем высот.'}
           </p>
           <Link href={plannerHref} className="article__plan-cta-btn">
             {lngLatWaypoints.length >= 2

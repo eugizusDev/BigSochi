@@ -54,7 +54,9 @@ const nextConfig = {
 
   // Emit a standalone server that includes only the traced node_modules.
   // Required for the single-binary Docker image.
-  output: 'standalone',
+  // The shared-hosting exporter reads pages from next start, without tracing
+  // a Node runtime or requiring Windows symlink privileges on the build host.
+  output: process.env.BIGSOCHI_SNAPSHOT === '1' ? undefined : 'standalone',
 
   // Without this, Next.js traces from apps/web and misses packages/* which
   // live two levels up. The trace must start at the monorepo root so that

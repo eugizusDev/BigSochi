@@ -197,8 +197,8 @@ export function ensurePoiLayers(map: maplibregl.Map, pois: readonly Poi[]): void
       type: 'geojson',
       data: standardData,
       cluster: true,
-      clusterMaxZoom: 10,
-      clusterRadius: 44,
+      clusterMaxZoom: 13,
+      clusterRadius: 48,
     });
   }
 
@@ -216,17 +216,25 @@ export function ensurePoiLayers(map: maplibregl.Map, pois: readonly Poi[]): void
       source: POI_SOURCE_STANDARD,
       filter: ['has', 'point_count'],
       paint: {
-        // Size carries the count: numeric labels need self-hosted glyphs, which
-        // arrive with the offline-map work.
-        'circle-radius': ['step', ['get', 'point_count'], 15, 5, 19, 15, 24],
+        'circle-radius': ['step', ['get', 'point_count'], 11, 10, 14, 100, 17],
         'circle-color': CLUSTER_HEX,
-        'circle-opacity': 0.9,
-        'circle-stroke-width': 2,
+        'circle-opacity': 0.85,
+        'circle-stroke-width': 1.5,
         'circle-stroke-color': '#ffffff',
       },
     });
   }
 
+  if (map.getStyle().glyphs && !map.getLayer('poi-cluster-count')) {
+    map.addLayer({
+      id: 'poi-cluster-count', type: 'symbol', source: POI_SOURCE_STANDARD,
+      filter: ['has', 'point_count'],
+      layout: { 'text-field': ['to-string', ['get', 'point_count_abbreviated']],
+        'text-font': ['Klokantech Noto Sans Bold'], 'text-size': 11,
+        'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': '#ffffff' },
+    });
+  }
   if (!map.getLayer(POI_LAYER_STANDARD)) {
     map.addLayer({
       id: POI_LAYER_STANDARD,

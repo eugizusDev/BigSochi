@@ -118,6 +118,20 @@ function runWhenReady(
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function setBaseVisibility(map: maplibregl.Map, hidden: readonly string[]) {
+  const sets = [
+    ['roads', 'road', 'road-casing', 'road-label', 'trails'],
+    ['rivers', 'waterway', 'water'],
+    ['buildings', 'building'],
+    ['labels', 'place-label-city', 'place-label-town', 'place-label-village-hamlet', 'place-label-suburb'],
+    ['relief', 'ridge'],
+  ];
+  for (const [key, ...ids] of sets) {
+    const visibility = key && hidden.includes(key) ? 'none' : 'visible';
+    for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
+  }
+}
+
 function ensureRouteLayers(map: maplibregl.Map): void {
   if (map.getSource(ROUTE_SOURCE)) {
     return;
@@ -133,15 +147,24 @@ function ensureRouteLayers(map: maplibregl.Map): void {
     type: 'line',
     source: ROUTE_SOURCE,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-width': 6, 'line-opacity': 0.9 },
+    paint: { 'line-width': 10, 'line-opacity': 0.97 },
   });
   map.addLayer({
     id: LINE_LAYER,
     type: 'line',
     source: ROUTE_SOURCE,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-width': 4 },
+    paint: { 'line-width': 6 },
   });
+  if (map.getStyle().glyphs) {
+    map.addLayer({
+      id: 'route-direction', type: 'symbol', source: ROUTE_SOURCE,
+      layout: { 'symbol-placement': 'line', 'symbol-spacing': 95, 'text-field': '›',
+        'text-font': ['Klokantech Noto Sans Bold'], 'text-size': 24,
+        'text-keep-upright': false, 'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': '#134150', 'text-halo-width': 1.7 },
+    });
+  }
 }
 
 // Returns the subset of pois that pass the category whitelist. When cats is
@@ -289,6 +312,8 @@ export type CityMapProps = {
   readonly onSelectDevelopment?: (slug: string) => void;
   readonly highlightDevelopmentId?: string | null;
   readonly route?: ComputedRoute | null;
+  readonly aerial?: boolean;
+  readonly hiddenLayers?: readonly string[];
   readonly waypoints?: readonly LngLat[];
   readonly onClickPoint?: (point: LngLat) => void;
   readonly onSelectPoi?: (poiId: string) => void;
@@ -306,6 +331,23 @@ export type CityMapProps = {
   readonly fitPadding?: number | maplibregl.PaddingOptions;
 };
 
+function frameRoute(map: maplibregl.Map, route: ComputedRoute, padding: number | maplibregl.PaddingOptions,
+  animate: boolean) {
+  const coords = route.geometry.coordinates;
+  const first = coords[0];
+  if (!first) return;
+  const bounds = coords.reduce(
+    (box, point) => box.extend(point as [number, number]),
+    new maplibregl.LngLatBounds(first as [number, number], first as [number, number]),
+  );
+  map.fitBounds(bounds, {
+    padding,
+    maxZoom: FIT_MAX_ZOOM,
+    duration: animate && !prefersReducedMotion() ? CAMERA.easeFocus.duration : CAMERA.reduced.duration,
+    essential: CAMERA.easeFocus.essential,
+  });
+}
+
 export function CityMap({
   tilesUrl,
   basemap = 'schematic',
@@ -320,6 +362,8 @@ export function CityMap({
   onSelectDevelopment,
   highlightDevelopmentId = null,
   route = null,
+  aerial = false,
+  hiddenLayers,
   waypoints = [],
   onClickPoint,
   onSelectPoi,
@@ -337,6 +381,8 @@ export function CityMap({
   // Latched on the map's first `load`. See runWhenReady for why this exists
   // rather than calling map.isStyleLoaded() at each use site.
   const styleReady = useRef(false);
+  const hiddenRef = useRef(hiddenLayers);
+  hiddenRef.current = hiddenLayers;
   const revealFrame = useRef<number>(0);
   const poiElements = useRef<Map<string, HTMLElement>>(new Map());
   const scrubMarker = useRef<maplibregl.Marker | null>(null);
@@ -350,6 +396,8 @@ export function CityMap({
   const routeMetrics = useRef<{ distances: number[]; totalM: number } | null>(null);
   const routeRef = useRef<ComputedRoute | null>(route);
   routeRef.current = route;
+  const aerialRef = useRef(aerial);
+  aerialRef.current = aerial;
   const poisRef = useRef<readonly Poi[]>(pois);
   poisRef.current = pois;
   const developmentsRef = useRef<readonly DevelopmentWithDeveloper[]>(developments);
@@ -395,31 +443,20 @@ export function CityMap({
     // Cached once per route so scrubbing never re-walks the geometry.
     routeMetrics.current = cumulativeDistances(current.geometry);
 
-    const stops = gradientStops(current.profile);
+    const air = aerialRef.current;
+    const stops: [number, string][] = air
+      ? [[0, '#ffe58e'], [0.55, '#ffb338'], [1, '#ff7d24']]
+      : gradientStops(current.profile);
+    const halo = (p: number) => air
+      ? revealGradient([[0, '#153c4c'], [1, '#153c4c']], p)
+      : casingRevealGradient(p);
+    if (animate) frameRoute(map, current, fitPaddingRef.current, true);
+
     if (!animate || prefersReducedMotion()) {
-      map.setPaintProperty(LINE_LAYER, 'line-gradient', routeGradient(current.profile));
-      map.setPaintProperty(CASING_LAYER, 'line-gradient', casingRevealGradient(1));
+      map.setPaintProperty(LINE_LAYER, 'line-gradient', air ? revealGradient(stops, 1) : routeGradient(current.profile));
+      map.setPaintProperty(CASING_LAYER, 'line-gradient', halo(1));
       return;
     }
-
-    const coords = current.geometry.coordinates;
-    const first = coords[0];
-    if (first) {
-      const bounds = coords.reduce(
-        (b, c) => b.extend(c as [number, number]),
-        new maplibregl.LngLatBounds(first as [number, number], first as [number, number]),
-      );
-      map.fitBounds(bounds, {
-        // Asymmetric on the planner so the floating panel does not cover the track.
-        padding: fitPaddingRef.current,
-        // Cap the zoom so a short in-town route does not slam to building level.
-        maxZoom: FIT_MAX_ZOOM,
-        // Reduced motion means arrive, do not travel (docs/design/03 s.6).
-        duration: prefersReducedMotion() ? CAMERA.reduced.duration : CAMERA.easeFocus.duration,
-        essential: CAMERA.easeFocus.essential,
-      });
-    }
-
     const start = performance.now();
     const frame = (now: number) => {
       const t = Math.min((now - start) / REVEAL_MS, 1);
@@ -427,7 +464,7 @@ export function CityMap({
       map.setPaintProperty(
         CASING_LAYER,
         'line-gradient',
-        casingRevealGradient(Math.min(eased + CASING_LEAD, 1)),
+        halo(Math.min(eased + CASING_LEAD, 1)),
       );
       map.setPaintProperty(LINE_LAYER, 'line-gradient', revealGradient(stops, eased));
       if (t < 1) {
@@ -689,8 +726,22 @@ export function CityMap({
       map.getCanvas().style.cursor = '';
     });
 
+    // Rotation swaps the sheet for a side panel. Refit once MapLibre has
+    // resized, without replaying the line reveal or reacting to the keyboard.
+    let width = container.clientWidth;
+    let resizeFrame = 0;
+    map.on('resize', () => {
+      if (width === container.clientWidth) return;
+      width = container.clientWidth;
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => {
+        const current = routeRef.current;
+        if (current) frameRoute(map, current, fitPaddingRef.current, false);
+      });
+    });
     mapRef.current = map;
     return () => {
+      cancelAnimationFrame(resizeFrame);
       cancelAnimationFrame(revealFrame.current);
       cancelAnimationFrame(hoverRaf);
       poiPopup.current?.remove();
@@ -725,11 +776,19 @@ export function CityMap({
         setDevelopmentHighlight(map, developmentHighlightRef.current);
       }
       applyRoute.current(map, false);
+      if (hiddenRef.current) setBaseVisibility(map, hiddenRef.current);
       if (overviewRef.current) {
         setOverviewRoutes(map, overviewRef.current);
       }
     });
   }, [basemap, tilesUrl]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && hiddenLayers) {
+      return runWhenReady(map, styleReady, () => setBaseVisibility(map, hiddenLayers));
+    }
+  }, [hiddenLayers]);
 
   // Standard and anchor tiers live in GPU layers; only "gem" POIs get HTML
   // markers (pulse halo), which keeps the DOM-marker count within budget.
@@ -834,6 +893,7 @@ export function CityMap({
     const markers = waypoints.map((w, i) => {
       const el = document.createElement('div');
       el.className = `waypoint waypoint--${i === 0 ? 'start' : 'end'}`;
+      el.textContent = String.fromCharCode(65 + i);
       return new maplibregl.Marker({ element: el }).setLngLat([w.lng, w.lat]).addTo(map);
     });
     return () => {
@@ -851,11 +911,12 @@ export function CityMap({
       return;
     }
     const run = () => applyRoute.current(map, true);
-    runWhenReady(map, styleReady, run);
+    const cancel = runWhenReady(map, styleReady, run);
     return () => {
+      cancel();
       cancelAnimationFrame(revealFrame.current);
     };
-  }, [route]);
+  }, [route, aerial]);
 
   // Overview routes: the whole candidate set drawn at once.
   //
