@@ -32,7 +32,8 @@ full site at the same origin. Regional routes use air travel.
 
 | URL query | Preview |
 | --- | --- |
-| `?trip=caucasus&hour=13` | Fly from Krasnaya Polyana via Elbrus to Mozdok. Hold Shift to speed up. |
+| `?trip=caucasus&hour=13` | Fly via Elbrus to Mozdok. `G` twice selects ×32; Shift controls boost. |
+| `?trip=ridge&hour=17&cycle=1&weather=auto` | Start at 17:00 with changing light and weather. Open **Карта → Атлас** to explore. |
 | `?trip=free&at=39.955,43.3945&heading=7&agl=.125&hour=13` | Olympic Park, longitude then latitude, heading in degrees and clearance in km. |
 | `?at=42.448,43.285&heading=352&agl=.45&hour=15` | Approach Elbrus in free flight. |
 | `?trial=dance` | Manual aerobatics; other trials: `dive`, `low`, `soar`. |
@@ -43,7 +44,7 @@ full site at the same origin. Regional routes use air travel.
 Use an empty output directory for a fresh data build. The first run downloads
 Copernicus DEM, WorldCover and Sentinel-2 source rasters. Reuse the private
 `--work` cache (about 3.73 GB); only the output directory is public. A full
-build is about 217 MB on disk, including the compressed startup downloads.
+build is about 218 MB on disk, including the compressed startup downloads.
 The flight and map editor share a limit of
 four simultaneous tile requests. For a smaller distribution or code-only iteration:
 
@@ -52,7 +53,7 @@ python scripts/prepare-sochi-flight.py out/flight-compact --work out/cache --com
 python scripts/prepare-sochi-flight.py out/flight --work out/cache --app-only
 ```
 
-`--compact` (about 25.4 MB) retains the Sochi DEM tiles and regional overview,
+`--compact` (about 26.6 MB) retains the Sochi DEM tiles and regional overview,
 omitting streamed satellite detail, street masks and regional DEM tiles.
 `--app-only` works on either existing build. It refreshes the versioned app,
 engine modules and startup variants without reprocessing terrain. See [flight data and
@@ -60,6 +61,30 @@ verification](../../docs/flight.md) for coverage, controls and tests.
 When changing local data, regenerate the planner layers and editorial covers
 with `scripts/sochi-layers.py` and `scripts/sochi-covers.py`, each taking the
 flight output directory as argument.
+
+### Refreshing the atlas
+
+Both distributions ship `apps/web/prototypes/polet/atlas.json`. Regular builds
+copy this file and include its bytes in the app version. To update the
+gazetteer, download the three Geofabrik extracts into `out/cache/atlas/`,
+keeping their filenames, and run:
+
+```powershell
+python -X utf8 scripts/flight-atlas.py out/cache/atlas
+python scripts/prepare-sochi-flight.py out/flight --work out/cache --app-only
+```
+
+Sources: [South](https://download.geofabrik.de/russia/south-fed-district-latest.osm.pbf),
+[North Caucasus](https://download.geofabrik.de/russia/north-caucasus-fed-district-latest.osm.pbf)
+and [Georgia](https://download.geofabrik.de/europe/georgia-latest.osm.pbf).
+The source extracts for the checked-in JSON share the OSM replication timestamp
+`2026-12-13T21:20:59Z`. Only the derived database is distributed:
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The atlas
+credits link directly to the JSON. Rows are `[OSM node/way ID, kind, longitude,
+latitude, name]`; `name:ru` takes precedence. The extractor clips to the
+400 km circle, uses the centre of closed features, and merges nearby repeats
+of the same kind and name. Runtime discoveries are keyed by ID.
 
 ## Game-only release
 

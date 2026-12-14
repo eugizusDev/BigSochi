@@ -2,7 +2,7 @@
 
 The [build guide](../infra/shared/README.md#flight-build) describes how to
 produce a static directory. The standalone preview, not `next dev`, serves
-the game. Use `?hour=13&tier=high&meter=1` to compare daytime flights.
+the game. Use `?hour=13&weather=clear&tier=high&meter=1` to compare daytime flights.
 
 ## Flying
 
@@ -18,11 +18,20 @@ the game. Use `?hour=13&tier=high&meter=1` to compare daytime flights.
   views; the elevation profile follows the entire draft route. Air links
   can cross the planner boundary. A free start uses `at=longitude,latitude`,
   while the planner's `wp` remains `latitude,longitude` pairs.
-- `A/D` turn, `Z/X` make gentle turns, `W/S` climb and dive. Mouse or touch drag also steers. Turning
-  leaves the autopilot; `T` returns to the current leg. The one-shot heading
-  button aims at the next beacon or Sochi. Shift or **Ускорение** increases
-  airspeed; sustained boost also compresses long crossings. The HUD shows
-  speed in m/s, not the accelerated map speed.
+- `A/D` turn, `Z/X` make gentle turns, `W/S` climb and dive. Mouse or touch
+  drag also steers. Turning or changing height takes over from the autopilot
+  and resets travel to ×1. `T` returns to the current leg. The one-shot heading
+  button aims at the next beacon or Sochi.
+- `Shift` or **Ускорение** changes airspeed. `G` or **≫ ×1** cycles travel
+  time through ×8, ×32 and ×1. It eases back to normal on approach and
+  accelerates again after the ring. The stopwatch and route records count
+  simulated flight seconds. Estimates
+  use 140 m/s cruise speed and allow for both ramps around each ring,
+  before boost, manoeuvres and repeat approaches. Trials always run at ×1.
+- Enter a ring from the gold line side. Passing through the opening scores
+  100 points, or 150 within half the radius. A reverse pass, flying above the
+  rim or merely getting close earns nothing. The autopilot turns back for
+  another approach after a miss.
 - `V` cycles the chase, first-person and panoramic cameras. `R` rolls;
   `F` chooses a manoeuvre from direction, boost and lift. `E` lands near a
   suitable summit or takes off. Look around with the steering controls.
@@ -34,6 +43,36 @@ the game. Use `?hour=13&tier=high&meter=1` to compare daytime flights.
   weather, visibility and quality. Changing quality restarts the same course.
   Use **Сейчас** for current Sochi time; a new flight opened after dark starts
   in daylight unless the URL specifies an hour.
+
+## Weather and exploration
+
+The sky advances one local hour per minute of active play, even during fast
+travel. Pausing freezes both daylight and weather. Moving the slider, pressing
+`[` / `]`, choosing **Сейчас** or specifying `?hour=13` fixes the hour. Use
+`?hour=17&cycle=1` to start the cycle at a given time. `weather=auto` blends
+between clear, overcast, rain, haze and fog. Each front holds for 35 seconds
+and blends for 40. `clear`, `clouds`, `rain`, `mist` and `fog` select fixed
+conditions. Wind changes ridge lift and the direction of rain in the view;
+cloud cover and rain attenuate thermals. Trials start in fixed clear weather
+by default.
+
+Open **Карта → Атлас** or **Журнал → Атлас Кавказа**. The bright parts of the
+map show explored territory. The regular editor remains fully visible when
+you switch back. Search by name, category or discovery status. Selecting a
+label or list entry centres the map; only **Маршрут сюда** replaces the
+draft with a flight from the bird to that place. For a place already within
+120 m, **Взлететь здесь** prepares a free start.
+
+| Action | Territory radius | Place discovery radius |
+| --- | ---: | ---: |
+| Fly past | 3 km | 820 m |
+| Hold **Взор** (`Q`) | 6 km | 1.8 km |
+| Survey all 12 sectors from a summit | 12 km | 3 km |
+
+`bigsochi:flight:caucasus:1` stores visited IDs and a bit per projected 1 km²
+cell in an 864 × 864 grid. Repeated visits count once. Discoveries from the
+existing landmark journal are recognised. If the regional list fails to load,
+the bundled landmarks still work and previously visited IDs are retained.
 
 ## Trials and invitations
 
@@ -73,12 +112,29 @@ custom geometry. Nearby roofs have parapets and roof equipment, limited to
 one batch of 5,200 instances within 1.12 km. Regional blocks represent land use, not individual surveyed
 buildings. Missing satellite pixels use land-cover and height colours.
 
+The [regional gazetteer](../apps/web/prototypes/polet/atlas.json) contains
+15,549 named OpenStreetMap features from the southern and North Caucasus
+federal districts and Georgia. Together with 22 additional flight landmarks
+the atlas lists 4,876 settlements, 8,831 sights and 1,864 infrastructure
+features. Coverage elsewhere in the 400 km disc is limited to the built-in
+landmarks. The [build guide](../infra/shared/README.md#flight-build) explains
+how to refresh the ODbL extract.
+
 ## Runtime
 
 - `scripts/prepare-sochi-flight.py` imports a hash-pinned local Yaraltay
   export. `sochiAir.js`, `chase.js` and `expeditions.js` connect its physics,
   rig, manoeuvres, landing, camera and trial rules to the Sochi projection.
   Altai bootstrap code and remote tile services are not used in flight.
+- `navigation.ts` steers through the same aerodynamic integrator as manual
+  flight, sampling terrain 350, 800, 1,400 and 2,400 m ahead. Fast travel
+  subdivides elapsed time into steps of at most 25 ms. Each step intersects
+  the fixed inbound plane of the next ring and interpolates both lateral
+  and vertical offsets. The mesh and collision test share an 80–150 m
+  opening radius. Regional routes cap gate clearance at 800 m to leave
+  room for Elbrus under the flight ceiling. The chase camera limits how
+  far the terrain beyond a valley gate can raise it on final approach.
+  When the rim fills the frame, both guided views track the opening.
 - `relief.js` streams ring atlases. A late response cannot overwrite a reused
   slot. Failed tiles retry once, then fall back to the overview. `heightField.ts`
   and `reliefPasses.js` use matching weights, including a 2 km transition
@@ -108,7 +164,11 @@ buildings. Missing satellite pixels use land-cover and height colours.
   accumulate eight full-output samples at a fixed simulation time. High quality
   uses 32 × 32 live quads and 64 × 64 for photos on the same vertex grid. High-quality
   WebGL 2 uses 4× MSAA instead.
-- WebGPU high uses compute culling and indirect draws for trees. WebGL 2
+- WebGPU high uses compute culling and indirect draws for 7.5 m near and
+  19 m distant forest cells. Terrain and canopy share a height-dependent
+  scattering model, with denser mist near the valley floor. Night road
+  lighting samples world-locked patches within the road mask, fading
+  to their average in the distance. WebGL 2
   and the economical tier use CPU instancing. Both tiers support the
   complete flight radius. The compact distribution has no fine regional
   elevations or regional buildings; it retains local fine elevations. The
@@ -118,7 +178,8 @@ buildings. Missing satellite pixels use land-cover and height colours.
   applying a reversible signed 16-bit delta to the DEM. Browsers without
   `DecompressionStream` use the originals. The economical tier fetches two
   half-resolution WebP overviews directly. Before code and streamed tiles,
-  initial geography totals about 12.0 MB on high and 8.1 MB on low.
+  initial geography totals about 12.0 MB on high and 8.1 MB on low, plus
+  the parallel atlas request (1.14 MB JSON, about 356 kB with gzip).
 
 ## Checks
 
@@ -135,8 +196,14 @@ python -X utf8 scripts/flight-smoke.py http://127.0.0.1:3001/ --shots out/checks
 ```
 
 `--cases summit low` also works against a compact build. `--cases crossing`
-flies all six beacons to Mozdok with boost, sampling peak height, clearance,
-request concurrency and failed tiles. `outage` deliberately replaces one
+flies all six beacons to Mozdok at ×32 with boost, sampling peak height,
+clearance, daylight, weather, explored area, request concurrency and failed
+tiles. `approach` checks visibility on the descent into Krasnaya Polyana,
+the departure speed and four central hits with boost held. `navigation`
+checks a missed gate, a repeat approach, manual takeover and boost
+distance. `discovery` reloads the survey, searches all
+categories and launches a route from the atlas. `climate` checks the pause
+and manual-time controls. `outage` deliberately replaces one
 DEM tile and initial satellite responses with HTML. `touch` emulates two
 simultaneous touches on a 390 × 844 viewport using WebGL 2.
 `postcard` simulates the Web Share recipient and an unavailable clipboard,

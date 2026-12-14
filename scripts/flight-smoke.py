@@ -6,10 +6,27 @@ python scripts/flight-smoke.py http://127.0.0.1:3001/
 import argparse
 import re
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from playwright.sync_api import Page, Route, sync_playwright
+from playwright.sync_api import Browser, Page, Route, sync_playwright
+
+
+@contextmanager
+def flight_page(browser: Browser):
+    # Each case owns its storage and releases the previous scene's GPU resources.
+    with browser.new_page(viewport={"width": 1280, "height": 760}) as page:
+        errors: list[str] = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.on("console", lambda msg: errors.append(msg.text) if msg.type in ("error", "warning") else None)
+        try:
+            yield page
+            assert not errors, errors[:3]
+        except Exception:
+            if not page.is_closed():
+                print(page.evaluate("window.flightLab"), errors[:3], flush=True)
+            raise
 
 
 def start(page: Page, base: str, query: str, hour: int = 13):
@@ -28,6 +45,7 @@ def summit(page: Page, base: str):
     assert page.evaluate("flightLab.speed === 0 && flightLab.agl === 0")
     page.keyboard.down("d")
     page.wait_for_function("flightLab.survey === 12")
+    assert page.evaluate("flightLab.area > 400")
     page.keyboard.up("d")
     page.wait_for_function("document.querySelector('#chapter').textContent.includes('12/12')")
     page.keyboard.press("v")
@@ -53,6 +71,8 @@ def summit(page: Page, base: str):
 def dance(page: Page, base: str):
     start(page, base, "trial=dance&tier=high")
     assert parse_qs(urlparse(page.url).query)["trial"] == ["dance"]
+    page.keyboard.press("g")
+    assert page.locator("#warp").is_hidden() and page.evaluate("flightLab.pace === 1")
     for key, figure in [("f", "pirouette"), ("r", "roll"), ("w+f", "loop")]:
         previous = page.evaluate("flightLab.score")
         page.keyboard.press(key)
@@ -121,9 +141,17 @@ def circuit(page: Page, base: str):
 
 def photograph(page: Page, base: str):
     start(page, base, "trial=photo&tier=high", hour=9)
+    # Read the transient feedback in the shutter task, before Chrome hands
+    # the download to the OS. A slow download must not fly us past the port.
+    page.locator("#play").click()
+    page.wait_for_function("flightLab.mode === 'paused'")
     with page.expect_download():
-        page.keyboard.press("p")
-    assert "вне кадра" in page.locator("#event").inner_text()
+        feedback = page.evaluate("""() => {
+            document.getElementById('photo').click();
+            return document.getElementById('event').textContent;
+        }""")
+    assert "вне кадра" in feedback
+    page.locator("#play").click()
     page.wait_for_function("flightLab.elapsed > 4.8")
     page.locator("#play").click()
     page.wait_for_function("flightLab.mode === 'paused' && flightLab.settled")
@@ -140,8 +168,8 @@ def photograph(page: Page, base: str):
     assert "Утро в порту · 3/3" in page.locator("#log").inner_text()
 
 
-def postcard(page: Page, base: str):
-    """Choose the daily flight on a fixed Sochi morning; invite a fresh browser."""
+def send_postcard(page: Page, base: str) -> str:
+    """Choose the daily flight on a fixed Sochi morning."""
     page.goto(f"{base}?meter=1&weather=fog&hour=21&tier=high&trip=shore")
     page.wait_for_function("window.flightLab")
     # Date.now controls the calendar, never the game's animation clock.
@@ -177,16 +205,18 @@ def postcard(page: Page, base: str):
     page.locator("#close").click()
     page.keyboard.press("j")
     assert "Сегодня: 3/3 · серия дней: 1" in page.locator("#log").inner_text()
-    # The invitation must never award the sender's feathers to the recipient.
-    friend = page.context.browser.new_page()
-    try:
-        friend.goto(link)
-        friend.locator("body[data-state=ready] #chapter").filter(has_text="Вызов друга").wait_for()
-        assert "Утро в порту" in friend.locator("#mission").inner_text()
-        friend.keyboard.press("j")
-        assert "Утро в порту · 0/3" in friend.locator("#log").inner_text()
-    finally:
-        friend.close()
+    return link
+
+
+def postcard(friend: Page, base: str):
+    # Release the sender's scene before opening the invitation in a clean profile.
+    with flight_page(friend.context.browser) as sender:
+        link = send_postcard(sender, base)
+    friend.goto(link)
+    friend.locator("body[data-state=ready] #chapter").filter(has_text="Вызов друга").wait_for()
+    assert "Утро в порту" in friend.locator("#mission").inner_text()
+    friend.keyboard.press("j")
+    assert "Утро в порту · 0/3" in friend.locator("#log").inner_text()
 
 
 def boundary(page: Page, base: str):
@@ -205,13 +235,122 @@ def boundary(page: Page, base: str):
     page.locator("#placeQuery").press("Enter")
     page.locator("#matches button").first.click()
     page.locator("#launch").click()
-    page.wait_for_function("flightLab.regional > 0 && flightLab.radius < 386 && !flightLab.pending")
+    page.wait_for_function("flightLab.regional > 0 && Math.abs(flightLab.lng - 44.65361) < .001 && !flightLab.pending")
     assert page.evaluate("flightLab.mode === 'flying' && flightLab.trip === 'free'")
+
+
+def navigation(page: Page, base: str):
+    """Shift changes airspeed, never distance scaling. A missed gate needs a new approach."""
+    start(page, base, "trip=shore&tier=high")
+    page.keyboard.down("w")
+    page.wait_for_function("!flightLab.auto && flightLab.agl > 1.47")
+    page.keyboard.up("w")
+    page.keyboard.press("g")
+    page.wait_for_function("flightLab.misses > 0")
+    assert page.evaluate("flightLab.score === 0 && flightLab.beacons === 0")
+    page.keyboard.press("t")
+    page.wait_for_function("flightLab.returning")
+    page.wait_for_function("flightLab.beacons === 1")
+    assert page.evaluate("flightLab.auto && flightLab.score >= 100")
+    start(page, base, "at=40.096,43.649&agl=.9&heading=0&tier=high")
+    lat, elapsed = page.evaluate("[flightLab.lat,flightLab.elapsed]")
+    page.keyboard.down("Shift")
+    page.wait_for_function("t=>flightLab.elapsed >= t + 6", arg=elapsed)
+    page.keyboard.up("Shift")
+    assert page.evaluate("lat=>flightLab.speed>305 && flightLab.pace===1 && (flightLab.lat-lat)*111320 < 1750", arg=lat)
+    page.click("#warp")
+    page.wait_for_function("flightLab.pace === 8")
+    page.keyboard.down("a")
+    page.wait_for_function("flightLab.pace === 1 && document.getElementById('warp').getAttribute('aria-pressed') === 'false'")
+    page.keyboard.up("a")
+
+
+def discovery(page: Page, base: str):
+    start(page, base, "at=39.718525,43.580799&agl=.6&heading=0&tier=high")
+    page.wait_for_function("flightLab.visited > 0 && flightLab.sites > 15000")
+    before = page.evaluate("flightLab.area")
+    page.keyboard.down("q")
+    page.wait_for_function("n=>flightLab.area > n", arg=before)
+    page.keyboard.up("q")
+    page.keyboard.press("j")
+    page.click("#log .directory")
+    page.select_option("#siteStatus", "found")
+    assert page.locator("#siteList button.seen").count() > 0
+    page.fill("#siteQuery", "Морской вокзал")
+    assert page.locator("#siteList button.seen").count() == 1
+    counts = page.evaluate("[flightLab.visited, flightLab.area]")
+    page.reload()
+    page.wait_for_function("window.flightLab")
+    assert page.evaluate("[flightLab.visited,flightLab.area]") == counts
+    page.click("#editor")
+    old_link = page.locator("#routeLink").get_attribute("href")
+    page.click("#survey")
+    for group in ("1", "2", "3"):
+        page.select_option("#siteGroup", group)
+        assert page.locator("#siteList button").count() > 0
+    page.select_option("#siteGroup", "1")
+    page.fill("#siteQuery", "Сочи")
+    page.keyboard.press("Enter")
+    page.wait_for_function("chart.dataset.loading === 'false'")
+    assert page.locator("#siteTitle").inner_text() == "Сочи"
+    page.click("#survey")
+    assert page.locator("#routeLink").get_attribute("href") == old_link
+    page.click("#survey")
+    page.select_option("#siteGroup", "1")
+    page.fill("#siteQuery", "Красная Поляна")
+    page.locator("#siteList button").first.click()
+    assert page.locator("#siteTitle").inner_text() == "Красная Поляна"
+    page.click("#siteRoute")
+    assert page.locator("#pinList li").count() == 2 and page.locator("#profile").is_visible()
+    page.click("#launch")
+    page.wait_for_function("flightLab.trip === 'plan' && flightLab.auto")
+
+
+def climate(page: Page, base: str):
+    start(page, base, "trip=free&cycle=1&weather=auto&tier=high", hour=23)
+    page.wait_for_function("flightLab.hour > 23.02")
+    page.click("#settings")
+    page.wait_for_function("flightLab.mode === 'paused'")
+    hour = page.evaluate("flightLab.hour")
+    page.select_option("#weather", "rain")
+    page.wait_for_function("flightLab.weather.rain > .8")
+    assert page.evaluate("flightLab.hour") == hour
+    page.locator("#cycle").uncheck()
+    page.click("#saveSky")
+    page.wait_for_function("flightLab.mode === 'flying'")
+    elapsed = page.evaluate("flightLab.elapsed")
+    page.wait_for_function("t=>flightLab.elapsed > t + 1", arg=elapsed)
+    assert page.evaluate("flightLab.hour") == hour
+    page.keyboard.press("]")
+    page.wait_for_function("h=>Math.abs(flightLab.hour - (h+.5)%24) < .00001", arg=hour)
+
+
+def approach(page: Page, base: str):
+    """The far ridge used to push the Krasnaya Polyana ring below the screen."""
+    start(page, base, "trip=ridge&tier=high")
+    page.keyboard.press("g")
+    page.keyboard.press("g")
+    page.keyboard.down("Shift")
+    try:
+        page.wait_for_function("""() => {
+            const distance = parseFloat(document.getElementById('readout').textContent);
+            return flightLab.beacons === 2 && distance < .9 && distance > .25 &&
+                document.querySelector('.landmark.target:not([hidden])')?.textContent.includes('Красная Поляна');
+        }""", timeout=60000)
+        page.wait_for_function("flightLab.beacons === 3")
+        # A successful pass must not move the camera a whole turn in the next frame.
+        crossed = page.evaluate("flightLab.elapsed")
+        page.wait_for_function("t=>flightLab.elapsed >= t + .45", arg=crossed)
+        assert page.evaluate("t=>flightLab.elapsed < t + 1.4 && flightLab.pace === 32", arg=crossed)
+        page.wait_for_function("flightLab.mode === 'done'", timeout=45000)
+    finally:
+        page.keyboard.up("Shift")
+    assert page.evaluate("flightLab.score === 600 && flightLab.misses === 0")
 
 
 def crossing(page: Page, base: str):
     """Cross the old map edge and stream the full six-beacon Caucasus flight."""
-    start(page, base, "trip=caucasus&tier=high")
+    start(page, base, "trip=caucasus&tier=high&cycle=1&weather=auto")
     assert page.evaluate("flightLab.masks > 0 && flightLab.photos > 0")
     page.evaluate("""() => {
         window.crossing = {requests:0, failed:0, minAgl:Infinity, peak:0, frames:0};
@@ -227,13 +366,18 @@ def crossing(page: Page, base: str):
         };
         collect();
     }""")
+    page.keyboard.press("g")
+    page.keyboard.press("g")
     page.keyboard.down("Shift")
-    page.wait_for_function("flightLab.mode === 'done' && flightLab.settled && !flightLab.pending", timeout=175000)
+    page.wait_for_function("flightLab.mode === 'done' && flightLab.settled && !flightLab.pending", timeout=210000)
     page.keyboard.up("Shift")
     stats = page.evaluate("window.crossing")
     assert stats["requests"] <= 4 and stats["failed"] == 0
     assert stats["minAgl"] >= .11999 and stats["peak"] > 5
-    assert page.evaluate("flightLab.beacons === 6 && flightLab.regional > 0 && Math.abs(flightLab.radius - 385) < 1")
+    assert page.evaluate("flightLab.beacons === 6 && flightLab.regional > 0 && Math.abs(flightLab.radius - 396.25) < .2")
+    assert page.evaluate("flightLab.score === 900 && flightLab.misses === 0")
+    assert page.evaluate("flightLab.weather.cover > .1 && flightLab.hour > 13.6 && flightLab.hour < 15")
+    assert page.evaluate("flightLab.elapsed > 1200 && flightLab.area > 2000")
     print(f"  {page.evaluate('flightLab.backend')}, {stats['frames']} frames, peak {stats['peak']:.2f} km")
 
 
@@ -336,6 +480,13 @@ def touch(page: Page, base: str):
             "type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(points)],
         })
 
+    def tap(selector: str):
+        target = page.locator(selector).first
+        target.scroll_into_view_if_needed()
+        box = target.bounding_box()
+        dispatch("touchStart", (box["x"] + box["width"]/2, box["y"] + box["height"]/2))
+        dispatch("touchEnd")
+
     try:
         start(page, base, "trip=ridge&backend=webgl")
         assert page.evaluate("flightLab.tier === 'low' && flightLab.backend === 'WebGL 2'")
@@ -361,6 +512,16 @@ def touch(page: Page, base: str):
             return map.top >= 0 && map.bottom <= tools.top &&
                 tools.bottom <= panel.getBoundingClientRect().bottom && panel.scrollWidth <= panel.clientWidth;
         }""")
+        tap("#survey")
+        page.locator("#directory").wait_for()
+        assert page.evaluate("panel.scrollWidth <= panel.clientWidth")
+        page.select_option("#siteGroup", "2")
+        page.fill("#siteQuery", "Ачишхо")
+        tap("#siteList button")
+        page.locator("#siteRoute").wait_for()
+        tap("#survey")
+        page.locator("#draft").wait_for()
+        assert page.locator("#pinList li").count() == 5
         page.set_viewport_size({"width": 390, "height": 844})
         page.locator("#pinList li").nth(1).locator("button").first.click()
         page.wait_for_function("+chart.dataset.local > 0 && chart.dataset.loading === 'false'")
@@ -391,29 +552,24 @@ def touch(page: Page, base: str):
 
 def main():
     cases = {case.__name__: case for case in (summit, dance, dive, low, soar, circuit, photograph, postcard, boundary,
-                                             outage, touch, quality, atlas, journey, crossing)}
+                                             outage, touch, quality, atlas, journey, navigation, discovery, climate, approach, crossing)}
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("base")
     cli.add_argument("--cases", choices=cases, nargs="+", default=list(cases))
     cli.add_argument("--shots", type=Path)
     args = cli.parse_args()
+    if args.shots:
+        args.shots.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
-        page = browser.new_page(viewport={"width": 1280, "height": 760})
-        errors: list[str] = []
-        page.on("pageerror", lambda exc: errors.append(str(exc)))
-        page.on("console", lambda msg: errors.append(msg.text) if msg.type in ("error", "warning") else None)
         for name in args.cases:
-            try:
-                cases[name](page, args.base)
-                assert not errors, errors[:3]
-                print(f"{name}: ok", flush=True)
-            except Exception:
-                print(page.evaluate("window.flightLab"), errors[:3], flush=True)
-                raise
-            finally:
-                if args.shots:
-                    page.screenshot(path=args.shots / f"{name}.jpg", quality=92)
+            with flight_page(browser) as page:
+                try:
+                    cases[name](page, args.base)
+                finally:
+                    if args.shots and not page.is_closed():
+                        page.screenshot(path=args.shots / f"{name}.jpg", quality=92)
+            print(f"{name}: ok", flush=True)
         browser.close()
 
 
