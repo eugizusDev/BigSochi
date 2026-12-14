@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from build import SITE, package, save
+from build import SHARED, SITE, package, save
 
 
 def checksums(root: Path) -> dict[str, str]:
@@ -65,6 +65,10 @@ def prepare(work: Path, source: Path, cover: Path | None, brand: bool) -> None:
     save(entry, html.replace("<head>", head))
     with zipfile.ZipFile(work / "switch.zip", "w", zipfile.ZIP_DEFLATED) as z:
         z.write(entry, "polet/index.html")
+    # One-time Apache setup, separate from both the public asset manifest and
+    # the single-file switch. A .htaccess file cannot be verified via HTTP GET.
+    with zipfile.ZipFile(work / "cache-policy.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(SHARED / "flight.htaccess", "polet/.htaccess")
     files = checksums(public)
     check_archives(work, files)
     save(work / "sha256.json", json.dumps(files, indent=2))
@@ -96,6 +100,10 @@ def verify(work: Path, origin: str, live: bool) -> None:
                             raise
                 if response.status != 200 or hashlib.sha256(data).hexdigest() != digest:
                     raise ValueError(f"Mismatch at /{name} (HTTP {response.status})")
+                if live and origin.rstrip("/") == SITE:
+                    policy = response.getheader("Cache-Control", "").lower()
+                    if not {"no-cache", "no-store"}.intersection(d.strip() for d in policy.split(",")):
+                        raise ValueError("The live /polet/ entry can go stale. Check polet/.htaccess.")
         finally:
             connection.close()
 

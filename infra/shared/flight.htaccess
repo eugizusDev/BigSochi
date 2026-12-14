@@ -1,0 +1,7 @@
+# A cached entry page can keep launching the previous release after cutover.
+# Keep validators for 304 responses and leave the asset cache policy alone.
+<IfModule mod_headers.c>
+    <Files "index.html">
+        Header always set Cache-Control "no-cache, must-revalidate"
+    </Files>
+</IfModule>

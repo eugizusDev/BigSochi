@@ -146,6 +146,16 @@ optional JPEG saved from the game with `P` for link previews.
 python infra/shared/flight_release.py out/polet-release --prepare out/flight --brand --cover out/sochi.jpg
 ```
 
+**One-time Apache setup.** The game directory needs `flight.htaccess` as
+`polet/.htaccess` (`cache-policy.zip` relative to the site root). Check for
+existing rules before installing it; merge them if necessary. This sets
+`Cache-Control: no-cache, must-revalidate` on `index.html` so the browser
+revalidates the release pointer even on repeat visits to a deep link.
+Versioned JS, maps and textures retain their normal cache lifetimes. If the
+host serves HTML directly from nginx, set the equivalent policy there.
+`--live` checks the header on the production origin. A previously cached
+page without the header can require one reload when first installing it.
+
 1. Back up the current `polet/index.html` outside the web root. Keep the
    previous release's assets in place for open tabs and rollback.
 2. Upload **only** the ZIPs from `out/polet-release/assets` to a private

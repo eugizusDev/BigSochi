@@ -217,6 +217,7 @@ def main() -> None:
     if "game" not in args.skip:
         subprocess.run([sys.executable, ROOT / "scripts/prepare-sochi-flight.py", dest / "polet",
                         "--work", args.work], check=True)
+        shutil.copyfile(SHARED / "flight.htaccess", dest / "polet/.htaccess")
     for item in (SHARED / "public").glob("*"):
         shutil.copyfile(item, dest / item.name)
     if "package" not in args.skip:
