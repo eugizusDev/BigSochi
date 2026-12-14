@@ -167,7 +167,9 @@ def package(dest: Path, packages: Path) -> None:
         name = parts[0]
         if name == "_next" and "admin" in parts:
             continue
-        if name == "polet" and {"relief", "region", "detail", "satellite", "streets", "startup"}.intersection(parts[1:-1]):
+        if name == "polet" and item.name == "survey.bin":
+            name = "survey"
+        elif name == "polet" and {"relief", "region", "detail", "satellite", "streets", "startup"}.intersection(parts[1:-1]):
             # Raster tiles are already compressed. Leave room for the archive directory.
             if flight_bytes + item.stat().st_size > 4800 * 1024:
                 flight_part += 1

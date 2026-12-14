@@ -98,12 +98,13 @@ def version_app(output: Path) -> None:
     """Keep local imports in sync on hosts that cache JS for several weeks."""
     files = sorted([*output.glob("*.js"), *output.glob("flight/*.js"), output / "flight.css"])
     digest = hashlib.sha256((output / "atlas.json").read_bytes())
+    digest.update((output / "survey.bin").read_bytes())
     for file in files:
         digest.update(file.read_bytes())
     version = digest.hexdigest()[:12]
     for file in [output / "index.html", *files]:
         source = file.read_text(encoding="utf-8")
-        source = re.sub(r"""(['"]\.\.?/(?:[\w./-]+\.(?:js|css)|atlas\.json))(?=['"])""", rf"\1?v={version}", source)
+        source = re.sub(r"""(['"]\.\.?/(?:[\w./-]+\.(?:js|css)|atlas\.json|survey\.bin))(?=['"])""", rf"\1?v={version}", source)
         file.write_text(source, encoding="utf-8", newline="\n")
 
 
@@ -181,6 +182,8 @@ def main() -> None:
         shutil.copyfile(three / "build" / module, output / module)
     shutil.copyfile(three / "LICENSE", output / "THREE-LICENSE.txt")
     import_engine(args.engine, output, three)
+    survey = (WEB / "prototypes/polet/survey.json").read_bytes()
+    (output / "survey.bin").write_bytes(zlib.compress(survey, 9))
     for file in (WEB / "prototypes/polet").iterdir():
         if file.suffix in {".js", ".css", ".html"} or file.name == "atlas.json":
             shutil.copyfile(file, output / file.name)

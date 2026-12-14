@@ -33,3 +33,35 @@ def test_atlas_keeps_all_three_regions_and_distinct_homonyms():
     ]:
         assert any(n == name and k == kind and abs(x - lng) < .02 and abs(y - lat) < .02
                    for _, k, x, y, n in rows)
+
+
+def test_survey_references_and_relative_positions_survive_an_atlas_refresh():
+    survey = json.loads(ATLAS.with_name("survey.json").read_bytes())
+    towns = {key for key, kind, _, _, _ in json.loads(ATLAS.read_bytes())
+             if kind in {"city", "town", "village"}}
+    coast = {"site:" + s for s in ("Аше", "Лоо", "Лазаревское", "Адлер", "Хоста", "Мацеста")}
+    villages = survey["villages"]
+    assert len(villages) == len(towns) + len(coast)
+    assert {row[0] for row in villages} == towns | coast
+    sochi = coast | {"n34043670", "n5331358171"}  # Sochi and Krasnaya Polyana, not their namesakes.
+    assert sochi <= towns | coast
+    ids, kinds = set(), set()
+    for key, area, radius, points in villages:
+        assert 0 <= area < len(survey["districts"])
+        district = survey["districts"][area]
+        if key in sochi:
+            assert district == "городской округ Сочи" and points
+        for obj, kind, dx, dy, name in points:
+            assert re.fullmatch(r"[nw]\d+", obj) and obj not in ids
+            assert math.hypot(dx * .805, dy * 1.112) <= radius + 1
+            assert len(name) <= 54
+            ids.add(obj)
+            kinds.add(kind)
+    assert kinds == {"school", "kinder", "clinic", "pharmacy", "post", "shop", "fuel", "bank",
+                     "townhall", "culture", "sport", "sawmill", "apiary", "building", "roadworks",
+                     "memorial", "temple"}
+    rivers = dict(survey["rivers"])
+    assert len(rivers) == len(survey["rivers"])
+    assert all(name and len(samples) >= 2 for name, samples in rivers.items())
+    assert {"Кубань", "Мзымта", "Сочи"} <= rivers.keys()
+    assert all(34 < x < 46 and 39 < y < 48 for samples in rivers.values() for x, y in samples)
