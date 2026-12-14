@@ -1,7 +1,13 @@
 import { terrain } from './terrain.js';
 import { landscape } from './landscape.js';
-import { atmosphere, fly, keyboard, stick, tuning } from './soaring.js';
-import { courseFrom, editor, layers, mini, plannerCourse, presets, share } from './routes.js';
+import { keyboard, stick, tuning, names, sightStep } from './soaring.js';
+import { createAir, flightDynamics, integrate, landOrLaunch, onPerch, perform } from './sochiAir.js';
+import { expeditions, featured, trials, trialCourse } from './expeditions.js';
+import { postcards } from './postcard.js';
+import { courseFrom, editor, freeFlight, layers, mini, plannerCourse, plannerLink, presets, share } from './routes.js';
+import { SOCHI, solarPosition } from './flight/sun.js';
+import { kmFromSochi, unproject, RANGE_KM } from './flight/range.js';
+import { sochiHour } from './sky.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
@@ -12,12 +18,40 @@ const deg = 180/Math.PI;
 const timer = sec => `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(Math.floor(sec%60)).padStart(2,'0')}`;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const recordKey = id => `bigsochi:flight:3:${id}`;
+const params=new URLSearchParams(location.search);
+const measure=params.get('meter')==='1';
+const constrained=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=2;
+const quality=['high','low'].includes(params.get('tier'))?params.get('tier'):'auto';
+const tier=quality==='auto'?(constrained?'low':'high'):quality;
+const layerControls=[...layers,'route','trees','streams'];
+const numberParam=(name,defaultValue)=>{
+  const raw=params.get(name);
+  return raw?.trim()&&Number.isFinite(Number(raw))?Number(raw):defaultValue;
+};
 
 function record(id) {
   try {
     const r=JSON.parse(localStorage.getItem(recordKey(id))||'{}');
-    return {count:Number(r.count)||0,best:Number(r.best)||0,time:Number(r.time)||0};
+    const c=r.checkpoint;
+    const checkpoint=Number.isInteger(c?.index)&&c.index>0&&Number.isFinite(c.time)&&c.time>0&&
+      Number.isFinite(c.score)&&c.score>=0?c:null;
+    return {count:Number(r.count)||0,best:Number(r.best)||0,time:Number(r.time)||0,checkpoint};
   } catch {return {count:0,best:0,time:0};}
+}
+
+function updateLink(course) {
+  const query=course.id==='plan'||course.id==='free'?share(course):new URLSearchParams({trip:course.id});
+  for(const name of ['meter','wire','tier','backend']) if(params.has(name)) query.set(name,params.get(name));
+  for(const name of ['camera','weather','surface','scale']) {
+    const select=$(name);
+    const initial=[...select.options].find(o=>o.defaultSelected)??select.options[0];
+    if(select.value!==initial.value) query.set(name,select.value);
+  }
+  if(params.has('hour')||$('hour').value!==$('hour').defaultValue) query.set('hour',$('hour').value);
+  const hidden=layerControls.filter(id=>!$(id).checked);
+  if($('radar').hidden) hidden.push('radar');
+  if(hidden.length) query.set('hide',hidden.join(','));
+  if(location.search!=='?'+query) history.replaceState(null,'',location.pathname+'?'+query);
 }
 
 let noteTimeout;
@@ -29,16 +63,24 @@ function notify(text) {
 
 function setupInput(game) {
   const held=new Set(),pad=$('view');
-  const shortcuts=new Map([['KeyJ','journal'],['KeyM','editor'],['KeyP','photo'],['KeyR','roll'],['Space','play'],['KeyT','follow']]);
+  const shortcuts=new Map([['KeyJ','journal'],['KeyM','editor'],['KeyP','photo'],['KeyR','roll'],['KeyF','figure'],
+    ['KeyE','land'],['KeyV','changeView'],['Space','play'],['KeyT','follow'],['KeyN','toggleRadar']]);
   let origin=null,offset=stick(0,0,1);
   const release=()=>{origin=null;offset=stick(0,0,1);};
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||$('panel').open) return;
+    if(e.code==='BracketLeft'||e.code==='BracketRight') {
+      e.preventDefault();
+      $('hour').value=(Number($('hour').value)+(e.code==='BracketRight'?.5:23.5))%24;
+      $('hour').dispatchEvent(new Event('input'));
+      $('hour').dispatchEvent(new Event('change'));
+      return;
+    }
     if(shortcuts.has(e.code)) {
       if(e.code==='Space' && e.target.matches('button:focus-visible')) return;
       e.preventDefault();
       if(!e.repeat) $(shortcuts.get(e.code)).click();
-    } else if(['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight'].includes(e.code)||e.code.startsWith('Arrow')) {
+    } else if(['KeyW','KeyS','KeyA','KeyD','KeyZ','KeyX','KeyQ','ShiftLeft','ShiftRight'].includes(e.code)||e.code.startsWith('Arrow')) {
       e.preventDefault();held.add(e.code);
     }
   });
@@ -54,32 +96,22 @@ function setupInput(game) {
   pad.onlostpointercapture=release;
   $('boost').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);held.add('boost');};
   $('boost').onlostpointercapture=()=>held.delete('boost');
-  window.addEventListener('blur',()=>{if(game.mode==='flying') game.setMode('paused');});
+  $('sight').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);held.add('KeyQ');};
+  $('sight').onlostpointercapture=()=>held.delete('KeyQ');
+  $('toggleRadar').onclick=()=>{
+    $('radar').hidden=!$('radar').hidden;
+    $('toggleRadar').setAttribute('aria-pressed',String(!$('radar').hidden));
+    updateLink(game.course);
+    game.dirty=true;
+  };
+  window.addEventListener('blur',()=>{held.clear();release();if(game.mode==='flying') game.setMode('paused');});
   const boost=()=>held.has('boost')||keyboard(held).boost;
   return {
-    clear:()=>{held.clear();release();},boost,
+    clear:()=>{held.clear();release();},boost,sight:()=>held.has('KeyQ'),
     input:()=>{
       const keys=keyboard(held);
-      return {turn:clamp(keys.turn+offset.turn,-1,1),climb:clamp(keys.climb+offset.climb,-1,1),boost:boost()};
-    },
-  };
-}
-
-function createAir(map) {
-  const metres=p=>({x:p.x*1000,z:p.z*1000});
-  const heightAt=({x,z})=>map.ground(x/1000,z/1000)*1000;
-  const thermals=map.cities.map(metres).map(p=>({...p,groundM:heightAt(p),normal:{x:0,y:1,z:0},bareness:.9}));
-  const air=atmosphere({heightAt,thermals:()=>thermals});
-  return {
-    set({hour,weather}) {
-      const high=hour==='day';
-      const cover={clear:.08,mist:.65,fog:1}[weather];
-      air.update({x:-.4,y:high?.86:hour==='night'?-.6:.34,z:.32},0,
-        {cover,rain:weather==='fog'?.85:0,windX:4,windZ:-7});
-    },
-    lift(pilot) {
-      const at=metres(pilot),base=heightAt(at);
-      return air.liftAt(at,base+pilot.agl*1000,base);
+      const trim=(+held.has('KeyX')-held.has('KeyZ'))*.255;
+      return {turn:clamp((keys.turn||trim)+offset.turn,-1,1),climb:clamp(keys.climb+offset.climb,-1,1),boost:boost()};
     },
   };
 }
@@ -93,6 +125,7 @@ function capture(state) {
   if(course.id!=='plan') {
     const r=record(course.id);
     r.count=Math.max(r.count,state.index);
+    r.checkpoint=complete?null:{index:state.index,score:state.score,time:state.elapsed};
     if(complete) {
       r.best=Math.max(state.score,r.best);
       r.time=r.time?Math.min(r.time,state.elapsed):state.elapsed;
@@ -128,43 +161,51 @@ function track(state,step,dt) {
   pilot.bank+=(clamp(aim*1.7,-.72,.72)-pilot.bank)*smooth;
 }
 
-function advance(state,map,air,dt) {
+function steer(state,map,input,{next,before}) {
   const {pilot:p,course}=state;
-  const input=state.controls.input();
-  state.elapsed+=dt;
-  if(p.roll) {p.roll+=dt*1.1;if(p.roll>=1)p.roll=0;}
-  if(input.turn && state.auto) {state.autopilot(false);notify('Свободный полёт · T — вернуться на маршрут');}
-  const lift=air.lift(p);
-  state.lift=lift>3;
-  const ground=map.ground(p.x,p.z)*1000;
-  const old=map.ll(p);
-  const next=fly({lngLat:old,altitudeM:ground+p.agl*1000,headingDeg:p.heading*deg,
-    speedMs:p.speed,bankDeg:p.bank*tuning.maxBankDeg},input,dt,ground);
-  p.speed=next.speedMs;
-  p.agl=clamp((next.altitudeM-ground+lift*dt)*.001,.18,4.2);
-  if(state.auto) {
-    if(!input.climb) p.agl+=(course.height-p.agl)*(1-Math.exp(-dt*1.5));
-    track(state,dt*course.length/course.seconds*(p.speed/tuning.cruiseMs),dt);
-    return;
-  }
-  // Keep the original turn radius at low speeds. Compress longer transfers
-  // across the 112 km region in proportion to the size of the selected course.
-  const pace=clamp(course.length/11,1,4.5);
-  const pos=map.point(next.lngLat.map((v,i)=>old[i]+(v-old[i])*pace));
+  // Keep the original turning circle and aerobatics at cruise. Time compression
+  // ramps in only for sustained boosts on long crossings.
+  state.pace=input.boost&&!state.figure&&!course.trial?1+clamp((p.speed-160)/13,0,12):1;
+  const pos=map.point(next.lngLat.map((v,i)=>before.lngLat[i]+(v-before.lngLat[i])*state.pace));
   if(!map.inside(pos)) {
-    p.heading=angle(p,state.goal());p.bank=0;
-    state.setMode('paused');notify('Граница карты · курс на маяк');
+    p.heading=angle(p,state.home);p.bank=0;
+    state.figure=null;
+    notify(`Предел ${RANGE_KM} км · курс на Сочи`);
     return;
   }
   p.x=pos.x;p.z=pos.z;p.heading=next.headingDeg/deg;p.bank=next.bankDeg/tuning.maxBankDeg;
-  if(distance(p,state.goal())<clamp(course.length*.012,.025,.42)) capture(state);
+  p.agl=Math.max(tuning.clearanceM/1000,next.altitudeM/1000-map.ground(p.x,p.z));
+  if(state.goal()&&distance(p,state.goal())<clamp(course.length*.012,.025,.42)) capture(state);
+}
+
+function advance(state,map,air,dt) {
+  const {pilot:p,course}=state;
+  const input=state.controls.input();
+  state.motionTime+=dt;
+  state.sight=sightStep(state.sight,state.controls.sight(),dt,reduced);
+  if(state.perch&&onPerch(state,air,input,dt,reduced,notify)) return;
+  state.elapsed+=dt;
+  if(input.turn&&state.auto&&!state.figure) {
+    state.autopilot(false);
+    notify('Свободный полёт · T — вернуться на маршрут');
+  }
+  const motion=integrate(state,map,air,input,dt,notify);
+  if(state.auto) {
+    const change=(motion.next.altitudeM-motion.before.altitudeM)/1000;
+    p.agl=clamp(p.agl+change,tuning.clearanceM/1000,4.2);
+    if(!input.climb&&!state.figure) p.agl+=(course.height-p.agl)*(1-Math.exp(-dt*1.5));
+    state.pace=course.length*1000/course.seconds/tuning.cruiseMs;
+    track(state,dt*state.pace*p.speed/1000,dt);
+  } else steer(state,map,input,motion);
+  state.book.advance(state,input,dt);
 }
 
 function createFlight(map,air) {
-  const state={mode:'ready',dirty:true,auto:true};
+  const state={mode:'ready',dirty:true,auto:true,home:map.point([SOCHI.lonDeg,SOCHI.latDeg]),book:expeditions(map,notify)};
   const controls=setupInput(state);
   const goal=()=>state.course.stops[state.index];
   function autopilot(enabled) {
+    if(enabled&&(!goal()||state.perch||state.figure)) return;
     if(enabled && !state.auto && goal()) {
       const limit=goal().pathIndex;
       let candidate=limit;
@@ -182,68 +223,197 @@ function createFlight(map,air) {
     state.mode=mode;document.body.dataset.state=mode;
     state.dirty=true;controls.clear();
     $('play').textContent={ready:'Начать полёт',flying:'Пауза',paused:'Продолжить',done:'Ещё раз'}[mode];
-    $('aim').disabled=$('follow').disabled=mode==='done';
-    $('roll').disabled=$('boost').disabled=mode!=='flying';
+    $('share').textContent=state.feathers?'Бросить вызов':'Поделиться';
+    $('aim').disabled=mode==='done';
+    $('follow').disabled=mode==='done'||state.course.id==='free';
+    $('sight').disabled=$('roll').disabled=$('boost').disabled=$('figure').disabled=$('land').disabled=mode!=='flying';
+    if(mode!=='flying') state.sight=0;
   }
-  function reset(course) {
-    const look=course.path.find(p=>p.at>Math.min(course.length*.04,.32))??course.path.at(-1);
-    const pilot={...course.start,agl:course.height,speed:tuning.cruiseMs,heading:angle(course.start,look),bank:0,roll:0};
-    Object.assign(state,{course,pilot,index:0,elapsed:0,score:0,rolled:false,track:1,lift:false,auto:true});
-    setMode('ready');autopilot(true);
-    $('planner').href='/plan?'+share(course);
-    history.replaceState(null,'',course.id==='plan'?'?'+share(course):`?trip=${course.id}`);
+  function reset(course,checkpoint=null) {
+    const free=course.id==='free';
+    const index=checkpoint?.index??0,previous=course.stops[index-1];
+    const start=previous??course.start;
+    const look=course.path.find(p=>p.at>start.at+Math.min(course.length*.04,.32))??course.path.at(-1);
+    const heading=free?course.heading/deg:angle(start,look);
+    const pilot={...start,agl:course.height,speed:tuning.cruiseMs,heading,bank:0};
+    Object.assign(state,flightDynamics(),{course,pilot,index,elapsed:checkpoint?.time??0,motionTime:0,score:checkpoint?.score??0,rolled:false,
+      track:(previous?.pathIndex??0)+1,auto:true,run:null,result:null,feathers:0});
+    setMode('ready');autopilot(!free);
+    document.body.classList.toggle('trial',!!course.trial);
+    $('aim').textContent=course.focus?'К цели':free?'К Сочи':'К маяку';
+    $('follow').hidden=$('track').hidden=free;
+    plannerLink($('planner'),course);
+    updateLink(course);
   }
   $('play').onclick=()=>{
     if(state.mode==='done') reset(state.course);
     setMode(state.mode==='flying'?'paused':'flying');
   };
   $('reset').onclick=()=>reset(state.course);
-  $('aim').onclick=()=>{autopilot(false);state.pilot.heading=angle(state.pilot,goal());state.pilot.bank=0;};
-  $('follow').onclick=()=>autopilot(!state.auto);
-  $('roll').onclick=()=>{
-    if(state.mode!=='flying'||state.pilot.roll) return;
-    state.pilot.roll=.001;
-    if(!state.rolled){state.score+=10;state.rolled=true;notify('Бочка · +10');}
+  $('aim').onclick=()=>{
+    if(state.perch||state.figure) return;
+    autopilot(false);state.pilot.heading=angle(state.pilot,goal()??state.course.focus??state.home);state.pilot.bank=0;
   };
-  Object.assign(state,{reset,setMode,goal,autopilot,controls,advance:dt=>advance(state,map,air,dt)});
+  $('follow').onclick=()=>autopilot(!state.auto);
+  $('roll').onclick=()=>perform(state,true,notify);
+  $('figure').onclick=()=>perform(state,false,notify);
+  $('land').onclick=()=>landOrLaunch(state,air,notify);
+  $('changeView').onclick=()=>{
+    const view=$('camera');
+    view.selectedIndex=(view.selectedIndex+1)%view.options.length;
+    view.dispatchEvent(new Event('change'));
+    notify(view.selectedOptions[0].textContent);
+  };
+  function updateHUD() {
+    air.sample(state);
+    state.book.record(state);
+    display(state,map);
+  }
+  Object.assign(state,{reset,setMode,goal,autopilot,controls,updateHUD,advance:dt=>advance(state,map,air,dt)});
   return state;
 }
 
-function display(state,map) {
+function mission(state) {
   const {course,index,pilot,mode}=state;
   const goal=state.goal(),ready=mode==='ready';
+  const intro=ready&&course.id!=='free';
+  $('title').hidden=!intro;
+  $('destination').hidden=intro;
+  if(state.perch) {
+    const {phase,top}=state.perch;
+    $('chapter').textContent=phase==='sitting'?`Осмотр · ${state.survey.size}/12`:phase==='settling'?'Посадка':'Взлёт';
+    $('destination').textContent=top.name;
+    $('readout').textContent=`${Math.round(top.groundM)} м над морем · смотрите по сторонам`;
+    return;
+  }
+  if(course.trial) {
+    const challenge=course.beat?`Вызов друга · перья: ${course.beat}/3`
+      :course.trial===featured()?'Вылет дня · ручной полёт':'Испытание · ручной полёт';
+    $('chapter').textContent=mode==='done'?'Результат':mode==='paused'?'Пауза':challenge;
+    $('destination').textContent=course.title;
+    $('readout').textContent=state.book.describe(state);
+    return;
+  }
+  if(course.id==='free') {
+    const {lat,lng}=unproject(pilot);
+    $('chapter').textContent=ready?'Крылья Сочи':mode==='paused'?'Пауза':state.figure?names[state.figure.kind]
+      :state.aero.stoop>.1?'Пике':state.controls.boost()?'Ускорение':state.liftMs>3?'Парение':'Кавказ и Чёрное море';
+    $('destination').textContent=course.title;
+    $('readout').textContent=`${lat.toFixed(4)}° с. ш. · ${lng.toFixed(4)}° в. д.`;
+    return;
+  }
   const delta=goal ? diff(angle(pilot,goal)-pilot.heading)*deg : 0;
   const turn=Math.abs(delta)<5?'прямо':`${Math.round(Math.abs(delta))}° ${delta>0?'вправо':'влево'}`;
-  const detail=state.controls.boost()?'Ускорение':state.lift?'Восходящий поток':state.auto?'Автопилот':turn;
-  $('chapter').textContent=ready?`Большой Сочи  /  ${course.title}`:`${course.title} · ${index}/${course.stops.length} · ${state.score} очков`;
-  $('mission').textContent=ready?'Крылья Сочи':mode==='done'?'Маршрут пройден':goal.name;
+  const detail=state.controls.boost()?'Ускорение':state.liftMs>3?'Восходящий поток':state.auto?'Автопилот':turn;
+  $('chapter').textContent=ready?`${course.regional?'Кавказ и Чёрное море':'Большой Сочи'}  /  ${course.title}`:`${course.title} · ${index}/${course.stops.length} · ${state.score} очков`;
+  if(!intro) $('destination').textContent=mode==='done'?'Маршрут пройден':goal.name;
   $('readout').textContent=ready?`${(course.distanceM/1000).toFixed(1)} км · ${course.stops.length} маяк${['','а','а','а'][course.stops.length-1]??'ов'} · ${timer(Math.round(course.seconds))}`
     : goal?`${distance(pilot,goal).toFixed(2)} км · ${mode==='paused'?'Пауза':detail}`:`Ваш результат: ${state.score} очков за ${timer(state.elapsed)}`;
+  const progress=mode==='done'?1:state.auto?(course.path[state.track-1]?.at??0)/course.length:index/course.stops.length;
+  $('travelled').style.width=`${100*progress}%`;
+}
+
+function display(state,map) {
+  const {pilot,mode}=state;
+  mission(state);
+  const radius=kmFromSochi(unproject(pilot));
+  $('radius').hidden=!!state.course.trial||radius<40&&state.auto;
+  $('radius').textContent=`${radius.toFixed(1)} км от Сочи · радиус ${RANGE_KM} км`;
   $('height').textContent=`${Math.round(pilot.agl*1000)} м`;
+  $('speed').textContent=`${Math.round(pilot.speed)} м/с`;
+  $('lift').textContent=state.liftMs>1?`Поток +${state.liftMs.toFixed(1)} м/с`:state.pace>1.1?`Темп ×${state.pace.toFixed(1)}`:'Скорость';
+  const sitting=state.perch?.phase==='sitting';
+  $('land').hidden=!(state.perch||state.site)||!!state.course.trial;
+  $('land').textContent=sitting?'Взлететь':state.perch?'…':'Сесть';
+  $('land').disabled=mode!=='flying'||!!state.perch&&!sitting;
+  $('roll').disabled=$('figure').disabled=$('boost').disabled=mode!=='flying'||!!state.perch;
+  $('aim').disabled=mode==='done'||!!state.perch||!!state.figure;
+  $('follow').disabled=mode==='done'||!!state.perch||state.course.id==='free';
   $('heading').textContent=`${(Math.round(pilot.heading*deg)%360+360)%360}°`;
   $('clock').textContent=timer(state.elapsed);
   $('boost').setAttribute('aria-pressed',String(state.controls.boost()&&mode==='flying'));
-  const progress=mode==='done'?1:state.auto?(course.path[state.track-1]?.at??0)/course.length:index/course.stops.length;
-  $('travelled').style.width=`${100*progress}%`;
-  mini(map,state);
+  $('sight').setAttribute('aria-pressed',String(state.sight>0));
+  if(!$('radar').hidden) mini(map,state);
 }
 
 function panels(state,map,all) {
   const panel=$('panel');
   let resume=false;
   function open(id,title) {
-    resume=state.mode==='flying';
-    if(resume) state.setMode('paused');
+    if(!panel.open) resume=state.mode==='flying';
+    if(state.mode==='flying') state.setMode('paused');
     $('dialog-title').textContent=title;
-    for(const key of ['routes','log','atlas','sky','guide']) $(key).hidden=key!==id;
-    panel.showModal();panel.scrollTop=0;
+    for(const key of ['routes','log','atlas','sky','guide','postcard']) $(key).hidden=key!==id;
+    if(!panel.open) panel.showModal();
+    panel.scrollTop=0;
   }
   panel.onclose=()=>{if(resume&&state.mode==='paused')state.setMode('flying');};
-  $('close').onclick=$('saveSky').onclick=()=>panel.close();
+  $('close').onclick=()=>panel.close();
+  postcards(state,open);
   $('help').onclick=()=>open('guide','Как летать');
-  $('settings').onclick=()=>open('sky','Небо, камера и слои');
+  $('settings').onclick=()=>{
+    $('quality').value=quality;
+    $('saveSky').textContent='Вернуться в полёт';
+    open('sky','Небо, камера и слои');
+  };
+  $('quality').onchange=()=>{
+    $('saveSky').textContent=$('quality').value===quality?'Вернуться в полёт':'Сменить качество и начать заново';
+  };
+  $('saveSky').onclick=()=>{
+    const next=$('quality').value;
+    if(next===quality) {panel.close();return;}
+    // The texture rings, forest strategy and render attachments are sized at
+    // startup. Reopen this same course and restore the chosen presentation.
+    const url=new URL(location.href);
+    if(next==='auto') url.searchParams.delete('tier');
+    else url.searchParams.set('tier',next);
+    url.searchParams.set('hour',$('hour').value);
+    location.replace(url);
+  };
+  function continueButton(course) {
+    const c=record(course.id).checkpoint;
+    if(!c||!course.stops[c.index]) return [];
+    const b=document.createElement('button');
+    b.className='resume';
+    b.textContent=`Продолжить · ${course.stops[c.index-1].name} → ${course.stops[c.index].name}`;
+    b.onclick=()=>{state.reset(course,c);state.setMode('flying');panel.close();};
+    return [b];
+  }
   $('missions').onclick=()=>{
-    $('routes').replaceChildren(...all.map(course=>{
+    const free=document.createElement('button');
+    free.textContent='Свободный полёт';
+    const hint=document.createElement('small');
+    hint.textContent='Без маяков с текущей позиции · до 400 км от Сочи';
+    free.append(hint);
+    free.classList.toggle('active',state.course.id==='free'&&!state.course.trial);
+    free.onclick=()=>{
+      const {pilot}=state;
+      state.reset(freeFlight(map,unproject(pilot),pilot.heading*deg,Math.max(.12,pilot.agl)));
+      panel.close();
+    };
+    const today=featured();
+    const trialButton=(trial,daily=false)=>{
+      const b=document.createElement('button'),note=document.createElement('small');
+      b.textContent=daily?`Вылет дня · ${trial.title}`:`${trial.title} · ${state.book.best(trial.id)}/3`;
+      b.classList.toggle('daily',daily);
+      b.classList.toggle('active',state.course.trial===trial);
+      note.textContent=daily?state.book.dailyProgress():trial.task;b.append(note);
+      b.onclick=()=>{
+        state.reset(trialCourse(map,trial));
+        if(daily||trial.id==='photo') {
+          $('hour').value=trial.id==='photo'?9:13;
+          $('weather').value='clear';
+          if(trial.id==='photo') $('buildings').checked=true;
+          $('hour').dispatchEvent(new Event('input'));
+          updateLink(state.course);
+        }
+        panel.close();
+      };
+      return b;
+    };
+    const heading=document.createElement('h3');
+    heading.textContent='Испытания · ручной полёт';
+    $('routes').replaceChildren(trialButton(today,true),free,...all.flatMap(course=>{
       const b=document.createElement('button');
       b.classList.toggle('active',state.course===course);
       b.textContent=course.title;
@@ -251,12 +421,14 @@ function panels(state,map,all) {
       hint.textContent=`${(course.distanceM/1000).toFixed(1)} км · ${course.stops.map(s=>s.name).join(' → ')}`;
       b.append(hint);
       b.onclick=()=>{state.reset(course);panel.close();};
-      return b;
-    }));
+      return [b,...continueButton(course)];
+    }),heading,...trials.filter(t=>t!==today).map(t=>trialButton(t)));
     open('routes','Выберите вылет');
   };
+  const show=editor(map,state,all,panel,open);
   $('journal').onclick=()=>{
     $('log').replaceChildren();
+    state.book.journal($('log'),show);
     for(const course of all.filter(c=>c.id!=='plan')) {
       const r=record(course.id);
       const title=document.createElement('h3');
@@ -265,65 +437,111 @@ function panels(state,map,all) {
       p.textContent=course.stops.slice(0,r.count).map(s=>s.name).join(' · ')||'Нет открытых маяков';
       const info=document.createElement('small');
       info.textContent=r.best?`Рекорд: ${r.best} очков. Лучшее время: ${timer(r.time)}`:'';
-      $('log').append(title,p,info);
+      $('log').append(title,p,info,...continueButton(course));
     }
     open('log','Журнал полётов');
   };
-  editor(map,state,all,panel,open);
 }
 
 function animate(world,state,map) {
-  $('photo').onclick=()=>{
+  state.frame=()=>{
     world.draw(state,reduced,true);
+    state.dirty=true;
+    return world.renderer.domElement;
+  };
+  $('photo').onclick=()=>{
     const link=document.createElement('a');
     link.download=`sochi-${Date.now()}.jpg`;
-    link.href=world.renderer.domElement.toDataURL('image/jpeg',.94);
-    link.click();state.dirty=true;
+    link.href=state.frame().toDataURL('image/jpeg',.94);
+    link.click();
+    if(state.course.trial?.id==='photo') state.book.photograph(state,world.shot(state.pilot));
   };
-  let last=0,hud=0;
+  let last=0,hud=0,since=0,frames=0,fps=0;
   window.addEventListener('resize',()=>{state.dirty=true;});
-  world.renderer.domElement.addEventListener('webglcontextlost',()=>{
+  world.renderer.onDeviceLost=()=>{
     world.renderer.setAnimationLoop(null);
     $('readout').textContent='Связь с GPU потеряна. Обновите страницу для нового полёта.';
     for(const b of document.querySelectorAll('button')) b.disabled=true;
-  });
+  };
   world.renderer.setAnimationLoop(time=>{
     const dt=Math.max(0,Math.min(.25,(time-last)/1000));
     last=time;
-    if(state.mode!=='flying'&&!state.dirty) return;
+    if(state.mode!=='flying'&&!state.dirty&&!world.dirty) return;
     if(state.mode==='flying') {
       world.adaptResolution(dt);
       const steps=Math.ceil(dt/.025);
       for(let i=0;i<steps&&state.mode==='flying';i++) state.advance(dt/steps);
     }
-    if(state.dirty||time-hud>120) {display(state,map);hud=time;}
-    world.draw(state,reduced);state.dirty=false;
+    if(state.dirty||time-hud>120) {state.updateHUD();hud=time;}
+    world.draw(state,reduced,false,dt);state.dirty=false;
+    if(measure) {
+      frames++;
+      if(time-since>1000) {fps=Math.round(frames*1000/(time-since));since=time;frames=0;}
+      const {pilot}=state;
+      const stats=world.stats();
+      window.flightLab={...stats,fps,...unproject(pilot),ground:map.ground(pilot.x,pilot.z),agl:pilot.agl,
+        heading:pilot.heading*deg,speed:pilot.speed,stoop:state.aero.stoop,bank:pilot.bank,lift:state.liftMs,
+        perch:state.perch?.phase,site:state.site?.name,figure:state.figure?.kind,score:state.score,auto:state.auto,
+        trial:state.course.trial?.id,run:state.run,view:$('camera').value,columns:state.columns.length,
+        survey:state.survey.size,elapsed:state.elapsed,sight:state.sight,found:state.book.found.size,
+        radius:kmFromSochi(unproject(pilot)),mode:state.mode,beacons:state.index,trip:state.course.id};
+      $('meter').textContent=`${stats.backend} · ${fps} fps · ${stats.resident} тайлов · ${stats.patches} участков`;
+    }
   });
 }
 
 async function boot() {
-  const map=await terrain(),air=createAir(map);
-  const [world,custom]=await Promise.all([landscape($('view'),map),plannerCourse(map,notify)]);
+  const map=await terrain(tier),air=createAir(map);
+  const config={tier,wire:params.get('wire')==='1',forceWebGL:params.get('backend')==='webgl'};
+  const [world,custom]=await Promise.all([landscape($('view'),map,config),plannerCourse(map,notify)]);
   const all=presets.map(([id,title,points])=>courseFrom(map,points.map(([lng,lat,name])=>({lng,lat,name})),id,title));
   if(custom) all.unshift(custom);
   const state=createFlight(map,air);
-  const trip=new URLSearchParams(location.search).get('trip');
-  state.reset(custom??all.find(c=>c.id===trip)??all[0]);
+  const trip=params.get('trip');
+  let initial=custom??all.find(c=>c.id===trip)??all[0];
+  const trial=trials.find(t=>t.id===params.get('trial'));
+  if(!custom&&trial) {
+    initial=trialCourse(map,trial);
+    const beat=numberParam('beat',0);
+    if([1,2,3].includes(beat)) initial.beat=beat;
+  }
+  else if(!custom&&(trip==='free'||params.has('at'))) {
+    const pair=params.get('at')?.split(',').map(Number)??[];
+    const point=pair.length===2?map.point(pair):state.home;
+    if(map.inside(point)) initial=freeFlight(map,unproject(point),numberParam('heading',0)%360,clamp(numberParam('agl',.65),.12,6.5));
+    else notify('Выберите старт в пределах 400 км от Сочи.');
+  }
+  // Like Yaraltay, open in daylight on a night visit. "Now" always restores
+  // actual Sochi time; explicit hours, including midnight, take precedence.
+  const now=sochiHour();
+  $('hour').defaultValue=solarPosition(new Date(),now).elevationDeg<0?13:now;
+  $('hour').value=numberParam('hour',initial.trial?.id==='photo'?9:$('hour').defaultValue);
+  for(const id of ['scale','weather','camera']) {
+    if([...$(id).options].some(o=>o.value===params.get(id))) $(id).value=params.get(id);
+  }
+  $('radar').hidden=params.get('hide')?.split(',').includes('radar')??false;
+  $('toggleRadar').setAttribute('aria-pressed',String(!$('radar').hidden));
+  state.reset(initial);
   panels(state,map,all);
   $('play').disabled=$('reset').disabled=false;
-  function configure() {
-    const options={hour:$('hour').value,weather:$('weather').value,scale:Number($('scale').value),
-      bird:$('camera').value==='bird',surface:$('surface').value};
-    for(const name of [...layers,'route']) options[name]=$(name).checked;
+  $('backend').textContent=`${world.backend} · ${tier==='high'?'Высокое качество':'Экономный режим'}`;
+  function configure(event) {
+    const options={hour:Number($('hour').value),weather:$('weather').value,scale:Number($('scale').value),
+      camera:$('camera').value,bird:$('camera').value!=='eye',surface:$('surface').value};
+    $('time').textContent=timer(Math.round(options.hour*60));
+    for(const name of layerControls) options[name]=$(name).checked;
     world.configure(options);air.set(options);
-    $('planner').href='/plan?'+share(state.course);
-    if(state.course.id==='plan') history.replaceState(null,'','?'+share(state.course));
+    plannerLink($('planner'),state.course);
+    if(event?.type!=='input') updateLink(state.course);
     state.dirty=true;
   }
-  for(const name of ['hour','weather','scale','camera','surface',...layers,'route']) $(name).onchange=configure;
+  $('hour').oninput=configure;
+  $('hour').onchange=()=>updateLink(state.course);
+  $('now').onclick=()=>{$('hour').value=sochiHour();configure();};
+  for(const name of ['weather','scale','camera','surface',...layerControls]) $(name).onchange=configure;
   configure();animate(world,state,map);
 }
 boot().catch(error=>{
-  $('readout').textContent='Не удалось загрузить рельеф. Проверьте подключение и поддержку WebGL 2.';
+  $('readout').textContent='Не удалось загрузить рельеф. Проверьте подключение и поддержку WebGPU или WebGL 2.';
   console.error(error);
 });

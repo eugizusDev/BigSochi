@@ -1,8 +1,8 @@
 * { box-sizing: border-box }
-:root { color-scheme: dark; font: 15px/1.45 system-ui,sans-serif; --ink: #0c3038; --sun: #ffce75; --glass: #0b2b35df }
-body { margin: 0; color: #fffdf6; background: #315964; overflow: hidden }
+:root { color-scheme: dark; font: 15px/1.45 var(--font-text,system-ui,sans-serif); --ink: #142831; --sun: #ffda91; --glass: #09222ce0 }
+body { margin: 0; color: #fffaf0; background: #09222c; overflow: hidden }
 #view, main, main::before { position: fixed; inset: 0 }
-#view { touch-action: none; cursor: grab; background: linear-gradient(#529aba88,#15373d55), url(/hero/hero-poster.jpg) center/cover }
+#view { touch-action: none; cursor: grab; background: linear-gradient(#529aba,#15373d) }
 #view:active { cursor: grabbing }
 main { pointer-events: none; --pad: clamp(14px, 3vw, 46px); padding: max(env(safe-area-inset-top), var(--pad)) var(--pad) }
 main::before { content: ''; background: linear-gradient(#0725347d,transparent 42%,transparent 66%,#062833bf),radial-gradient(ellipse at 2% 20%,#082d4590,transparent 47%); z-index: -1 }
@@ -15,12 +15,12 @@ button:disabled { opacity: .6; cursor: default }
 button[aria-pressed=true], button:active, #play { color: var(--ink); background: var(--sun) }
 header, nav, footer, .commands, .tricks, .home, .gauges { display: flex; align-items: center; gap: 7px }
 header, footer { justify-content: space-between }
-.home { font-size: 19px; font-weight: 800; letter-spacing: -.7px; text-decoration: none }
-.home svg { color: var(--sun) }
+.home { font:600 19px/1 var(--wordmark,system-ui,sans-serif); gap:.5em; letter-spacing:-.055em; text-decoration:none }
 #help, #reset, #close { padding: 0; width: 44px; font-size: 20px; flex-shrink: 0 }
 #brief { position: absolute; top: calc(76px + var(--pad) + env(safe-area-inset-top)); text-shadow: 0 1px 5px #0e2e43aa,0 1px 22px #172f35a8; max-width: min(60vw,690px) }
 .label { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .14em }
-h1,h2 { font: 500 clamp(36px,5.6vw,82px)/1.07 Georgia,serif; letter-spacing: -.045em; margin: .13em 0 }
+h1,h2 { font:500 clamp(36px,5.6vw,82px)/1.07 var(--font-text,system-ui,sans-serif); letter-spacing:-.055em; margin:.19em 0; text-wrap:balance; overflow-wrap:anywhere }
+h1 em { font:italic 500 1.18em/.85 var(--italic,Georgia,serif); letter-spacing:-.035em }
 body:not([data-state=ready]) h1 { font-size: clamp(30px,3.8vw,60px) }
 #readout { font-size: clamp(15px,1.3vw,20px); font-weight: 560; font-variant-numeric: tabular-nums }
 #radar { position: absolute; right: var(--pad); top: calc(var(--pad) + 72px + env(safe-area-inset-top)); width: clamp(125px,14vw,194px); aspect-ratio: 1; padding: 0; border-radius: 50%; overflow: hidden; box-shadow: 0 8px 36px #071e3633; border: 3px solid #ffffffac }
@@ -30,12 +30,41 @@ footer { position: absolute; left: var(--pad); right: var(--pad); bottom: max(45
 .gauges strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums }
 .gauges small { font-size: 10px; text-transform: uppercase; letter-spacing: .08em }
 #play { min-width: 130px; font-size: 16px; min-height: 50px }
-#boost { touch-action: none }
-#keys, #touch { position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); width: 100%; left: 0; text-align: center; font-size: 12px; color: #fbffff; margin: 0; text-shadow: 0 1px 4px #123 }
+#boost,#sight { touch-action:none }
+#sight { padding-inline:11px }
+#changeView { width:44px; padding:0; flex-shrink:0 }
+#changeView svg { vertical-align:middle }
+#land:not(:disabled) { background:#ffdf9a; color:var(--ink) }
+#lift { min-width:85px; display:block }
+.gauges div { white-space:nowrap }
+body[data-state=flying] #planner, body[data-state=flying] #share, body:not([data-state]) #planner { display:none }
+body[data-state=flying] #brief { max-width:min(54vw,550px) }
+body[data-state=flying] h1 { font-size:clamp(26px,3vw,46px) }
+body[data-state=flying] #readout { font-size:15px }
+@media(min-width:761px) {
+  body.trial #brief { max-width:min(43vw,555px) }
+  body.trial[data-state=ready] h1 { font-size:clamp(32px,4.2vw,58px) }
+}
+#readout { text-wrap:pretty }
+#keys, #touch { position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); inset-inline:0; width:fit-content; max-width:100%; text-align: center; font-size: 12px; color: #fbffff; margin: 0 auto; text-shadow: 0 1px 4px #123 }
 #touch { display: none }
 #event { position: absolute; top: 72%; left: 50%; transform: translateX(-50%); text-align: center; background: var(--glass); padding: 9px 18px; border-radius: 30px; color: var(--sun) }
 #event:empty { display: none }
-dialog { padding: 24px; width: min(510px,94vw); max-height: 90dvh; border: 1px solid #fffa; border-radius: 22px; background: #f9f6e9; color: var(--ink); box-shadow: 0 10px 60px #08233040 }
+#meter:not(:empty) { position:absolute; right:var(--pad); bottom:22%; font:12px monospace; background:var(--glass); padding:6px 9px; border-radius:8px }
+#radius { font-size:14px; margin-top:5px; font-variant-numeric:tabular-nums }
+.map-tools { display:flex; gap:6px; margin-top:10px }
+.map-tools button { font-size:13px; padding:6px 12px }
+#zoomIn,#zoomOut { width:44px; padding:0; font-size:22px; background:#174952; color:#fff }
+#zoomOut { margin-left:auto }
+.chart-style { display:flex; position:absolute; right:74px; top:12px; border-radius:24px; background:#e4e9df }
+.chart-style button { background:transparent; font-size:13px; padding:7px 16px }
+.chart-style [aria-pressed=true] { color:#fff; background:#14515a }
+.solar { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; margin-bottom:12px }
+.solar label { grid-column:1/-1; margin:0 }
+#hour { accent-color:#14515a; min-height:40px; width:100%; cursor:pointer }
+#time { font-variant-numeric:tabular-nums; font-weight:700 }
+#backend { display:block; text-align:center }
+dialog { padding: 24px; width: min(510px,94vw); max-height: 90dvh; border: 1px solid #fffa; border-radius: 24px; background: #f4f2e9; color: var(--ink); box-shadow: 0 10px 60px #08233040 }
 dialog::backdrop { background: #0624315e }
 #close { position: absolute; top: 12px; right: 12px }
 dialog h2 { font-size: 32px; margin: 0 34px 22px 0 }
@@ -43,9 +72,18 @@ dialog button,select { background: #e4e9df; color: var(--ink) }
 dialog label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px }
 dialog select { min-width: 125px }
 dialog hr { border: none; border-top: 1px solid #bdc9bc; margin: 18px 0 }
-#routes button { display: block; text-align: left; width: 100%; border-radius: 14px; padding: 16px; margin-bottom: 9px }
+#routes button { display:block; text-align:left; width:100%; border-radius:0; border:none; border-top:1px solid #c6cec5; padding:16px; font-size:16px; background:transparent }
+#routes button:hover { background:#e2e8de }
+#routes button.daily { background:#ffda91; border-radius:16px; margin-bottom:12px; border:0 }
 #routes small { display: block; font-weight: 400; margin-top: 6px }
-#routes button.active, #saveSky { color: white; background: #14515a }
+#routes button.active, #saveSky,#send { color:white; background:#00635d }
+#share { margin-left:12px; font-size:14px; background:transparent; padding:6px 0; border:0; border-radius:0; text-decoration:underline; text-underline-offset:4px; text-shadow:inherit }
+body[data-state=done] #share { background:var(--sun); color:var(--ink); padding:9px 15px; border-radius:26px; text-shadow:none; text-decoration:none }
+#preview { width:100%; max-height:46dvh; object-fit:contain; border-radius:12px; background:#09222c }
+.send-tools { display:flex; flex-wrap:wrap; align-items:center; gap:9px }
+#download { padding:12px; font-weight:600; color:#00635d }
+#address { width:100%; padding:10px; margin-top:12px; font:inherit; background:white; color:var(--ink); border:1px solid #486167 }
+#sent { display:block; margin-top:8px }
 #chart { height: auto; cursor: crosshair; border-radius: 12px; touch-action: none }
 .source { position:absolute; color:#fff; right:var(--pad); bottom:8px; font-size:10px; text-decoration:none; text-shadow:0 1px 5px #052233 }
 #planner { display:inline-block; padding: 8px 0; font-size: 14px; text-underline-offset: 4px }
@@ -53,18 +91,28 @@ dialog hr { border: none; border-top: 1px solid #bdc9bc; margin: 18px 0 }
 #travelled { height:100%; background:var(--sun); width:0 }
 .landmark { pointer-events:none; position:absolute; top:0; left:0; padding:4px 10px; background:#082e38ac; border:1px solid #fff5; border-radius:8px; font-size:13px; font-weight:550; white-space:nowrap; max-width:52vw; overflow:hidden; text-overflow:ellipsis }
 .landmark.target { background:#ffcf74; color:#182f38; font-weight:750; border-color:#fff9 }
-#panel:has(#atlas:not([hidden])) { width:min(990px,95vw) }
-#atlas:not([hidden]) { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr); gap:18px }
-.plot { position:relative }
-.zoom { position:absolute; right:8px; bottom:8px; display:grid; gap:4px }
-.zoom button { width:42px; padding:0; font-size:20px; color:white; background:#0b3038e8 }
+.landmark.air { background:#ffe5a9; border-color:white; color:#402500 }
+.landmark.found { background:#174438e8; border-color:#b8f5bd }
+.landmark.river { background:#103f5ae3; color:#b5efff }
+.landmark.unfound { background:#0b2836e6; border-style:dashed }
+#panel:has(#atlas:not([hidden])) { width:min(1100px,96vw,calc(85dvh + 370px)); max-height:96dvh }
+#atlas:not([hidden]) { display:grid; grid-template-columns:minmax(0,1.86fr) minmax(290px,1fr); gap:20px }
+#chart { background:#155676 }
+.map-help { color:#426061 }
+#profile { color:#345756; margin:9px 0 0 }
+#profile small { display:block; font-variant-numeric:tabular-nums }
+#section { height:50px }
 #atlas p { font-size:13px; margin:9px 0 }
 #placeForm,.edit-tools,#pinList li { display:flex; gap:6px; margin-bottom:6px }
 #placeQuery { flex:1; min-width:0; color:var(--ink); background:white; border:1px solid #bec9c3; border-radius:12px; padding:10px; font:inherit; font-size:16px }
-#pinList { list-style:none; padding:0; margin:8px 0; max-height:218px; overflow:auto }
+#pinList { list-style:none; padding:0; margin:8px 0; max-height:clamp(130px,28dvh,268px); overflow:auto }
 #pinList li button:first-child { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #pinList button,#matches button { padding:8px 10px; min-height:40px; border-radius:10px; background:#e1e9dd }
 #pinList li button:last-child { width:42px; font-size:18px }
+#pinList li button:first-child { background:transparent; min-width:0 }
+#pinList li button:first-child:hover { background:#dde8df }
+#pinList b { display:inline-grid; place-items:center; width:24px; height:24px; background:#ffce61; border-radius:50%; margin-right:9px }
+#pinList b.reached { background:#b9dfc2 }
 #matches button { text-align:left; width:100%; margin-bottom:5px; background:#d2e8e8 }
 #launch,#saveSky { width:100%; background:#105861; color:white; margin:10px 0 }
 #routeLink { text-align:center; font-weight:650; padding:6px 0 }
@@ -73,10 +121,15 @@ dialog hr { border: none; border-top: 1px solid #bdc9bc; margin: 18px 0 }
 .checks label { justify-content:flex-start; gap:7px; cursor:pointer; padding:6px 0; margin:0 }
 .checks input { accent-color:#105861; width:19px; height:19px; color-scheme:light }
 body:not([data-state]) main button { visibility:hidden }
-@media(max-width:1200px) { .source { bottom:28px; font-size:9px } }
+@media(max-width:1240px) {
+  .source { bottom:calc(27px + env(safe-area-inset-bottom)); font-size:9px }
+  #keys { bottom:calc(6px + env(safe-area-inset-bottom)); font-size:clamp(11px,1.4vw,12px) }
+}
 #log h3 { margin: 15px 0 0 }
 #log p { margin: 4px 0 }
-@media(max-width:1050px) {
+#log button { margin:3px; font-size:13px }
+#routes .resume,#log .resume { background:#c9e6d7; color:#15453e; padding:10px 14px; font-size:13px }
+@media(max-width:1240px) {
   footer { flex-wrap: wrap }
   .gauges { flex: 1 }
   .commands { order: 3; width: 100%; justify-content: center }
@@ -88,36 +141,63 @@ body:not([data-state]) main button { visibility:hidden }
 }
 @media(max-width:760px) {
   #panel { padding:16px }
-  #atlas:not([hidden]) { grid-template-columns:minmax(0,1fr); gap:5px }
+  #atlas:not([hidden]) { grid-template-columns:minmax(0,1fr); gap:8px }
+  #panel:has(#atlas:not([hidden])) h2 { font-size:26px; margin-bottom:8px }
+  .chart-style { position:static; grid-row:1; width:100% }
+  .chart-style button { flex:1; padding:4px 8px; font-size:12px }
+  .map-tools { margin-top:6px; gap:3px }
+  .map-tools button { padding:5px 6px; font-size:clamp(10px,3vw,13px) }
+  #zoomIn,#zoomOut { width:clamp(36px,10vw,44px) }
+  .map-help { display:none }
+  #pinList { max-height:clamp(90px,calc(93dvh - 75vw - 368px),145px) }
+  .launch-tools { display:flex; align-items:center; gap:10px; margin-top:8px }
+  #launch { margin:0; flex:1 }
+  #routeLink:not([hidden]) { display:grid; align-items:center; min-height:44px; max-width:48% }
+  #section { height:42px }
+  #profile { margin-top:4px }
   .source { display:none }
   .landmark { font-size:11px; padding:3px 6px }
-  #planner { font-size:12px }
-  .zoom button { min-height:37px; width:37px }
+  #planner,#share { font-size:12px }
+  #share { margin-left:6px }
+  body[data-state=done] #planner { display:none }
   :root { font-size: 13px }
   button { padding: 7px 10px }
   .home { font-size: 0; gap:0 }
-  .home svg { width: 27px }
+  .home svg { width: 28px }
   nav, header, .tricks, .commands { gap: 4px }
-  nav button { padding: 6px 7px; font-size:12px }
+  nav button { padding: 6px clamp(4px,calc(10vw - 32px),7px); font-size:12px }
   #help,#reset { width: 38px }
-  #brief { top: calc(80px + env(safe-area-inset-top)); max-width: 65vw }
+  #brief,body[data-state=flying] #brief { top: calc(80px + env(safe-area-inset-top)); max-width: 65vw }
   #radar { width: 23vw; top: calc(80px + env(safe-area-inset-top)) }
   h1 { font-size: clamp(27px,7vw,37px) }
   .label { font-size: 10px }
   #readout { font-size: 13px }
   #event { width: max-content; max-width: 90vw; top: 64% }
   .gauges { gap: 10px }
+  .gauges > :last-child { display:none }
+  #lift { min-width:0 }
+  #changeView { width:38px }
   .gauges strong { font-size: 15px }
   .gauges small { font-size: 9px; letter-spacing: 0 }
   #play { min-width: 0; min-height: 44px; font-size: 13px; flex:1 }
   .commands button { padding: 6px 8px }
   #touch { font-size: 11px; padding: 0 6px }
 }
+@media(max-width:550px) {
+  footer { gap:7px }
+  .gauges { flex-basis:100%; justify-content:space-between }
+  .gauges > :last-child { display:block }
+  .tricks { width:100%; justify-content:center }
+  #event { top:56% }
+  body[data-state=flying] #readout { font-size:13px }
+  #radius { font-size:11px }
+}
 @media(max-width:370px) {
-  nav button, .tricks button, .commands button { font-size: 11px; padding: 5px 7px }
+  nav button, .tricks button, .commands button { font-size: 11px }
+  .tricks button, .commands button { padding: 5px 7px }
   .gauges { gap: 6px }
   .gauges > :nth-child(2) { display:none }
-  .home svg { width: 21px }
+  .home svg { width: 22px }
   #help,#reset { width:31px }
   nav,header { gap:2px }
 }
@@ -127,7 +207,33 @@ body:not([data-state]) main button { visibility:hidden }
   #brief,#radar { top:66px }
   #radar { width:80px }
   h1,body:not([data-state=ready]) h1 { font-size:26px }
-  footer { bottom:max(10px,env(safe-area-inset-bottom)); flex-wrap:nowrap }
-  .commands { order:0; width:auto }
+  .source { bottom:calc(4px + env(safe-area-inset-bottom)) }
+  footer { bottom:calc(22px + env(safe-area-inset-bottom)); flex-wrap:nowrap }
+  .commands,.tricks { order:0; width:auto }
   footer button,#play { padding:5px 9px; min-width:0; font-size:12px }
+}
+@media(max-height:500px) and (max-width:640px) {
+  footer { gap:4px; bottom:max(10px,env(safe-area-inset-bottom)) }
+  .commands button,.tricks button,#play,#sight { padding-inline:5px; font-size:11px }
+  #changeView,#reset { width:32px }
+}
+/* Keep the whole touch surface and zoom controls in view. Only the list
+   scrolls, so a panning gesture cannot leave the map stranded off screen. */
+@media(max-height:500px) and (min-width:520px) {
+  #panel:has(#atlas:not([hidden])) { width:min(96vw,calc(136dvh + 220px)); padding:10px 12px }
+  #panel:has(#atlas:not([hidden])) h2 { font-size:21px; line-height:40px; margin:0 0 8px }
+  #panel:has(#atlas:not([hidden])) #close { top:7px; right:8px }
+  #atlas:not([hidden]) { grid-template-columns:minmax(0,1.25fr) minmax(218px,1fr); gap:10px; align-items:start }
+  #chart { width:min(100%,calc(128dvh - 168px)); margin:auto }
+  .chart-style { position:absolute; width:auto; right:59px; top:7px }
+  .chart-style button { padding:5px 9px; font-size:12px }
+  .map-tools { margin-top:5px; gap:3px }
+  .map-tools button { font-size:clamp(10px,1.65vw,12px); padding:4px }
+  #zoomIn,#zoomOut { width:clamp(34px,5vw,44px); font-size:19px }
+  .map-help { display:none }
+  #atlas .edit { max-height:calc(96dvh - 74px); overflow:auto; font-size:13px }
+  #pinList { max-height:clamp(48px,calc(96dvh - 280px),136px); margin:4px 0 }
+  #pinList li { margin-bottom:2px }
+  .launch-tools { margin-top:4px }
+  #launch { margin:0; padding:6px 9px }
 }

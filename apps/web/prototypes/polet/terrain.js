@@ -1,8 +1,15 @@
-import * as T from './three.module.min.js';
-import { readTerrain, elevation } from './airway.js';
+import * as T from './three.webgpu.min.js';
+import { readTerrain } from './airway.js';
+import { sceneSize } from './flight/grid.js';
+import { insideFlight, localWeight, project, unproject } from './flight/range.js';
+import { groundSampler, localSurvey, regionalSurvey } from './relief.js';
+import { chartPixels, chartStyle, paintChart } from './chartPaint.js';
+import { cityIndex } from './footprints.js';
+import { quayIndex } from './harbour.js';
+import { streetIndex } from './streets.js';
 
-const coarse = matchMedia('(pointer:coarse)').matches;
 const clamp = T.MathUtils.clamp;
+const startup=document.documentElement.dataset.startup;
 const cities = [
   [39.722,43.589,'Сочи'], [39.844,43.5503,'Большой Ахун'], [39.918,43.425,'Адлер'],
   [39.9559,43.4058,'Сириус'], [39.874,43.514,'Хоста'], [39.791,43.55,'Мацеста'],
@@ -10,163 +17,137 @@ const cities = [
   [39.65,43.654,'Дагомыс'], [40.2065,43.6797,'Красная Поляна'], [40.299,43.673,'Роза Хутор'],
   [40.1244,43.7274,'Ачишхо'], [40.3312,43.6133,'Каменный Столб'], [39.9031,43.9538,'Фишт'],
   [39.9958,43.5209,'Ахштырское ущелье'], [39.8228,43.5597,'Орлиные скалы'],
+  [39.074,44.105,'Туапсе'], [38.078,44.562,'Геленджик'], [37.769,44.723,'Новороссийск'],
+  [37.316,44.895,'Анапа'], [38.976,45.035,'Краснодар'], [40.102,44.609,'Майкоп'],
+  [40.282,44.289,'Хаджох'], [41.278,44.99,'Армавир'], [41.974,45.043,'Ставрополь'],
+  [40.268,43.285,'Гагра'], [40.542,43.479,'Озеро Рица'], [41.016,43.002,'Сухум'],
+  [41.279,43.565,'Архыз'], [41.624,43.291,'Домбай'], [41.744,43.445,'Теберда'],
+  [42.4392,43.355,'Эльбрус'], [42.716,43.906,'Кисловодск'], [43.061,44.047,'Пятигорск'],
+  [43.608,43.485,'Нальчик'], [42.728,43.045,'Ушба'], [43.113,43.0,'Шхара'],
+  [42.704,42.268,'Кутаиси'], [41.636,41.65,'Батуми'], [42.316,42.525,'Зугдиди'],
+  [40.52,41.026,'Ризе'], [39.721,41.002,'Трабзон'], [38.389,40.914,'Гиресун'],
+  [36.471,45.356,'Керчь'], [40.81,44.12,'Псебай'], [44.514,43.742,'Моздок'],
+  [39.95588,43.40197,'Стадион «Фишт»'], [39.949949,43.404545,'Ледовый дворец «Большой»'],
+  [39.954692,43.405496,'Чаша Олимпийского огня'], [39.718525,43.580799,'Морской вокзал'],
+  [39.843337,43.550524,'Башня на Ахуне'],
 ];
 
-function atlas(photograph, layers, dem, heights) {
-  const canvas = document.createElement('canvas');
-  canvas.width = dem.cols;
-  canvas.height = dem.rows;
-  const ctx = canvas.getContext('2d', {willReadFrequently:true});
-  const read = picture => {
-    ctx.drawImage(picture,0,0,dem.cols,dem.rows);
-    return ctx.getImageData(0,0,dem.cols,dem.rows);
-  };
-  const base = read(photograph).data, mask = read(layers).data;
-  const frame = ctx.createImageData(dem.cols,dem.rows);
-  function paint({surface, roads, rivers, relief}) {
-    const data = frame.data;
-    for (let i=0;i<heights.length;i++) {
-      const j = i*4, h = heights[i];
-      const shadow = relief ? clamp((h - (heights[i-dem.cols-1] ?? h))*.45,-48,52) : 0;
-      const road = roads ? mask[j+1]*.83 : 0;
-      const river = rivers ? mask[j+2]*.74 : 0;
-      if (mask[j]>68) {
-        data[j]=25; data[j+1]=170-mask[j]*.25; data[j+2]=180-mask[j]*.17;
-      } else {
-        const depth = h*.048+shadow;
-        const satellite = surface==='satellite';
-        data[j]=(satellite ? base[j]+shadow*.52 : 70+depth)+road;
-        data[j+1]=(satellite ? base[j+1]+shadow*.52 : 124+depth*.7)+road*.9+river;
-        data[j+2]=(satellite ? base[j+2]+shadow*.52 : 91+depth*.96)+road*.6+river;
-      }
-      data[j+3]=255;
-    }
+function atlas(photograph,layers,dem,heights) {
+  const canvas=document.createElement('canvas');
+  canvas.width=dem.cols;canvas.height=dem.rows;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const base=chartPixels(ctx,photograph),mask=chartPixels(ctx,layers);
+  const frame=ctx.createImageData(dem.cols,dem.rows);
+  const {widthKm,depthKm}=sceneSize();
+  const halfX=500*widthKm,halfZ=500*depthKm;
+  function paint(style) {
+    paintChart(frame,{heights,photo:base,mask,local:{x:-halfX,z:-halfZ,halfX,halfZ},
+      dx:2*halfX/dem.cols,dz:2*halfZ/dem.rows},style);
     ctx.putImageData(frame,0,0);
   }
-  return {raster:canvas,paint};
+  function localCover(u,v) {
+    const j=4*(Math.round(u*(dem.cols-1))+dem.cols*Math.round(v*(dem.rows-1)));
+    if(mask[j]>42||mask[j+2]>65) return null;
+    const green=base[j+1]-base[j];
+    return {trees:mask[j+1]<30?clamp((green-5)/26,0,1):0,urban:0};
+  }
+  return {raster:canvas,paint,localCover};
 }
 
-async function texture(path, photo=false) {
-  const tex = await new T.TextureLoader().loadAsync(path);
-  if (photo) tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = 4;
-  if(coarse) {
-    const scaled = document.createElement('canvas');
-    scaled.width=2048;scaled.height=1620;
-    scaled.getContext('2d').drawImage(tex.image,0,0,2048,1620);
-    tex.image = scaled;
+function regionalAtlas({base,metres,grid},picture) {
+  const {width:w,height:h,data}=base.image;
+  const raster=document.createElement('canvas');
+  raster.width=w;raster.height=h;
+  const ctx=raster.getContext('2d',{willReadFrequently:true}),frame=ctx.createImageData(w,h);
+  const photo=picture&&chartPixels(ctx,picture.image);
+  const dx=grid.dx*grid.stepX,dz=grid.dz*grid.stepY;
+  function paint(style) {
+    paintChart(frame,{land:data,heights:metres,photo,dx:dx*1000,dz:dz*1000},style);
+    ctx.putImageData(frame,0,0);
+  }
+  return {raster,paint,x:grid.x-dx/2,z:grid.z-dz/2,width:w*dx,depth:h*dz};
+}
+
+async function texture(path,low,photo=false) {
+  const loader=new T.TextureLoader();
+  const name=path.split('/').pop().split('.')[0];
+  const small=low&&photo&&startup
+    ?await loader.loadAsync(`./startup/${name}.webp?v=${startup}`).catch(()=>null):null;
+  const tex=small??await loader.loadAsync(path);
+  if(photo) tex.colorSpace=T.SRGBColorSpace;
+  tex.anisotropy=low?2:8;
+  tex.flipY=false;
+  if(low&&!small) {
+    const scaled=document.createElement('canvas');
+    scaled.width=tex.image.width/2;scaled.height=tex.image.height/2;
+    scaled.getContext('2d').drawImage(tex.image,0,0,scaled.width,scaled.height);
+    tex.image=scaled;
   }
   return tex;
 }
 
-export async function terrain() {
-  const [{grid, heights}, imagery, mask, buildings] = await Promise.all([
-    readTerrain('./'), texture('./caucasus.jpg',true), texture('./layers.webp'),
-    fetch('./city.bin').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),
+// Decode the compact transfer representations natively. The original files
+// remain usable by the planner, older browsers and partially cached releases.
+async function binary(path) {
+  if(startup&&typeof DecompressionStream!=='undefined') {
+    try {
+      const name=path.split('/').pop().split('.')[0];
+      const r=await fetch(`./startup/${name}.bin?v=${startup}`);
+      if(r.ok) {
+        const bytes=await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+        if(name==='terrain') {
+          const heights=new Int16Array(bytes);
+          for(let i=1;i<heights.length;i++) heights[i]+=heights[i-1];
+        }
+        return bytes;
+      }
+    } catch { /* Retry the uncompressed original below. */ }
+  }
+  const r=await fetch(path,{cache:'no-cache'});
+  if(!r.ok) throw Error(`Missing binary: ${path}`);
+  return r.arrayBuffer();
+}
+
+async function surveys(low) {
+  const {region,photo,streets,satellite}=await regionalSurvey();
+  const version=satellite?.meta.overview;
+  const [mosaic,paths]=await Promise.all([
+    version?texture(`./satellite/overview.jpg?v=${version}`,low,true).catch(()=>null):null,
+    streets?.meta.ways?binary(`./streets/ways.bin?v=${streets.meta.ways}`).catch(()=>null):null,
   ]);
-  const {west,east,north,south} = grid;
-  const width = (east-west)*111.32*Math.cos((north+south)*Math.PI/360);
-  const depth = (north-south)*111.132;
-  const point = ([lng,lat,name]) => ({
-    x: ((lng-west)/(east-west)-.5)*width, z: ((north-lat)/(north-south)-.5)*depth, name,
-  });
-  const ll = ({x,z}) => [west+(x/width+.5)*(east-west), north-(z/depth+.5)*(north-south)];
-  const ground = (x,z) => elevation(grid,heights,ll({x,z}))/1000;
-  const inside = p => Math.abs(p.x)<=width/2+1e-6 && Math.abs(p.z)<=depth/2+1e-6;
-  return { grid, heights, width, depth, ll, point, ground, inside, imagery, mask, buildings,
-    cities:cities.map(point), ...atlas(imagery.image,mask.image,grid,heights) };
+  return {region,photo,streets,satellite,mosaic,paths};
 }
 
-// Tiles share a six-sample edge grid. Morph the high resolution boundaries
-// to this grid so a change of detail cannot expose a crack in the mountains.
-function meshTile(map, left, top, stride) {
-  const {grid,heights,width,depth} = map;
-  const n=120/stride;
-  const geometry=new T.PlaneGeometry(width/14,depth/8,n,n);
-  geometry.rotateX(-Math.PI/2);
-  const pos=geometry.getAttribute('position');
-  const sample=i=>Math.max(0,heights[i])*.001;
-  for(let row=0;row<=120;row+=stride) {
-    for(let col=0;col<=120;col+=stride) {
-      const i=(top+row)*grid.cols+left+col;
-      const edgeX=col===0||col===120, edgeZ=row===0||row===120;
-      const offset=edgeX ? row%6 : edgeZ ? col%6 : 0;
-      const jump=edgeX?grid.cols:1;
-      const start=i-offset*jump;
-      const h=offset?T.MathUtils.lerp(sample(start),sample(start+6*jump),offset/6):sample(i);
-      pos.setY((row*(n+1)+col)/stride,h);
-    }
+export async function terrain(tier) {
+  const low=tier==='low';
+  const [{grid,heights,local},imagery,mask,buildings,footprints,outer]=await Promise.all([
+    readTerrain('./',binary).then(async({grid,heights})=>({grid,heights,local:await localSurvey(heights,grid)})),
+    texture('./caucasus.jpg',low,true),texture('./layers.webp',low),
+    binary('./city.bin').catch(()=>null),low?null:binary('./footprints.bin').catch(()=>null),
+    surveys(low),
+  ]);
+  const {region,photo,streets,satellite,mosaic,paths}=outer;
+  const ways=streetIndex(paths);
+  const overview=regionalAtlas(region,mosaic);
+  const {widthKm:width,depthKm:depth}=sceneSize();
+  const point=([lng,lat,name])=>({...project(lng,lat),name});
+  const city=cityIndex(buildings,footprints,point);
+  const quays=quayIndex(streets?.meta.quays??[],point);
+  const rivers=(streets?.meta.rivers??[]).map(r=>({name:r.name,points:r.points.map(point)}));
+  const ll=p=>{const {lng,lat}=unproject(p);return [lng,lat];};
+  const ground=groundSampler(local,region);
+  const inside=p=>insideFlight(unproject(p));
+  const core=atlas(imagery.image,mask.image,grid,heights);
+  const survey=(x,z)=>localWeight(x,z)>.5?local:region;
+  const detailedAt=(x,z)=>survey(x,z).field.detailedAt(x,z);
+  const cover=(x,z)=>survey(x,z)===local?core.localCover(.5+x/width,.5+z/depth):region.cover(x,z);
+  let style,key;
+  function paint(options) {
+    const next=chartStyle(options),id=JSON.stringify(next);
+    if(key===id) return;
+    style=next;key=id;
+    overview.paint(style);core.paint(style);
   }
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
-  return geometry;
-}
-
-export function terrainTiles(map, material) {
-  const group=new T.Group();
-  for(let y=0;y<8;y++) for(let x=0;x<14;x++) {
-    const far=meshTile(map,x*120,y*120,6);
-    const tile=new T.Mesh(far,material);
-    tile.position.set((x-6.5)*map.width/14,0,(y-3.5)*map.depth/8);
-    tile.userData={x,y,far,close:null};
-    group.add(tile);
-  }
-  function adapt({x,z}) {
-    for(const tile of group.children) {
-      const d=Math.hypot(tile.position.x-x,tile.position.z-z);
-      const t=tile.userData;
-      tile.visible=d<64;
-      if(d<12) {
-        t.close??=meshTile(map,t.x*120,t.y*120,coarse?2:1);
-        tile.geometry=t.close;
-      } else if(d>15 && t.close) {
-        tile.geometry=t.far;
-        t.close.dispose();t.close=null;
-      }
-    }
-  }
-  return {group,adapt};
-}
-
-export function cityBlocks(scene,map) {
-  const buckets=new Map();
-  const data = new DataView(map.buildings ?? new ArrayBuffer(0));
-  for(let i=0;i+14<=data.byteLength;i+=14) {
-    const x=Math.floor(data.getInt32(i,true)/2000), z=Math.floor(data.getInt32(i+4,true)/2000);
-    const id=x*128+z;
-    if(!buckets.has(id)) buckets.set(id,{x:x*2+1,z:z*2+1,rows:[],mesh:null});
-    buckets.get(id).rows.push(i);
-  }
-  const cube=new T.BoxGeometry(1,1,1);
-  const walls=new T.MeshLambertMaterial();
-  const matrix=new T.Matrix4(), tint=new T.Color();
-  const palette=['#dbcaaa','#e9d8bd','#bdb2a1','#b0876d','#cfd3cc','#a9b5b7'];
-  function populate(bucket,scale) {
-    const group=new T.InstancedMesh(cube,walls,bucket.rows.length);
-    for(const [j,i] of bucket.rows.entries()) {
-      const x=data.getInt32(i,true)/1000, z=data.getInt32(i+4,true)/1000;
-      const w=data.getUint16(i+8,true)/1000, d=data.getUint16(i+10,true)/1000;
-      const h=data.getUint8(i+12)/1000, foot=.012+Math.min(.07,Math.max(w,d)*.33)*scale;
-      const base=map.ground(x,z)*scale;
-      matrix.makeRotationY(-data.getUint8(i+13)*Math.PI/255);
-      matrix.scale(new T.Vector3(w,h+foot,d)).setPosition(x,base+(h-foot)*.5,z);
-      group.setMatrixAt(j,matrix);
-      group.setColorAt(j,tint.set(h>.03?'#f4f3e8':palette[j%palette.length]));
-    }
-    group.computeBoundingSphere();
-    scene.add(group);
-    bucket.mesh=group;
-    bucket.scale=scale;
-  }
-  return (pos, scale, show) => {
-    for(const b of buckets.values()) {
-      const d=Math.hypot(pos.x-b.x,pos.z-b.z);
-      if(b.mesh && (d>10 || b.scale!==scale)) {
-        scene.remove(b.mesh);b.mesh.dispose();b.mesh=null;
-      }
-      const near=show && d<(coarse?4.6:7);
-      if(near && !b.mesh) populate(b,scale);
-      if(b.mesh) b.mesh.visible=near;
-    }
-  };
+  return {local,region,photo,streets,satellite,overview,mosaic,width,depth,ll,point,ground,inside,imagery,mask,city,rivers,quays,ways,
+    cities:cities.map(point),cover,detailedAt,paint,raster:core.raster,get style(){return style;}};
 }

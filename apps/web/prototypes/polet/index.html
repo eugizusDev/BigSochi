@@ -3,17 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#153a42">
-  <title>Крылья Сочи · Полёт над Большим Сочи</title>
+  <meta name="theme-color" content="#09222c">
+  <meta name="description" content="Летайте над Чёрным морем и Кавказом в радиусе 400 км от Сочи. Выберите маршрут, найдите восходящий поток или бросьте вызов другу.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Крылья Сочи · Полёт с беркутом">
+  <meta property="og:description" content="От Морского вокзала до Эльбруса. Пройдите вылет дня или начните свой маршрут с любой точки карты.">
+  <title>Крылья Сочи · Полёт над Кавказом и Чёрным морем</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./flight.css">
+  <link rel="modulepreload" href="./three.core.min.js">
+  <link rel="modulepreload" href="./three.webgpu.min.js">
+  <link rel="modulepreload" href="./soaring.js">
+  <link rel="modulepreload" href="./landscape.js">
 </head>
 <body>
   <div id="view" aria-hidden="true"></div>
   <main>
     <header>
       <a href="/" class="home" aria-label="На главную BigSochi">
-        <svg viewBox="0 0 42 25" width="38" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
-          <path d="M2 5Q15 6 21 17Q27 6 40 5M10 15L21 22L32 15"/>
+        <svg viewBox="0 0 48 36" width="42" height="32" aria-hidden="true">
+          <circle cx="32.5" cy="8" r="4.3" fill="#ffda91"/>
+          <path fill="#fffaf0" d="M0 26 15.5 5l8.4 11.6 4.7-5.3L48 29 28.6 19.5l-6.2 7.2-7.7-12.5L0 26Zm4.7 4.5L15 20.8 20 29l-5.6-2.7Z"/>
         </svg>
         BigSochi
       </a>
@@ -25,20 +35,24 @@
     </header>
     <section id="brief">
       <div id="chapter" class="label">Чёрное море · Кавказ</div>
-      <h1 id="mission">Крылья Сочи</h1>
+      <h1 id="mission"><span id="title">Крылья <em>Сочи</em></span><span id="destination" hidden></span></h1>
       <div id="readout" role="status">Загружаем рельеф Большого Сочи…</div>
+      <div id="radius" hidden></div>
       <a id="planner" href="/plan">В планировщик &rarr;</a>
+      <button id="share">Поделиться</button>
     </section>
     <button id="radar" aria-label="Открыть карту" title="Карта · M">
       <canvas id="mini" width="300" height="300"></canvas><span>С</span>
     </button>
     <output id="event" aria-live="polite"></output>
+    <div id="meter"></div>
     <div id="track"><div id="travelled"></div></div>
     <a class="source" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
     <footer>
       <div class="gauges">
         <div><small>Над землёй</small><strong id="height">—</strong></div>
         <div><small>Курс</small><strong id="heading">—</strong></div>
+        <div><small id="lift">Скорость</small><strong id="speed">—</strong></div>
         <div><small>В полёте</small><strong id="clock">00:00</strong></div>
       </div>
       <div class="commands">
@@ -48,11 +62,19 @@
         <button id="reset" disabled title="Вернуться к старту" aria-label="Вернуться к старту">↺</button>
       </div>
       <div class="tricks">
-        <button id="roll">Бочка</button>
+        <button id="changeView" title="Сменить вид · V" aria-label="Сменить вид">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/>
+          </svg>
+        </button>
+        <button id="sight" aria-pressed="false" title="Зрение беркута · удерживайте Q">Взор</button>
+        <button id="land" title="Сесть или взлететь · E" hidden>Сесть</button>
+        <button id="roll" hidden>Бочка</button>
+        <button id="figure" title="Фигура · F + направление">Фигура</button>
         <button id="boost" data-action="boost">Ускорение</button>
       </div>
     </footer>
-    <p id="keys">WASD / стрелки — полёт &nbsp; · &nbsp; Shift — ускорение &nbsp; · &nbsp; R — бочка &nbsp; · &nbsp; M — карта &nbsp; · &nbsp; Пробел — пауза</p>
+    <p id="keys">WASD — полёт &nbsp; · &nbsp; Shift — ускорение &nbsp; · &nbsp; Q — взор &nbsp; · &nbsp; F — фигура &nbsp; · &nbsp; E — посадка &nbsp; · &nbsp; V — вид &nbsp; · &nbsp; Пробел — пауза</p>
     <p id="touch">Проведите по небу, чтобы повернуть или сменить высоту</p>
   </main>
   <dialog id="panel" aria-labelledby="dialog-title">
@@ -61,33 +83,58 @@
     <section id="routes" hidden></section>
     <section id="atlas" hidden>
       <div>
-        <div class="plot">
-          <canvas id="chart" width="1000" height="790" aria-label="Карта высот, маршрут и положение птицы"></canvas>
-          <div class="zoom">
-            <button id="zoomIn" aria-label="Приблизить">+</button>
-            <button id="zoomOut" aria-label="Отдалить">−</button>
-            <button id="fit" aria-label="Показать весь маршрут">⤢</button>
-          </div>
+        <canvas id="chart" width="1280" height="960" aria-label="Карта высот, маршрут и положение птицы"></canvas>
+        <div class="map-tools">
+          <button id="region" aria-label="Весь регион · 400 км">400 км</button>
+          <button id="locate">Где беркут</button>
+          <button id="fit" aria-label="Показать весь маршрут">Маршрут</button>
+          <button id="zoomOut" aria-label="Отдалить">−</button>
+          <button id="zoomIn" aria-label="Приблизить">+</button>
         </div>
-        <p>Нажмите на карту, чтобы добавить точку. Тяните за букву, чтобы передвинуть её, или за фон, чтобы сдвинуть карту. При правке точки соединяются по воздуху.</p>
+        <p class="map-help">Одна точка — свободный полёт, две и больше — маршрут. Тяните за буквы, чтобы переставить точки.</p>
       </div>
       <div class="edit">
-        <form id="placeForm"><input type="search" id="placeQuery" required minlength="2" maxlength="60" placeholder="Например, Ахун" aria-label="Поиск места"><button>Найти</button></form>
+        <form id="placeForm"><input type="search" id="placeQuery" required minlength="2" maxlength="60" placeholder="Ахун, Эльбрус…" aria-label="Поиск места"><button>Найти</button></form>
         <div id="matches" aria-live="polite"></div>
         <div class="edit-tools"><button id="clear">Очистить</button><button id="reverse">Развернуть</button></div>
         <ol id="pinList"></ol>
         <strong id="pinCount" role="status"></strong>
-        <button id="launch">Начать полёт</button>
-        <a id="routeLink" href="/plan">Открыть в планировщике</a>
+        <div id="profile" hidden>
+          <small id="range"></small>
+          <canvas id="section" width="660" height="100" aria-label="Высота местности вдоль маршрута"></canvas>
+        </div>
+        <div class="launch-tools">
+          <button id="launch">Начать полёт</button>
+          <a id="routeLink" href="/plan">Открыть в планировщике</a>
+        </div>
+      </div>
+      <div class="chart-style" role="group" aria-label="Подложка карты">
+        <button data-map="satellite">Спутник</button><button data-map="schematic">Схема</button><button data-map="terrain">Рельеф</button>
       </div>
     </section>
     <section id="log" hidden></section>
+    <section id="postcard" hidden>
+      <img id="preview" alt="Снимок из текущего полёта" hidden>
+      <p id="caption"></p>
+      <div class="send-tools">
+        <button id="send" hidden>Отправить</button>
+        <button id="copy">Скопировать ссылку</button>
+        <a id="download" download="krylya-sochi.jpg" hidden>Сохранить фото</a>
+      </div>
+      <input id="address" readonly hidden aria-label="Ссылка на полёт">
+      <small id="sent" role="status"></small>
+    </section>
     <section id="sky" hidden>
       <label>Карта <select id="surface"><option value="satellite">Спутник</option><option value="schematic">Схема</option><option value="terrain">Рельеф</option></select></label>
-      <label>Время суток <select id="hour"><option value="day">День</option><option value="sunset">Закат</option><option value="dawn">Рассвет</option><option value="night">Ночь</option></select></label>
+      <label>Качество <select id="quality"><option value="auto">Авто</option><option value="high">Высокое</option><option value="low">Экономное</option></select></label>
+      <div class="solar">
+        <label for="hour">Время в Сочи <output id="time" for="hour"></output></label>
+        <input id="hour" type="range" min="0" max="24" step="0.25">
+        <button id="now">Сейчас</button>
+      </div>
       <label>Погода <select id="weather"><option value="clear">Ясно</option><option value="mist">Дымка</option><option value="fog">Туман</option></select></label>
       <label>Высота рельефа <select id="scale"><option value="1">×1</option><option value="1.7" selected>×1,7</option><option value="3">×3</option><option value="5">×5</option></select></label>
-      <label>Камера <select id="camera"><option value="bird">За беркутом</option><option value="eye">От первого лица</option></select></label>
+      <label>Камера <select id="camera"><option value="bird">За беркутом</option><option value="eye">От первого лица</option><option value="wide">Панорама</option></select></label>
       <div class="checks">
         <label><input id="buildings" type="checkbox" checked>Здания</label>
         <label><input id="roads" type="checkbox" checked>Дороги</label>
@@ -95,17 +142,30 @@
         <label><input id="labels" type="checkbox" checked>Названия</label>
         <label><input id="relief" type="checkbox" checked>Тени рельефа</label>
         <label><input id="route" type="checkbox" checked>Линия пути</label>
+        <label><input id="trees" type="checkbox" checked>Лес</label>
+        <label><input id="streams" type="checkbox" checked>Восходящие потоки</label>
       </div>
+      <button id="toggleRadar" aria-pressed="true" title="N">Мини-карта</button>
       <button id="saveSky">Вернуться в полёт</button>
+      <small id="backend"></small>
     </section>
     <section id="guide" hidden>
-      <p>Пройдите маяки в указанном порядке. За каждый маяк — 100 очков, за точный проход на высоте кольца — ещё 50. Солнечные склоны дают подъём. Бочка в воздухе приносит 10 очков один раз на этапе.</p>
+      <p>Пройдите маяки по порядку. За каждый маяк — 100 очков, за точный проход на высоте кольца — ещё 50. Первая завершённая фигура на этапе добавляет очки к результату маршрута.</p>
       <p><b>A / D</b> — поворот, <b>W / S</b> — высота. Можно вести мышью или пальцем по небу. <b>Shift</b> — ускорение, <b>R</b> — бочка, <b>пробел</b> — пауза. «К маяку» меняет курс один раз. Автопилот ведёт до финиша.</p>
+      <p><b>V</b> — вид за беркутом, от первого лица или панорама. <b>E</b> — сесть рядом с вершиной или взлететь. Попробуйте Ахун, Ачишхо или Эльбрус: подлетите на 600 м и снизьтесь до 500 м над вершиной. Осмотрите все 12 секторов, чтобы записать панораму в журнал.</p>
+      <p><b>F</b> или «Фигура» — пируэт, в потоке — зависание. С направлением: вбок — бочка, вверх — петля, вниз — переворот. С ускорением: колесо, двойная бочка, горка, бросок; по диагонали — маятник или когти вверх. Чередуйте фигуры с промежутком до 5 секунд.</p>
+      <p>Удерживайте снижение для пике. Потяните вверх, чтобы обменять скорость на высоту. Сбросьте 250 м и наберите 150 м для волны. Золотистые искры показывают восходящий воздух.</p>
+      <p>В «Вылетах» есть шесть испытаний за перья. <b>Z / X</b> — плавный поворот влево или вправо. Для круга вокруг «Фишта» держите Z или немного сдвиньте палец влево. Оставайтесь в золотой зоне мини-карты. Для «Утра в порту» подлетите к Морскому вокзалу и нажмите «Фото». За место в кадре, утренний свет и ясное небо можно получить три пера.</p>
+      <p>Получайте хотя бы одно перо в вылете дня, чтобы продолжить серию. После финиша отправьте другу ссылку с результатом. В свободном полёте нажмите «Пауза» → «Поделиться», чтобы показать вид с текущей позиции.</p>
+      <p>Удерживайте <b>Q</b> или «Взор», чтобы увидеть восходящие потоки, реки и расстояния до интересных мест. Подлетите на 820 м, чтобы открыть место. Найденные ориентиры можно показать на карте из журнала. <b>N</b> прячет мини-карту.</p>
+      <p>После каждого маяка в готовом маршруте сохраняются очки, время и положение кольца. В «Вылетах» и журнале можно продолжить путь с этого места.</p>
       <p><b>M</b> — редактор до 10 точек, <b>J</b> — журнал, <b>P</b> — сохранить кадр, <b>T</b> — автопилот. Чтобы лететь свободно, поверните или отключите автопилот. Прогресс и рекорды хранятся в этом браузере.</p>
+      <p>«Вылеты» → «Свободный полёт» убирает маяки. Для старта в любой точке откройте «Карта» → «400 км» → «Очистить», отметьте место и нажмите «Взлететь здесь». Дальние маршруты строятся по воздуху в радиусе 400 км от Сочи. Удерживайте ускорение для перелётов. Клавиши <b>[</b> и <b>]</b> меняют время на полчаса.</p>
       <a href="/blog?topic=С+воздуха">Путеводители для полётов</a>
       <hr>
-      <small>Рельеф: NASA SRTM. Пропуски интерполированы. Усиление рельефа ×1–×5 визуальное. Время ускорено. Дороги и упрощённые здания: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Высоты без данных оценены по этажности или типу зданий. Contains modified Copernicus Sentinel data (2025). <a href="./THREE-LICENSE.txt">Three.js, MIT</a>.</small>
-      <p><small>Модель: <a href="https://sketchfab.com/3d-models/white-eagle-animation-fast-fly-30203bf39e5145f19c79e83c550139d3">White Eagle Animation Fast Fly</a>, GremorySaiyan, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Изменены окраска, масштаб и воспроизведение анимации.</small></p>
+      <small>Усиление рельефа ×1–×5 визуальное. Время ускорено. Дороги и упрощённые здания Большого Сочи: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Высоты без данных оценены по этажности или типу зданий. Contains modified Copernicus Sentinel data (2025). <a href="./THREE-LICENSE.txt">Three.js, MIT</a>.</small>
+      <p><small>За пределами Большого Сочи кварталы показаны условно по зонам застройки, без точных контуров домов. Copernicus DEM GLO-30 / GLO-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Покрытие и спутниковые композиты: <a href="https://doi.org/10.5281/zenodo.7254221">ESA WorldCover 2021 v200</a>, © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</small></p>
+      <p><small>Беркут и механика полёта: адаптация Yaraltay. Резервная модель: <a href="https://sketchfab.com/3d-models/white-eagle-animation-fast-fly-30203bf39e5145f19c79e83c550139d3">White Eagle Animation Fast Fly</a>, GremorySaiyan, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Изменены окраска, масштаб и воспроизведение анимации.</small></p>
     </section>
   </dialog>
   <script type="module" src="./flight.js"></script>

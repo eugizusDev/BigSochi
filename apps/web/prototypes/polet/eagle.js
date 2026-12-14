@@ -1,5 +1,28 @@
-import * as T from './three.module.min.js';
+import * as T from './three.webgpu.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
+
+// Tint once in the spread pose so the darker flight feathers and the golden
+// nape move with the rig. The source texture and normal map supply the barbs.
+function tintPlumage(mesh,pelvis,head) {
+  const forward=head.clone().sub(pelvis).setY(0);
+  const neck=forward.length();
+  forward.normalize();
+  const across=new T.Vector3(forward.z,0,-forward.x);
+  const tint=new T.Color(),tips=new T.Color('#413d40'),gold=new T.Color('#cb9a63');
+  const p=new T.Vector3(),count=mesh.geometry.attributes.position.count;
+  const colour=new T.BufferAttribute(new Float32Array(count*3),3);
+  const smooth=T.MathUtils.smoothstep;
+  for(let i=0;i<count;i++) {
+    mesh.getVertexPosition(i,p).applyMatrix4(mesh.matrixWorld).sub(pelvis);
+    const wing=Math.abs(p.dot(across))/neck,along=p.dot(forward)/neck;
+    tint.set('#896c56').lerp(tips,Math.max(smooth(wing,1.3,3.8),smooth(-along,.1,1.4)));
+    tint.lerp(gold,smooth(along,.37,.9)*(1-smooth(wing,.21,.56)));
+    colour.setXYZ(i,tint.r,tint.g,tint.b);
+  }
+  mesh.geometry.setAttribute('color',colour);
+  mesh.material.vertexColors=true;
+  mesh.material.roughness=.8;
+}
 
 // The supplied White Eagle rig has one 0.6 s clip. Anchor its pelvis, ease
 // back to the full-span frame after a burst and keep the original skinning.
@@ -19,13 +42,12 @@ export async function loadEagle() {
   const model = new T.Group(), body = new T.Group();
   model.rotation.y = Math.atan2(head.x - pelvis.x, pelvis.z - head.z);
   model.scale.setScalar(3.35 / Math.max(size.x, size.z));
-  scene.position.sub(pelvis.setZ(center.z));
   scene.traverse(child => {
     if (!child.isMesh) return;
     child.frustumCulled = false;
-    child.material.color.multiply(new T.Color('#a87949'));
-    child.material.roughness = .83;
+    tintPlumage(child,pelvis,head);
   });
+  scene.position.sub(pelvis.setZ(center.z));
   model.add(scene);
   body.add(model);
   let last = 0;
