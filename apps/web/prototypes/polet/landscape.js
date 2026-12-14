@@ -25,8 +25,8 @@ function guidance(scene,map,hud) {
   const clear=hud.map(outside).reduce((a,b)=>a.and(b));
   const paint=color=>new T.MeshBasicNodeMaterial({color,toneMapped:false,maskNode:clear});
   const beacon=new T.Group();
-  const ring=new T.Mesh(new T.TorusGeometry(1,.073,10,64),paint('#ffad33'));
-  const rim=new T.Mesh(new T.TorusGeometry(1.105,.025,6,64),paint('#fff9e4'));
+  const ring=new T.Mesh(new T.TorusGeometry(1.038,.038,10,64),paint('#ffad33'));
+  const rim=new T.Mesh(new T.TorusGeometry(1.09,.014,6,64),paint('#fff9e4'));
   const stem=new T.Mesh(new T.CylinderGeometry(.006,.012,1,8),paint('#ffdb87'));
   beacon.add(ring,rim,stem);
   const line=new T.Group();
@@ -43,7 +43,7 @@ function guidance(scene,map,hud) {
   }
   let target,scale,version,path;
   return (state,settings,photo,revision)=>{
-    const {pilot,course}=state;
+    const {course}=state;
     const goal=state.goal();
     line.visible=beacon.visible=!photo&&!!goal&&settings.route;
     if(!beacon.visible) return;
@@ -57,8 +57,8 @@ function guidance(scene,map,hud) {
       for(const mesh of line.children) mesh.geometry=geometry;
     }
     line.visible=path.length>3;
-    beacon.position.set(goal.x,path.at(-2)-course.height,goal.z);
-    beacon.rotation.y=Math.atan2(pilot.x-goal.x,pilot.z-goal.z);
+    beacon.position.set(goal.x,map.ground(goal.x,goal.z)*scale,goal.z);
+    beacon.rotation.y=Math.atan2(goal.nx,goal.nz);
     const span=gateRadius(course.height);
     ring.scale.setScalar(span);rim.scale.setScalar(span);
     ring.position.y=rim.position.y=course.height;
@@ -89,8 +89,7 @@ function projectedLeg(path,camera,w,h,state) {
   // The target rim is also part of the route. In eagle sight, river and
   // thermal labels can otherwise cover it without touching the centreline.
   const goal=state.goal(),y=path.at(-2),r=gateRadius(state.course.height)*1.13;
-  const yaw=Math.atan2(state.pilot.x-goal.x,state.pilot.z-goal.z);
-  const dx=r*Math.cos(yaw),dz=-r*Math.sin(yaw);
+  const dx=r*goal.nz,dz=-r*goal.nx;
   p.set(goal.x,y-state.course.height,goal.z);
   extend(true);
   a=undefined;

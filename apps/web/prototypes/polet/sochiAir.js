@@ -83,6 +83,7 @@ export function perform(state,quickRoll,notify) {
   }
   if(kmFromSochi(unproject(p))>RANGE_KM-1.5) {notify('Сначала развернитесь к Сочи');return;}
   if(state.auto&&figures[kind].turnDeg) state.autopilot(false);
+  state.pace=1;
   state.figure={kind,side,t:0};
   notify(names[kind]);
 }

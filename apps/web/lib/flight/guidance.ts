@@ -1,7 +1,7 @@
 type Point = { x: number; z: number; at: number };
 type Ground = (x: number, z: number) => number;
 
-export const gateRadius = (height: number) => Math.min(.3, Math.max(.062, height * .32));
+export const gateRadius = (height: number) => Math.min(.15, Math.max(.08, height * .32));
 
 // Keep the ridge in sight from the bird's actual eye position. Looking at a
 // fixed point 900 m ahead would put the entire sky behind a rising glacier.

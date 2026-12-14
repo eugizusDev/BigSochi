@@ -460,10 +460,10 @@ export function RouteExplorer({
                   </dd>
                 </div>
                 <div>
-                  <dt>{air ? 'Пролёт' : 'Время'}</dt>
+                  <dt>{air ? 'Полёт ×1' : 'Время'}</dt>
                   <dd>
-                    <AnimatedNumber value={route.durationS / (air ? 1 : 60)} />
-                    <span className="metrics__unit">{air ? 'с' : 'мин'}</span>
+                    <AnimatedNumber value={air && route.durationS < 60 ? route.durationS : route.durationS / 60} />
+                    <span className="metrics__unit">{air && route.durationS < 60 ? 'с' : 'мин'}</span>
                   </dd>
                 </div>
                 <div>

@@ -1,4 +1,6 @@
 import { flightSeconds, insideRegion } from './airway.js';
+import { inbound } from './flight/navigation.js';
+import { tuning } from './soaring.js';
 import { insideFlight, kmFromSochi, regionalPath, RANGE_KM } from './flight/range.js';
 import { SOCHI } from './flight/sun.js';
 import { plot, elevationProfile } from './chart.js';
@@ -28,12 +30,12 @@ export const presets = [
     [39.5583,43.8415,'33 водопада'],[39.6484,43.6523,'Набережная Дагомыса']]],
   ['caucasus','К вершинам Кавказа',[
     [40.2065,43.6797,'Красная Поляна'],[40.54,43.48,'Озеро Рица'],[41.624,43.291,'Домбай'],
-    [42.4392,43.355,'Эльбрус'],[43.113,43.0,'Шхара'],[43.608,43.485,'Нальчик'],[44.514,43.742,'Моздок']]],
+    [42.4392,43.355,'Эльбрус'],[43.113,43.0,'Шхара'],[43.59666,43.47696,'Нальчик'],[44.65361,43.73558,'Моздок']]],
   ['strait','Вдоль моря к проливу',[
     [39.722,43.589,'Сочи'],[39.074,44.105,'Туапсе'],[38.078,44.562,'Геленджик'],
     [37.316,44.895,'Анапа'],[36.471,45.356,'Керчь']]],
   ['pontus','Южное Черноморье',[
-    [39.9559,43.4058,'Сириус'],[40.268,43.285,'Гагра'],[41.016,43.002,'Сухум'],
+    [39.9559,43.4058,'Сириус'],[40.25823,43.29645,'Гагра'],[41.016,43.002,'Сухум'],
     [41.636,41.65,'Батуми'],[40.52,41.026,'Ризе'],[39.721,41.002,'Трабзон']]],
 ];
 
@@ -66,15 +68,18 @@ export function courseFrom(map, pins, id='plan', title='Мой полёт', road
       for(let j=cursor+1;j<path.length;j++) if(distance(path[j],target)<distance(path[idx],target)) idx=j;
     }
     if(i===pins.length-2) idx=path.length-1;
+    const normal=inbound(path,cursor,idx);
     cursor=idx;
-    return {...path[idx],pathIndex:idx,name:p.name||`Точка ${letter(i+1)}`};
+    return normal&&{...path[idx],...normal,pathIndex:idx,name:p.name||`Точка ${letter(i+1)}`};
   });
+  if(stops.some(s=>!s)) return null;
   // Use projected length for movement, and the router's distance (including
   // grades) for every value the player compares with the planner.
   const regional=!pins.every(insideRegion);
   return {id,title,pins,mode,air:!road,regional,path,start:path[0],stops,length,distanceM,
-    height:clamp(.24+length*.017,.25,regional?1.35:.96),
-    seconds:regional?clamp(distanceM/2000,24,600):flightSeconds(distanceM)};
+    // Leave room for the Elbrus gate under the 6500 m flight ceiling.
+    height:clamp(.24+length*.017,.25,regional?.8:.96),
+    seconds:flightSeconds(distanceM,tuning.cruiseMs)};
 }
 
 export function plannerLink(link,course) {
@@ -174,7 +179,7 @@ export function editor(map,state,all,panel,open) {
     for(const b of styleButtons) b.setAttribute('aria-pressed',String(b.dataset.map===$('surface').value));
     const free=draft?.id==='free';
     $('pinCount').textContent=draft?.trial?draft.trial.title:free?'Свободный полёт · добавьте маяк для маршрута':draft
-      ? `${draft.air?'По воздуху':'По дороге'} · ${(draft.distanceM/1000).toFixed(2)} км · ${Math.floor(Math.round(draft.seconds)/60)}:${String(Math.round(draft.seconds)%60).padStart(2,'0')}`
+      ? `${draft.air?'По воздуху':'По дороге'} · ${(draft.distanceM/1000).toFixed(2)} км · ≈ ${Math.floor(Math.round(draft.seconds)/60)}:${String(Math.round(draft.seconds)%60).padStart(2,'0')} при ×1`
       : !pins.length?'Выберите место старта':'Проверьте положение точек';
     $('launch').disabled=!draft;
     $('reverse').disabled=pins.length<2;

@@ -30,6 +30,7 @@ footer { position: absolute; left: var(--pad); right: var(--pad); bottom: max(45
 .gauges strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums }
 .gauges small { font-size: 10px; text-transform: uppercase; letter-spacing: .08em }
 #play { min-width: 130px; font-size: 16px; min-height: 50px }
+#warp { white-space:nowrap; min-width:66px; padding-inline:8px; font-variant-numeric:tabular-nums }
 #boost,#sight { touch-action:none }
 #sight { padding-inline:11px }
 #changeView { width:44px; padding:0; flex-shrink:0 }
@@ -48,7 +49,7 @@ body[data-state=flying] #readout { font-size:15px }
 #readout { text-wrap:pretty }
 #keys, #touch { position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); inset-inline:0; width:fit-content; max-width:100%; text-align: center; font-size: 12px; color: #fbffff; margin: 0 auto; text-shadow: 0 1px 4px #123 }
 #touch { display: none }
-#event { position: absolute; top: 72%; left: 50%; transform: translateX(-50%); text-align: center; background: var(--glass); padding: 9px 18px; border-radius: 30px; color: var(--sun) }
+#event { position:absolute; bottom:calc(120px + env(safe-area-inset-bottom)); left:var(--pad); max-width:32vw; text-align:center; background:var(--glass); padding:9px 16px; border-radius:18px; color:var(--sun) }
 #event:empty { display: none }
 #meter:not(:empty) { position:absolute; right:var(--pad); bottom:22%; font:12px monospace; background:var(--glass); padding:6px 9px; border-radius:8px }
 #radius { font-size:14px; margin-top:5px; font-variant-numeric:tabular-nums }
@@ -131,11 +132,11 @@ body:not([data-state]) main button { visibility:hidden }
 #log p { margin: 4px 0 }
 #log button { margin:3px; font-size:13px }
 #routes .resume,#log .resume { background:#c9e6d7; color:#15453e; padding:10px 14px; font-size:13px }
-@media(max-width:1240px) {
+@media(max-width:1320px) {
   footer { flex-wrap: wrap }
   .gauges { flex: 1 }
   .commands { order: 3; width: 100%; justify-content: center }
-  #event { top: 62% }
+  #event { bottom:calc(170px + env(safe-area-inset-bottom)) }
 }
 @media(pointer:coarse),(max-width:760px) {
   #keys { display:none }
@@ -174,7 +175,7 @@ body:not([data-state]) main button { visibility:hidden }
   h1 { font-size: clamp(27px,7vw,37px) }
   .label { font-size: 10px }
   #readout { font-size: 13px }
-  #event { width: max-content; max-width: 90vw; top: 64% }
+  #event { width:max-content; max-width:90vw; bottom:54%; left:50%; transform:translateX(-50%) }
   .gauges { gap: 10px }
   .gauges > :last-child { display:none }
   #lift { min-width:0 }
@@ -183,6 +184,7 @@ body:not([data-state]) main button { visibility:hidden }
   .gauges small { font-size: 9px; letter-spacing: 0 }
   #play { min-width: 0; min-height: 44px; font-size: 13px; flex:1 }
   .commands button { padding: 6px 8px }
+  #warp { min-width:54px }
   #touch { font-size: 11px; padding: 0 6px }
 }
 @media(max-width:550px) {
@@ -190,7 +192,6 @@ body:not([data-state]) main button { visibility:hidden }
   .gauges { flex-basis:100%; justify-content:space-between }
   .gauges > :last-child { display:block }
   .tricks { width:100%; justify-content:center }
-  #event { top:56% }
   body[data-state=flying] #readout { font-size:13px }
   #radius,#conditions { font-size:11px }
 }
@@ -201,6 +202,7 @@ body:not([data-state]) main button { visibility:hidden }
   .gauges > :nth-child(2) { display:none }
   .home svg { width: 22px }
   #help,#reset { width:31px }
+  #warp { min-width:44px; padding-inline:4px }
   nav,header { gap:2px }
 }
 @media(max-height:500px) {
@@ -208,6 +210,7 @@ body:not([data-state]) main button { visibility:hidden }
   main { --pad:10px }
   #brief,#radar { top:66px }
   #radar { width:80px }
+  #event { bottom:calc(78px + env(safe-area-inset-bottom)); left:var(--pad); transform:none; max-width:33vw; padding:5px 9px; font-size:11px }
   h1,body:not([data-state=ready]) h1 { font-size:26px }
   .source { bottom:calc(4px + env(safe-area-inset-bottom)) }
   footer { bottom:calc(22px + env(safe-area-inset-bottom)); flex-wrap:nowrap }

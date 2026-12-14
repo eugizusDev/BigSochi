@@ -69,8 +69,10 @@ export function insideRegion({lat, lng}: LngLat) {
   return lng >= 39 && lng <= 40.4 && lat >= 43.3 && lat <= 44.1;
 }
 
-export function flightSeconds(distanceM: number) {
-  return bound(distanceM / 920, 24, 150);
+// The planner runs without the flight engine. Use its unboosted cruise speed
+// for the same x1 estimate, including short hops and cross-mountain routes.
+export function flightSeconds(distanceM: number, cruiseMs = 140) {
+  return distanceM / cruiseMs;
 }
 
 async function loadHeights(path: string) {

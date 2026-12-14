@@ -7,6 +7,8 @@ import { postcards } from './postcard.js';
 import { courseFrom, editor, freeFlight, layers, mini, plannerCourse, plannerLink, presets, share } from './routes.js';
 import { SOCHI, solarPosition } from './flight/sun.js';
 import { kmFromSochi, unproject, RANGE_KM } from './flight/range.js';
+import { gateRadius } from './flight/guidance.js';
+import { gateError, guidance, navigatorAt, travelPace, travelSeconds } from './flight/navigation.js';
 import { sochiHour } from './sky.js';
 import { solarHour, weatherAt } from './flight/weather.js';
 
@@ -67,7 +69,7 @@ function notify(text) {
 function setupInput(game) {
   const held=new Set(),pad=$('view');
   const shortcuts=new Map([['KeyJ','journal'],['KeyM','editor'],['KeyP','photo'],['KeyR','roll'],['KeyF','figure'],
-    ['KeyE','land'],['KeyV','changeView'],['Space','play'],['KeyT','follow'],['KeyN','toggleRadar']]);
+    ['KeyE','land'],['KeyV','changeView'],['Space','play'],['KeyT','follow'],['KeyN','toggleRadar'],['KeyG','warp']]);
   let origin=null,offset=stick(0,0,1);
   const release=()=>{origin=null;offset=stick(0,0,1);};
   window.addEventListener('keydown',e=>{
@@ -119,9 +121,8 @@ function setupInput(game) {
   };
 }
 
-function capture(state) {
-  const {course,pilot}=state;
-  const precise=Math.abs(pilot.agl-course.height)<course.height*.34;
+function capture(state,precise) {
+  const {course}=state;
   state.score+=precise?150:100;
   state.index++;state.rolled=false;
   const complete=state.index===course.stops.length;
@@ -138,69 +139,77 @@ function capture(state) {
   }
   if(complete) {
     state.setMode('done');state.autopilot(false);notify(`Финиш · ${state.score} очков`);
-  } else notify(precise?'Точный проход · +150':'Маяк пройден · +100');
+  } else {
+    if(state.auto) state.autopilot(true);
+    notify(precise?'Точный проход · +150':'Маяк пройден · +100');
+  }
   state.dirty=true;
 }
 
-// Consume every crossed vertex, including several stops within a single frame.
-function track(state,step,dt) {
-  const {pilot,course}=state;
-  while(step>0 && state.track<course.path.length && state.mode==='flying') {
-    const target=course.path[state.track], d=distance(pilot,target);
-    const ratio=d>0?Math.min(1,step/d):1;
-    pilot.x+=(target.x-pilot.x)*ratio;pilot.z+=(target.z-pilot.z)*ratio;
-    if(step<d) break;
-    step-=d;
-    while(state.goal() && state.goal().pathIndex<=state.track) capture(state);
-    state.track++;
-  }
-  const path=course.path;
-  let j=Math.min(path.length-1,state.track);
-  const look=clamp(course.length*.018,.032,1.3);
-  while(j<path.length-1 && path[j].at<path[state.track].at+look) j++;
-  const aim=distance(pilot,path[j])<.001?0:diff(angle(pilot,path[j])-pilot.heading);
-  const smooth=1-Math.exp(-dt*(course.air?4.7:3.3));
-  pilot.heading+=clamp(aim*smooth,-dt*2,dt*2);
-  pilot.bank+=(clamp(aim*1.7,-.72,.72)-pilot.bank)*smooth;
-}
-
-function steer(state,map,input,{next,before}) {
-  const {pilot:p,course}=state;
-  // Keep the original turning circle and aerobatics at cruise. Time compression
-  // ramps in only for sustained boosts on long crossings.
-  state.pace=input.boost&&!state.figure&&!course.trial?1+clamp((p.speed-160)/13,0,12):1;
-  const pos=map.point(next.lngLat.map((v,i)=>before.lngLat[i]+(v-before.lngLat[i])*state.pace));
+function steer(state,map,{next}) {
+  const {pilot:p,course,scale}=state;
+  const pos=map.point(next.lngLat);
   if(!map.inside(pos)) {
     p.heading=angle(p,state.home);p.bank=0;
-    state.figure=null;
+    state.figure=null;state.pace=1;
     notify(`Предел ${RANGE_KM} км · курс на Сочи`);
     return;
   }
+  const ground=map.ground(pos.x,pos.z);
+  const agl=Math.max(tuning.clearanceM/1000,next.altitudeM/1000-ground);
+  const goal=state.goal();
+  let error=null;
+  if(goal) {
+    const center=map.ground(goal.x,goal.z)*scale+course.height;
+    error=gateError(p,pos,map.ground(p.x,p.z)*scale+p.agl-center,ground*scale+agl-center,goal);
+  }
   p.x=pos.x;p.z=pos.z;p.heading=next.headingDeg/deg;p.bank=next.bankDeg/tuning.maxBankDeg;
-  p.agl=Math.max(tuning.clearanceM/1000,next.altitudeM/1000-map.ground(p.x,p.z));
-  if(state.goal()&&distance(p,state.goal())<clamp(course.length*.012,.025,.42)) capture(state);
+  p.agl=agl;
+  if(error===null) return;
+  const radius=gateRadius(course.height);
+  if(error<=radius) capture(state,error<=radius*.5);
+  else if(distance(p,goal)<1) {
+    state.misses++;
+    notify(state.auto?'Повторный заход':'Мимо кольца · T — повторный заход');
+  }
 }
 
-function advance(state,map,air,dt) {
+function advance(state,map,air,dt,manual) {
   const {pilot:p,course}=state;
-  const input=state.controls.input();
   state.motionTime+=dt;
   state.sight=sightStep(state.sight,state.controls.sight(),dt,reduced);
-  if(state.perch&&onPerch(state,air,input,dt,reduced,notify)) return;
-  state.elapsed+=dt;
-  if(input.turn&&state.auto&&!state.figure) {
-    state.autopilot(false);
-    notify('Свободный полёт · T — вернуться на маршрут');
+  if(state.perch&&onPerch(state,air,manual,dt,reduced,notify)) {
+    return;
   }
-  const motion=integrate(state,map,air,input,dt,notify);
-  if(state.auto) {
-    const change=(motion.next.altitudeM-motion.before.altitudeM)/1000;
-    p.agl=clamp(p.agl+change,tuning.clearanceM/1000,4.2);
-    if(!input.climb&&!state.figure) p.agl+=(course.height-p.agl)*(1-Math.exp(-dt*1.5));
-    state.pace=course.length*1000/course.seconds/tuning.cruiseMs;
-    track(state,dt*state.pace*p.speed/1000,dt);
-  } else steer(state,map,input,motion);
+  state.elapsed+=dt;
+  const input=state.auto&&!state.figure
+    ?guidance(p,course.path,state.goal(),state.nav,map.ground,course.height,state.liftMs,manual.boost):manual;
+  steer(state,map,integrate(state,map,air,input,dt,notify));
   state.book.advance(state,input,dt);
+}
+
+// Time compression runs the same physics and swept gate tests, even on a
+// slow frame. Ease down near the opening so the approach remains visible.
+function simulate(state,dt) {
+  const manual=state.controls.input();
+  if(manual.turn||manual.climb) {
+    if(state.auto&&!state.figure) {
+      state.autopilot(false);
+      notify('Свободный полёт · T — вернуться на маршрут');
+    } else if(state.pace!==1) {
+      state.pace=1;
+      state.dirty=true;
+      notify('Обычный темп · ×1');
+    }
+  }
+  while(dt>0&&state.mode==='flying') {
+    const goal=state.goal();
+    const pace=goal?travelPace(state.pace,distance(state.pilot,goal)):state.pace;
+    const step=Math.min(.025,dt*pace);
+    state.advance(step,manual);
+    dt-=step/pace;
+    if(dt<1e-8) break;
+  }
 }
 
 function createFlight(map,air) {
@@ -208,17 +217,11 @@ function createFlight(map,air) {
   const controls=setupInput(state);
   const goal=()=>state.course.stops[state.index];
   function autopilot(enabled) {
-    if(enabled&&(!goal()||state.perch||state.figure)) return;
-    if(enabled && !state.auto && goal()) {
-      const limit=goal().pathIndex;
-      let candidate=limit;
+    if(enabled&&(!goal()||state.perch||state.figure&&!state.auto)) return;
+    if(enabled) {
       const start=state.course.stops[state.index-1]?.pathIndex??0;
-      for(let j=start;j<limit;j++) {
-        const path=state.course.path;
-        if(distance(path[j],state.pilot)<distance(path[candidate],state.pilot)) candidate=j;
-      }
-      state.track=candidate;
-    }
+      state.nav=navigatorAt(state.course.path,start,goal(),state.pilot);
+    } else state.pace=1;
     state.auto=enabled;state.dirty=true;
     $('follow').setAttribute('aria-pressed',String(enabled));
   }
@@ -231,6 +234,7 @@ function createFlight(map,air) {
     $('play').textContent={ready:'Начать полёт',flying:'Пауза',paused:'Продолжить',done:'Ещё раз'}[mode];
     $('share').textContent=state.feathers?'Бросить вызов':'Поделиться';
     $('aim').disabled=mode==='done';
+    $('warp').disabled=mode==='done'||!!state.course.trial;
     $('follow').disabled=mode==='done'||state.course.id==='free';
     $('sight').disabled=$('roll').disabled=$('boost').disabled=$('figure').disabled=$('land').disabled=mode!=='flying';
     if(mode!=='flying') state.sight=0;
@@ -243,11 +247,12 @@ function createFlight(map,air) {
     const heading=free?course.heading/deg:angle(start,look);
     const pilot={...start,agl:course.height,speed:tuning.cruiseMs,heading,bank:0};
     Object.assign(state,flightDynamics(),{course,pilot,index,elapsed:checkpoint?.time??0,motionTime:0,score:checkpoint?.score??0,rolled:false,
-      track:(previous?.pathIndex??0)+1,auto:true,run:null,result:null,feathers:0});
+      misses:0,auto:true,run:null,result:null,feathers:0});
     setMode('ready');autopilot(!free);
     document.body.classList.toggle('trial',!!course.trial);
     $('aim').textContent=course.focus?'К цели':free?'К Сочи':'К маяку';
     $('follow').hidden=$('track').hidden=free;
+    $('warp').hidden=!!course.trial;
     plannerLink($('planner'),course);
     updateLink(course);
   }
@@ -261,6 +266,12 @@ function createFlight(map,air) {
     autopilot(false);state.pilot.heading=angle(state.pilot,goal()??state.course.focus??state.home);state.pilot.bank=0;
   };
   $('follow').onclick=()=>autopilot(!state.auto);
+  $('warp').onclick=()=>{
+    if(state.perch||state.figure||state.course.trial) return;
+    state.pace=state.pace===1?8:state.pace===8?32:1;
+    state.dirty=true;
+    notify(state.pace===1?'Обычный темп · ×1':`Перемотка ×${state.pace} · манёвр вернёт ×1`);
+  };
   $('roll').onclick=()=>perform(state,true,notify);
   $('figure').onclick=()=>perform(state,false,notify);
   $('land').onclick=()=>landOrLaunch(state,air,notify);
@@ -275,7 +286,7 @@ function createFlight(map,air) {
     state.book.record(state);
     display(state,map);
   }
-  Object.assign(state,{reset,setMode,goal,autopilot,controls,updateHUD,advance:dt=>advance(state,map,air,dt)});
+  Object.assign(state,{reset,setMode,goal,autopilot,controls,updateHUD,advance:(dt,input)=>advance(state,map,air,dt,input)});
   return state;
 }
 
@@ -310,12 +321,12 @@ function mission(state) {
   }
   const delta=goal ? diff(angle(pilot,goal)-pilot.heading)*deg : 0;
   const turn=Math.abs(delta)<5?'прямо':`${Math.round(Math.abs(delta))}° ${delta>0?'вправо':'влево'}`;
-  const detail=state.controls.boost()?'Ускорение':state.liftMs>3?'Восходящий поток':state.auto?'Автопилот':turn;
+  const detail=state.auto?state.nav.returning?'Повторный заход':'Автопилот':turn;
   $('chapter').textContent=ready?`${course.regional?'Кавказ и Чёрное море':'Большой Сочи'}  /  ${course.title}`:`${course.title} · ${index}/${course.stops.length} · ${state.score} очков`;
   if(!intro) $('destination').textContent=mode==='done'?'Маршрут пройден':goal.name;
-  $('readout').textContent=ready?`${(course.distanceM/1000).toFixed(1)} км · ${course.stops.length} маяк${['','а','а','а'][course.stops.length-1]??'ов'} · ${timer(Math.round(course.seconds))}`
+  $('readout').textContent=ready?`${(course.distanceM/1000).toFixed(1)} км · ${course.stops.length} маяк${['','а','а','а'][course.stops.length-1]??'ов'} · ≈ ${timer(Math.round(travelSeconds(course,state.pace)))} при ×${state.pace}`
     : goal?`${distance(pilot,goal).toFixed(2)} км · ${mode==='paused'?'Пауза':detail}`:`Ваш результат: ${state.score} очков за ${timer(state.elapsed)}`;
-  const progress=mode==='done'?1:state.auto?(course.path[state.track-1]?.at??0)/course.length:index/course.stops.length;
+  const progress=mode==='done'?1:state.auto?course.path[state.nav.cursor].at/course.length:index/course.stops.length;
   $('travelled').style.width=`${100*progress}%`;
 }
 
@@ -327,7 +338,10 @@ function display(state,map) {
   $('radius').textContent=`${radius.toFixed(1)} км от Сочи · радиус ${RANGE_KM} км`;
   $('height').textContent=`${Math.round(pilot.agl*1000)} м`;
   $('speed').textContent=`${Math.round(pilot.speed)} м/с`;
-  $('lift').textContent=state.liftMs>1?`Поток +${state.liftMs.toFixed(1)} м/с`:state.pace>1.1?`Темп ×${state.pace.toFixed(1)}`:'Скорость';
+  $('lift').textContent=state.liftMs>1?`Поток +${state.liftMs.toFixed(1)} м/с`:'Скорость';
+  $('warp').textContent=`≫ ×${state.pace}`;
+  $('warp').setAttribute('aria-pressed',String(state.pace!==1));
+  $('warp').disabled=mode==='done'||!!state.perch||!!state.figure||!!state.course.trial;
   const sitting=state.perch?.phase==='sitting';
   $('land').hidden=!(state.perch||state.site)||!!state.course.trial;
   $('land').textContent=sitting?'Взлететь':state.perch?'…':'Сесть';
@@ -475,8 +489,7 @@ function animate(world,state,map) {
     if(state.mode==='flying') {
       world.adaptResolution(dt);
       state.tickSky(dt);
-      const steps=Math.ceil(dt/.025);
-      for(let i=0;i<steps&&state.mode==='flying';i++) state.advance(dt/steps);
+      simulate(state,dt);
     }
     if(state.dirty||time-hud>120) {state.updateHUD();hud=time;}
     world.draw(state,reduced,false,dt);state.dirty=false;
@@ -490,6 +503,7 @@ function animate(world,state,map) {
         perch:state.perch?.phase,site:state.site?.name,figure:state.figure?.kind,score:state.score,auto:state.auto,
         trial:state.course.trial?.id,run:state.run,view:$('camera').value,columns:state.columns.length,
         survey:state.survey.size,elapsed:state.elapsed,sight:state.sight,found:state.book.found.size,
+        pace:state.pace,misses:state.misses,returning:state.auto&&state.nav.returning,
         hour:state.hour,weather:state.weather,
         radius:kmFromSochi(unproject(pilot)),mode:state.mode,beacons:state.index,trip:state.course.id};
       $('meter').textContent=`${stats.backend} · ${fps} fps · ${stats.resident} тайлов · ${stats.patches} участков`;
@@ -565,6 +579,7 @@ async function boot() {
     if(event?.target===$('weather')) frontTime=0;
     const options={...sky(),scale:Number($('scale').value),
       camera:$('camera').value,bird:$('camera').value!=='eye',surface:$('surface').value};
+    state.scale=options.scale;
     for(const name of layerControls) options[name]=$(name).checked;
     world.configure(options);
     plannerLink($('planner'),state.course);
