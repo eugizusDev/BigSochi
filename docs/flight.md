@@ -22,7 +22,7 @@ the game. Use `?hour=13&weather=clear&tier=high&meter=1` to compare daytime flig
   drag also steers. Turning or changing height takes over from the autopilot
   and resets travel to ×1. `T` returns to the current leg. The one-shot heading
   button aims at the next beacon or Sochi.
-- `Shift` or **Ускорение** changes airspeed. `G` or **≫ ×1** cycles travel
+- `Shift` or **Быстрее** changes airspeed. `G` or **≫ ×1** cycles travel
   time through ×8, ×32 and ×1. It eases back to normal on approach and
   accelerates again after the ring. The stopwatch and route records count
   simulated flight seconds. Estimates
@@ -37,12 +37,17 @@ the game. Use `?hour=13&weather=clear&tier=high&meter=1` to compare daytime flig
   suitable summit or takes off. Look around with the steering controls.
   `J` shows local records, discoveries, panoramas and trial feathers.
   Select a discovered place to inspect it on the map.
-- Hold `Q` or **Взор** to highlight updrafts, nearby places and named rivers.
+- Hold `Q` or **Зрение** to highlight updrafts, services, places and named rivers.
   `N` toggles the radar. `[` and `]` step the local clock by half an hour.
-- Space pauses, `P` saves a frame. **Слои** controls time, relief exaggeration,
+- Space pauses, `P` saves a frame. Click the clock for time, relief exaggeration,
   weather, visibility and quality. Changing quality restarts the same course.
   Use **Сейчас** for current Sochi time; a new flight opened after dark starts
   in daylight unless the URL specifies an hour.
+- On desktop, the compass, gauges and route controls are at the top. Photos,
+  journal and map are under the radar at bottom right. On touch screens the
+  radar moves to the upper left; drag on the sky and use the right thumb for
+  **Зрение**, **Быстрее** or **Фигура** (hold for the boosted variant). The
+  clock is next to the help button. The landing prompt appears in range.
 
 ## Weather and exploration
 
@@ -66,13 +71,32 @@ draft with a flight from the bird to that place. For a place already within
 | Action | Territory radius | Place discovery radius |
 | --- | ---: | ---: |
 | Fly past | 3 km | 820 m |
-| Hold **Взор** (`Q`) | 6 km | 1.8 km |
+| Hold **Зрение** (`Q`) | 6 km | 1.8 km |
 | Survey all 12 sectors from a summit | 12 km | 3 km |
 
 `bigsochi:flight:caucasus:1` stores visited IDs and a bit per projected 1 km²
 cell in an 864 × 864 grid. Repeated visits count once. Discoveries from the
 existing landmark journal are recognised. If the regional list fails to load,
 the bundled landmarks still work and previously visited IDs are retained.
+
+### Eagle sight
+
+Sight blends in or out over 0.35 s of active play (instant with reduced motion).
+The terrain cools and distant haze decreases. White lights give distances to
+unvisited features within 10 km. Gold lights identify known ones within 15 km.
+Named rivers appear within 5 km and 20° of the heading. Up to five thermals
+within 4 km get rings; the nearest one is labelled. The geographic lookup
+runs four times a second and the camera projects the marks every frame.
+
+Fly over a settlement and hold sight for 1.2 s, without fast-travel credit.
+Releasing pauses the scan; leaving its radius plus 600 m or entering another
+settlement resets it. A completed scan records the settlement and all its
+mapped services. Individual services can also be spotted in flight: up to eight
+labels from the nearest 60 in the field of view within 3.5 km, after terrain checks.
+`surveyed` and `noticed` are independent of simple visits and stored alongside
+the exploration grid. **Журнал → Атлас районов** groups counts by district
+and opens surveyed places on the map. **Карта → Атлас → Обследованные**
+filters the list. An absent map feature does not imply an absent service.
 
 ## Trials and invitations
 
@@ -120,6 +144,12 @@ features. Coverage elsewhere in the 400 km disc is limited to the built-in
 landmarks. The [build guide](../infra/shared/README.md#flight-build) explains
 how to refresh the ODbL extract.
 
+The [survey layer](../apps/web/prototypes/polet/survey.json) covers 4,871 of the
+settlements and coastal neighbourhoods with 51,237 nearby OSM features in 17
+categories and samples for 1,451 river names. Six centres with no boundary in
+the extracts are explicitly grouped under **Район не указан**. Counts reflect
+the nearest settlement's search radius, not municipal inventories.
+
 ## Runtime
 
 - `scripts/prepare-sochi-flight.py` imports a hash-pinned local Yaraltay
@@ -158,7 +188,10 @@ how to refresh the ODbL extract.
   collision checks. The current leg ends at the centre of its ring.
 - High-quality WebGPU reprojects eight jitter positions using camera and
   depth history, with local contrast bounds and contact shading. The eagle
-  is composited separately. In motion, GPU load can reduce terrain resolution
+  is composited separately in flight. During landing `perch.js` moves the rig
+  into the terrain scene. The orbit, rock and mid-point of the two foot bones
+  share a world-space anchor; the same depth buffer handles terrain occlusion.
+  In motion, GPU load can reduce terrain resolution
   to 86%, 74% or 64% while retaining the output grid and full-size history.
   Only the viewport changes; textures and history remain allocated. Photos
   accumulate eight full-output samples at a fixed simulation time. High quality
@@ -180,6 +213,8 @@ how to refresh the ODbL extract.
   half-resolution WebP overviews directly. Before code and streamed tiles,
   initial geography totals about 12.0 MB on high and 8.1 MB on low, plus
   the parallel atlas request (1.14 MB JSON, about 356 kB with gzip).
+  The independently versioned `survey.bin` (1.35 MB, DEFLATE) loads at low
+  priority. Flight and basic sight work if this optional request fails.
 
 ## Checks
 
@@ -202,9 +237,11 @@ tiles. `approach` checks visibility on the descent into Krasnaya Polyana,
 the departure speed and four central hits with boost held. `navigation`
 checks a missed gate, a repeat approach, manual takeover and boost
 distance. `discovery` reloads the survey, searches all
-categories and launches a route from the atlas. `climate` checks the pause
+categories and launches a route from the atlas. `ledge` turns through 360°,
+changes pitch, relief scale and camera, and saves a photo. `sight` checks
+partial scans, labels, persistence and the district-to-map link. `climate` checks the pause
 and manual-time controls. `outage` deliberately replaces one
-DEM tile and initial satellite responses with HTML. `touch` emulates two
+DEM tile, the survey and initial satellite responses with HTML. `touch` emulates two
 simultaneous touches on a 390 × 844 viewport using WebGL 2.
 `postcard` simulates the Web Share recipient and an unavailable clipboard,
 then opens the resulting URL in a fresh Chrome context. `circuit` switches

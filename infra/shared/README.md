@@ -36,6 +36,8 @@ full site at the same origin. Regional routes use air travel.
 | `?trip=ridge&hour=17&cycle=1&weather=auto` | Start at 17:00 with changing light and weather. Open **Карта → Атлас** to explore. |
 | `?trip=free&at=39.955,43.3945&heading=7&agl=.125&hour=13` | Olympic Park, longitude then latitude, heading in degrees and clearance in km. |
 | `?at=42.448,43.285&heading=352&agl=.45&hour=15` | Approach Elbrus in free flight. |
+| `?at=40.19,43.67&heading=86&agl=.29&hour=13` | Fly over Krasnaya Polyana, hold `Q` for 1.2 s, and inspect the district journal (`J`). |
+| `?at=40.110036,43.734284&heading=125&agl=.15&hour=13` | Start near a rocky ledge, land (`E`), then orbit with `A/D` and tilt with `W/S`. |
 | `?trial=dance` | Manual aerobatics; other trials: `dive`, `low`, `soar`. |
 | `?trial=photo&hour=9` | Photograph the sea terminal within 1.5 km (`P`). |
 | `?trial=round&hour=13` | Circle Fisht Stadium in the marked zone (hold `Z`). |
@@ -44,7 +46,7 @@ full site at the same origin. Regional routes use air travel.
 Use an empty output directory for a fresh data build. The first run downloads
 Copernicus DEM, WorldCover and Sentinel-2 source rasters. Reuse the private
 `--work` cache (about 3.73 GB); only the output directory is public. A full
-build is about 218 MB on disk, including the compressed startup downloads.
+build is about 219 MB on disk, including the compressed startup downloads.
 The flight and map editor share a limit of
 four simultaneous tile requests. For a smaller distribution or code-only iteration:
 
@@ -53,7 +55,7 @@ python scripts/prepare-sochi-flight.py out/flight-compact --work out/cache --com
 python scripts/prepare-sochi-flight.py out/flight --work out/cache --app-only
 ```
 
-`--compact` (about 26.6 MB) retains the Sochi DEM tiles and regional overview,
+`--compact` (about 28 MB) retains the Sochi DEM tiles and regional overview,
 omitting streamed satellite detail, street masks and regional DEM tiles.
 `--app-only` works on either existing build. It refreshes the versioned app,
 engine modules and startup variants without reprocessing terrain. See [flight data and
@@ -64,13 +66,16 @@ flight output directory as argument.
 
 ### Refreshing the atlas
 
-Both distributions ship `apps/web/prototypes/polet/atlas.json`. Regular builds
-copy this file and include its bytes in the app version. To update the
-gazetteer, download the three Geofabrik extracts into `out/cache/atlas/`,
+Both distributions ship `apps/web/prototypes/polet/atlas.json` and a compressed
+`survey.bin` from the neighbouring `survey.json`. Regular builds include both
+in the app version. To update the gazetteer, download the three Geofabrik
+extracts into `out/cache/atlas/`,
 keeping their filenames, and run:
 
 ```powershell
+python -m pip install osmium numpy scipy shapely
 python -X utf8 scripts/flight-atlas.py out/cache/atlas
+python -X utf8 scripts/flight-survey.py out/cache/atlas
 python scripts/prepare-sochi-flight.py out/flight --work out/cache --app-only
 ```
 
@@ -81,10 +86,18 @@ The source extracts for the checked-in JSON share the OSM replication timestamp
 `2026-12-13T21:20:59Z`. Only the derived database is distributed:
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The atlas
-credits link directly to the JSON. Rows are `[OSM node/way ID, kind, longitude,
+credits link directly to both files. Atlas rows are `[OSM node/way ID, kind, longitude,
 latitude, name]`; `name:ru` takes precedence. The extractor clips to the
 400 km circle, uses the centre of closed features, and merges nearby repeats
 of the same kind and name. Runtime discoveries are keyed by ID.
+
+`flight-survey.py` associates a centre with the smallest available level-6
+boundary, falling back to level 4 or an unknown district. Each `villages`
+row is `[atlas ID, district index, radius in metres, services]`. A service
+row is `[OSM ID, kind, longitude delta, latitude delta, name]` with integer
+deltas in 1/100000° relative to that centre. `rivers` contains named samples
+for sight labels, not continuous lines. Rebuild both datasets together.
+To inspect the distributed survey, use `json.loads(zlib.decompress(path.read_bytes()))`.
 
 ## Game-only release
 
@@ -142,7 +155,7 @@ The exporter rejects unavailable starter routes and signs each connectivity
 mask with its graph's SHA-256 digest.
 
 Use a dedicated release directory. `sochi-staging/` contains transfer archives
-under 5 MiB. For the game, upload `sochi-polet.zip`, `sochi-satellite.zip`
+under 5 MiB. For the game, upload `sochi-polet.zip`, `sochi-survey.zip`, `sochi-satellite.zip`
 and **all** `sochi-relief-*.zip` parts from the same build. These parts contain
 `relief/`, `region/`, `detail/`, `satellite/`, `startup/` and `streets/` under `polet/`.
 Extract assets, game and atlas data first, then PHP and finally

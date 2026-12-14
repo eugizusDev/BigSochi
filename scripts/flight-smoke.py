@@ -68,6 +68,87 @@ def summit(page: Page, base: str):
     assert "Большой Ахун" in page.locator("#log p").filter(has_text="Большой Ахун").last.inner_text()
 
 
+def ledge(page: Page, base: str):
+    """Track the actual ankle pair and its point on the rock through a full orbit."""
+    start(page, base, "at=40.110036,43.734284&heading=125&agl=.15&tier=high")
+    assert page.evaluate("flightLab.site") == "Скальный уступ"
+    page.click("#land")
+    page.wait_for_function("flightLab.perch === 'sitting'")
+    page.evaluate("""() => {
+        window.orbit = [];
+        function record() {
+            const {heading,anchor,lng,lat} = flightLab;
+            orbit.push({heading,anchor,lng,lat});
+            if (heading < orbit[0].heading + 360) requestAnimationFrame(record);
+        }
+        record();
+    }""")
+    page.keyboard.down("d")
+    page.keyboard.down("w")
+    page.wait_for_function("flightLab.heading > orbit[0].heading + 90")
+    page.keyboard.up("w")
+    page.keyboard.down("s")
+    page.wait_for_function("flightLab.heading > orbit[0].heading + 225")
+    page.keyboard.up("s")
+    page.wait_for_function("orbit.at(-1).heading >= orbit[0].heading + 360")
+    page.keyboard.up("d")
+    assert page.evaluate("""orbit.every(({anchor:a,lng,lat}) =>
+        lng === orbit[0].lng && lat === orbit[0].lat && a.errorM < .01 &&
+        a.at.every((v,i)=>v===orbit[0].anchor.at[i]) &&
+        Math.abs(a.u-.5)<.01 && a.v>.4 && a.v<.95)""")
+    assert page.evaluate("Math.max(...orbit.map(r=>r.anchor.v))-Math.min(...orbit.map(r=>r.anchor.v)) > .08")
+    page.click("#settings")
+    for scale in ("1", "3", "5"):
+        page.select_option("#scale", scale)
+        page.wait_for_function("""s => flightLab.anchor.errorM < .01 &&
+            Math.abs(flightLab.anchor.at[1]-.014 - (orbit[0].anchor.at[1]-.014)*s/1.7)<1e-5""", arg=int(scale))
+    page.select_option("#camera", "wide")
+    page.click("#saveSky")
+    page.wait_for_function("flightLab.view === 'wide' && flightLab.mode === 'flying' && flightLab.anchor.errorM < .01")
+    with page.expect_download() as shot:
+        page.keyboard.press("p")
+    assert shot.value.path().stat().st_size > 10000
+    page.keyboard.press("q")
+    page.wait_for_function("flightLab.anchor.errorM < .01 && flightLab.perch === 'sitting'")
+
+
+def sight(page: Page, base: str):
+    start(page, base, "at=40.19,43.67&heading=86&agl=.29&tier=high&weather=clear")
+    page.wait_for_function("flightLab.settlement === 'Красная Поляна' && flightLab.surveyed === 0")
+    page.keyboard.down("q")
+    page.wait_for_function("flightLab.sight === 1 && flightLab.progress > .32 && flightLab.noticed > 0")
+    page.keyboard.up("q")
+    page.wait_for_function("flightLab.sight === 0 && vision.hidden")
+    assert page.evaluate("flightLab.surveyed === 0 && flightLab.progress > .32")
+    page.keyboard.down("q")
+    page.wait_for_function("flightLab.surveyed === 1 && scan.textContent.includes('Обследовано')")
+    assert page.evaluate("""() => {
+        const unknown = [...document.querySelectorAll('#vision .unfound:not([hidden]) span:not([hidden])')];
+        const points = document.querySelectorAll('#vision .service:not([hidden])');
+        return points.length > 0 && points.length <= 8 && unknown.length &&
+            unknown.every(p=>/^\\d+(,\\d)? к?м$/.test(p.textContent));
+    }""")
+    page.keyboard.up("q")
+    page.keyboard.press("j")
+    count = page.evaluate("flightLab.noticed")
+    assert count > 40
+    page.reload()
+    page.wait_for_function("window.flightLab && flightLab.surveyed === 1")
+    assert page.evaluate("flightLab.noticed") == count
+    page.keyboard.press("j")
+    page.click("#districts > summary")
+    district = page.locator("#districts details").first
+    assert "городской округ Сочи" in district.inner_text()
+    district.locator("summary").click()
+    district.locator("button").filter(has_text="Красная Поляна").click()
+    assert "школа" in page.locator("#siteReport").inner_text()
+    page.select_option("#siteStatus", "surveyed")
+    assert page.locator("#siteList button").count() == 1
+    page.locator("#siteList button").first.click()
+    assert page.locator("#siteTitle").inner_text() == "Красная Поляна"
+    page.wait_for_function("chart.dataset.loading === 'false'")
+
+
 def dance(page: Page, base: str):
     start(page, base, "trial=dance&tier=high")
     assert parse_qs(urlparse(page.url).query)["trial"] == ["dance"]
@@ -458,6 +539,7 @@ def outage(page: Page, base: str):
             route.continue_()
 
     page.route(raster, interrupt)
+    page.route("**/survey.bin?*", lambda r: r.fulfill(status=200, content_type="text/html", body="Unavailable"))
     try:
         page.goto(f"{base}?meter=1&hour=13&tier=high&at=42.448,43.285&heading=352&agl=.45")
         page.wait_for_function("window.flightLab && flightLab.settled && !flightLab.pending && !flightLab.requests")
@@ -465,6 +547,9 @@ def outage(page: Page, base: str):
         assert any(p.endswith(broken) and n == 2 for p, n in attempts.items())
         assert all(n == 2 for p, n in attempts.items() if "/satellite/" in p)
         page.locator("#play").click()
+        page.keyboard.down("q")
+        page.wait_for_function("flightLab.sight === 1 && flightLab.sites > 15000 && !flightLab.settlements")
+        page.keyboard.up("q")
         page.wait_for_function("flightLab.lat > 43.287 && flightLab.agl >= .12")
     finally:
         page.unroute(raster, interrupt)
@@ -490,6 +575,18 @@ def touch(page: Page, base: str):
     try:
         start(page, base, "trip=ridge&backend=webgl")
         assert page.evaluate("flightLab.tier === 'low' && flightLab.backend === 'WebGL 2'")
+        assert page.evaluate("""() => {
+            const box=id=>document.getElementById(id).getBoundingClientRect();
+            return box('radar').right < innerWidth/2 && box('radar').top < 25 &&
+                box('photo').bottom < box('journal').top && box('journal').bottom < box('editor').top &&
+                box('figure').bottom < box('sight').top && box('sight').right < box('boost').left &&
+                box('play').width >= 44;
+        }""")
+        sight = page.locator("#sight").bounding_box()
+        dispatch("touchStart", (sight["x"] + sight["width"]/2, sight["y"] + sight["height"]/2))
+        page.wait_for_function("flightLab.sight === 1 && !vision.hidden")
+        dispatch("touchEnd")
+        page.wait_for_function("flightLab.sight === 0 && vision.hidden")
         dispatch("touchStart", (130, 450))
         dispatch("touchMove", (221, 404))
         page.wait_for_function("!flightLab.auto && flightLab.bank > .35")
@@ -551,7 +648,7 @@ def touch(page: Page, base: str):
 
 
 def main():
-    cases = {case.__name__: case for case in (summit, dance, dive, low, soar, circuit, photograph, postcard, boundary,
+    cases = {case.__name__: case for case in (summit, ledge, sight, dance, dive, low, soar, circuit, photograph, postcard, boundary,
                                              outage, touch, quality, atlas, journey, navigation, discovery, climate, approach, crossing)}
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("base")
