@@ -236,7 +236,9 @@ the nearest settlement's search radius, not municipal inventories.
   Only the viewport changes; textures and history remain allocated. Photos
   accumulate eight full-output samples at a fixed simulation time. High quality
   uses 32 × 32 live quads and 64 × 64 for photos on the same vertex grid. High-quality
-  WebGL 2 uses 4× MSAA instead.
+  WebGL 2 uses 4× MSAA instead. Both high-quality paths use a hardware
+  2×2 depth comparison for the city shadow map, without a second set of
+  shadow samples for each terrain fragment.
 - `district.bin` (`BS02`) keys building finishes to the **row order** of
   `city.bin`, followed by plantings and quarter-metre parcel polygons. It is
   optional and only fetched on high. A second 3,072 m window at 1.5 m per

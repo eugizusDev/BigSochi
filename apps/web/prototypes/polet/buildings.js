@@ -19,11 +19,9 @@ export function cityShadows(scene,renderer,map,u,sun) {
   shadow.autoUpdate=false;
   shadow.mapSize.set(1536,1536);
   shadow.bias=-.000045;
-  // Hardware bilinear depth comparison is already a 2x2 PCF. Temporal
-  // sampling handles subpixel motion without five more disk samples.
-  if(renderer.backend.isWebGPUBackend) {
-    shadow.filterNode=({depthTexture,shadowCoord})=>T.TSL.texture(depthTexture,shadowCoord.xy).compare(shadowCoord.z);
-  }
+  // Both backends support bilinear depth comparison (2x2 PCF). Avoid a
+  // second disk filter on the terrain, especially with WebGL 2's 4x MSAA.
+  shadow.filterNode=({depthTexture,shadowCoord})=>T.TSL.texture(depthTexture,shadowCoord.xy).compare(shadowCoord.z);
   Object.assign(shadow.camera,{left:-2.2,right:2.2,bottom:-2.2,top:2.2,near:.1,far:16});
   shadow.camera.updateProjectionMatrix();
   u.cityShadow=T.TSL.shadow(sun);
