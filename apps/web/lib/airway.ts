@@ -1,4 +1,4 @@
-// Pure route arithmetic shared by MapLibre and the standalone WebGL renderer.
+// Pure route arithmetic shared by MapLibre and the standalone flight renderer.
 // Longitude/latitude is the interchange format; local +Z points south.
 type LngLat = { readonly lng: number; readonly lat: number };
 type Vertex = [number, number];
@@ -31,7 +31,11 @@ function tangent(before: Vertex, at: Vertex, after: Vertex): Vertex {
   return [(after[0] - before[0]) * factor, (after[1] - before[1]) * factor];
 }
 
-export function airPath(points: readonly LngLat[]) {
+function plannerBounds([lng, lat]: Vertex): Vertex {
+  return [bound(lng, 39, 40.4), bound(lat, 43.3, 44.1)];
+}
+
+export function airPath(points: readonly LngLat[], constrain = plannerBounds, measure = length) {
   const pins: Vertex[] = points.map(p => [+p.lng.toFixed(5), +p.lat.toFixed(5)]);
   const coordinates: Vertex[] = [];
   const stopIndices: number[] = [];
@@ -39,7 +43,7 @@ export function airPath(points: readonly LngLat[]) {
   let distanceM = 0;
   function push(p: Vertex) {
     const last = coordinates.at(-1);
-    if (last) distanceM += length(last, p) * 1000;
+    if (last) distanceM += measure(last, p) * 1000;
     coordinates.push(p);
     metres.push(distanceM);
   }
@@ -55,7 +59,7 @@ export function airPath(points: readonly LngLat[]) {
       const t = j / count, u = 1 - t;
       const value = (k: 0 | 1) => a[k] * (1 + 2 * t) * u * u + b[k] * (1 + 2 * u) * t * t
         + m[k] * t * u * u - n[k] * t * t * u;
-      push([bound(value(0), 39, 40.4), bound(value(1), 43.3, 44.1)]);
+      push(constrain([value(0), value(1)]));
     }
   }
   return { coordinates, stopIndices, distanceM, metres };
@@ -69,11 +73,20 @@ export function flightSeconds(distanceM: number) {
   return bound(distanceM / 920, 24, 150);
 }
 
-export async function readTerrain(base: string) {
-  const [meta, raw] = await Promise.all([fetch(`${base}terrain.json`), fetch(`${base}terrain.i16`)]);
-  if (!meta.ok || !raw.ok) throw new Error('DEM unavailable');
+async function loadHeights(path: string) {
+  const response = await fetch(path, { cache: 'no-cache' });
+  if (!response.ok) throw new Error('DEM unavailable');
+  return response.arrayBuffer();
+}
+
+export async function readTerrain(base: string, load = loadHeights) {
+  const [meta, raw] = await Promise.all([
+    fetch(`${base}terrain.json`, { cache: 'no-cache' }),
+    load(`${base}terrain.i16`),
+  ]);
+  if (!meta.ok) throw new Error('DEM unavailable');
   const grid: Grid = await meta.json();
-  const heights = new Int16Array(await raw.arrayBuffer());
+  const heights = new Int16Array(raw);
   if (heights.length !== grid.cols * grid.rows) throw new Error('Invalid DEM length');
   return { grid, heights };
 }

@@ -12,52 +12,80 @@ function hash(x: number, y: number, seed: number): number {
 
 const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
-function valueNoise(u: number, v: number, frequency: number, seed: number): number {
-  const x = u * frequency, y = v * frequency;
-  const ix = Math.floor(x), iy = Math.floor(y);
-  const fx = fade(x - ix), fy = fade(y - iy);
-  const at = (dx: number, dy: number) => hash((ix + dx) % frequency, (iy + dy) % frequency, seed);
-  const top = at(0, 0) * (1 - fx) + at(1, 0) * fx;
-  const bottom = at(0, 1) * (1 - fx) + at(1, 1) * fx;
-  return top * (1 - fy) + bottom * fy;
-}
-
-function fbm(u: number, v: number, frequency: number, octaves: number, seed: number): number {
-  let sum = 0, norm = 0;
-  for (let octave = 0, amplitude = 1; octave < octaves; octave++, amplitude /= 2) {
-    sum += valueNoise(u, v, frequency * 2 ** octave, seed + octave) * amplitude;
-    norm += amplitude;
+// Hash each lattice point just once per octave. Pre-interpolate scanlines
+// horizontally, then reuse the pair of rows for every texel between them.
+function octave(sum: Float64Array, size: number, cells: number, seed: number, amplitude: number) {
+  const index = new Uint16Array(size), weight = new Float64Array(size);
+  for (let i = 0; i < size; i++) {
+    const p = i / size * cells;
+    index[i] = Math.floor(p);
+    weight[i] = fade(p - index[i]!);
   }
-  return sum / norm;
-}
-
-function worley(u: number, v: number, cells: number, seed: number): number {
-  const x = u * cells, y = v * cells;
-  let nearest = 2;
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const cx = Math.floor(x) + dx, cy = Math.floor(y) + dy;
-      const wx = (cx + cells) % cells, wy = (cy + cells) % cells;
-      const radius = 0.75 + hash(wx, wy, seed + 2) * 0.45;
-      const distance = Math.hypot(cx + hash(wx, wy, seed) - x, cy + hash(wx, wy, seed + 1) - y) / radius;
-      nearest = Math.min(nearest, distance);
+  const lattice = new Float64Array(cells + 1);
+  function row(target: Float64Array, y: number) {
+    for (let x = 0; x < cells; x++) lattice[x] = hash(x, y % cells, seed);
+    lattice[cells] = lattice[0]!;
+    for (let x = 0; x < size; x++) {
+      const i = index[x]!, fx = weight[x]!;
+      target[x] = lattice[i]! * (1 - fx) + lattice[i + 1]! * fx;
     }
   }
-  return Math.max(0, 1 - nearest * nearest);
+  let top = new Float64Array(size), bottom = new Float64Array(size), previous = -2;
+  for (let y = 0; y < size; y++) {
+    const iy = index[y]!, fy = weight[y]!;
+    if (iy !== previous) {
+      if (iy === previous + 1) [top, bottom] = [bottom, top];
+      else row(top, iy);
+      row(bottom, iy + 1);
+      previous = iy;
+    }
+    for (let x = 0, k = y * size; x < size; x++, k++) {
+      sum[k] = sum[k]! + (top[x]! * (1 - fy) + bottom[x]! * fy) * amplitude;
+    }
+  }
+}
+
+// Splat each seed into its 3x3 neighbourhood, including wrapped neighbours
+// outside the texture. Only squared distances contribute to the output.
+function worley(data: Uint8Array, size: number, cells: number, seed: number) {
+  const edge = (i: number) => Math.min(size, Math.max(0, Math.ceil(i * size / cells)));
+  for (let cy = -1; cy <= cells; cy++) for (let cx = -1; cx <= cells; cx++) {
+    const wx = (cx + cells) % cells, wy = (cy + cells) % cells;
+    const radius = 0.75 + hash(wx, wy, seed + 2) * 0.45;
+    const px = cx + hash(wx, wy, seed), py = cy + hash(wx, wy, seed + 1);
+    const start = edge(cx - 1), end = edge(cx + 2), bottom = edge(cy + 2);
+    for (let y = edge(cy - 1); y < bottom; y++) {
+      const dy = py - y / size * cells;
+      if (Math.abs(dy) >= radius) continue;
+      for (let x = start, k = (y * size + start) * 4 + 2; x < end; x++, k += 4) {
+        const dx = px - x / size * cells;
+        const value = (1 - (dx * dx + dy * dy) / (radius * radius)) * 255;
+        if (value > data[k]!) data[k] = value;
+      }
+    }
+  }
 }
 
 const contrast = (t: number) => Math.min(1, Math.max(0, (t - 0.5) * 2.1 + 0.5));
 
 export function detailTexture(size: number): Uint8Array {
   const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const u = x / size, v = y / size, i = (y * size + x) * 4;
-      data[i] = contrast(fbm(u, v, 24, 4, 7)) * 255;
-      data[i + 1] = (1 - Math.abs(fbm(u, v, 10, 5, 31) * 2 - 1)) * 255;
-      data[i + 2] = worley(u, v, 26, 53) * 255;
-      data[i + 3] = contrast(fbm(u, v, 5, 5, 91)) * 255;
+  const sum = new Float64Array(size * size);
+  function fbm(channel: number, frequency: number, octaves: number, seed: number) {
+    sum.fill(0);
+    let norm = 0;
+    for (let i = 0; i < octaves; i++) {
+      octave(sum, size, frequency * 2 ** i, seed + i, 2 ** -i);
+      norm += 2 ** -i;
+    }
+    for (let i = 0; i < sum.length; i++) {
+      const t = sum[i]! / norm;
+      data[4 * i + channel] = (channel === 1 ? 1 - Math.abs(t * 2 - 1) : contrast(t)) * 255;
     }
   }
+  fbm(0, 24, 4, 7);
+  fbm(1, 10, 5, 31);
+  worley(data, size, 26, 53);
+  fbm(3, 5, 5, 91);
   return data;
 }
