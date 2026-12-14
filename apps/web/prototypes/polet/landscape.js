@@ -230,7 +230,7 @@ function compositor(renderer,low) {
     if(target?.width!==w||target?.height!==h) resize(w,h);
     renderer.setRenderTarget(target);
     renderer.render(scene,camera);
-    if(settings.bird) {
+    if(settings.bird&&!state.perch) {
       renderer.autoClearColor=false;
       renderer.render(foreground,lens);
       renderer.autoClearColor=true;
@@ -304,7 +304,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
   const particles=streams(scene,u);
   const rain=rainfall(scene,u);
   const landmarks=labels(host,map,hud),follow=followCamera(camera,map);
-  const eagle=await eagleStage(foreground,lens,lights[1],u);
+  const eagle=await eagleStage(foreground,lens,lights[1],u,scene,camera,map);
   const taa=!low&&renderer.backend.isWebGPUBackend;
   const composite=taa?temporal(renderer,u.sight):compositor(renderer,low);
   const adaptResolution=resolution(renderer,host,camera,eagle,low,composite);
@@ -332,7 +332,8 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     light.update(pilot,stats);
     if(state.mode!=='flying'&&relighting&&!light.dirty) composite.invalidate?.();
     const figure=poseFor(state,reduced);
-    follow(state,settings,reduced,figure);
+    const anchor=eagle.locate(state.perch,settings.scale);
+    follow(state,settings,reduced,figure,anchor);
     relief.roads?.update(camera.position);
     sky.position.copy(camera.position);
     u.clock.value=time;
@@ -343,7 +344,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     }
     u.sight.value=photo?0:state.sight;
     count=patches.update(camera,photo);
-    trees.update(camera,settings,settled,actor!==pilot||state.mode!=='flying');
+    trees.update(camera,settings,settled,actor!==pilot||state.mode!=='flying',anchor);
     streamsVisible=particles(state,camera,settings,reduced||photo,renderer.domElement.height);
     actor=pilot;
     objects=city(pilot,settings.scale,settings.buildings,settled,camera.position);
@@ -357,7 +358,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
   return {draw,configure,relight,renderer,adaptResolution,backend,
     shot:pilot=>({hour:settings.hour,weather:settings.weather,buildings:settings.buildings,
       seesM:p=>visibleTower(camera,map,settings,pilot,p)}),
-    stats:()=>({...relief.stats(),...objects,backend,tier,model:eagle.model,forest:trees.gpu?'indirect':'instanced',
+    stats:()=>({...relief.stats(),...objects,backend,tier,model:eagle.model,anchor:eagle.anchor(),forest:trees.gpu?'indirect':'instanced',
       trees:trees.visible,streams:streamsVisible,streets:relief.roads?.segments??0,patches:count,ratio:renderer.getPixelRatio()*(composite.scale??1),
       outputRatio:renderer.getPixelRatio(),
       aa:taa?'temporal':low?'none':'msaa',settled:!relief.dirty&&!light.dirty&&!composite.dirty}),

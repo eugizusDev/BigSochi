@@ -4,7 +4,7 @@ const {Fn,If,uniform,texture,uv,vec2,vec3,vec4,float,mix,smoothstep,dot}=T.TSL;
 
 // A centred eight-sample pattern. Project the rigid landscape back into
 // the previous camera without writing per-vertex velocities for every tree.
-// The rig is animated in a different coordinate system and never enters history.
+// The flight rig joins the terrain pass only while landing, sitting or taking off.
 const jitter=[[1,-3],[-1,3],[5,1],[-3,-5],[-5,5],[-7,-1],[3,7],[7,-7]];
 
 // Estimate the local horizon in two perpendicular slices. Opposite slopes
@@ -168,7 +168,7 @@ export function temporal(renderer,sight) {
     camera.aspect=aspect;
     camera.clearViewOffset();
     buffers.scene.viewport.set(0,0,width,height);
-    foregroundPass(renderer,buffers,foreground,lens,settings.bird,!!state.figure||!!state.perch);
+    foregroundPass(renderer,buffers,foreground,lens,settings.bird&&!state.perch,!!state.figure);
     renderer.setRenderTarget(null);
     output[frame%2].render();
   }

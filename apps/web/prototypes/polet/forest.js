@@ -85,6 +85,7 @@ function indirectGrove(scene,renderer,map,light,u,far,relief) {
   const draws=storage(argumentsBuffer,'uint',5).toAtomic(),count=draws.element(1);
   const places=instancedArray(limit,'vec4'),looks=instancedArray(limit,'vec4');
   const screen=uniform(new T.Matrix4()),eye=uniform(new T.Vector3()),center=uniform(new T.Vector2());
+  const ledge=uniform(new T.Vector2());
   const reset=Fn(()=>{atomicStore(count,uint(0));})().compute(1);
   const plant=Fn(()=>{
     const tile=vec2(instanceIndex.mod(uint(side)),instanceIndex.div(uint(side)))
@@ -98,7 +99,7 @@ function indirectGrove(scene,renderer,map,light,u,far,relief) {
     // both whole populations together leaves a conspicuous bare ring.
     const split=random(8).mul(.38).add(.73);
     const keep=far?d.greaterThan(split).and(d.lessThan(5.2)):d.lessThan(split.add(.1));
-    If(keep,()=>{
+    If(keep.and(p.sub(ledge).length().greaterThan(.041)),()=>{
       const sample=light.terrainAt(p).toVar();
       const base=vec3(p.x,sample.x.mul(u.scale),p.y);
       const clip=screen.mul(vec4(base,1)).toVar();
@@ -131,7 +132,8 @@ function indirectGrove(scene,renderer,map,light,u,far,relief) {
   const mesh=new T.Mesh(geometry,material);
   mesh.frustumCulled=false;scene.add(mesh);
   const direction=new T.Vector3();
-  return {mesh,update(camera) {
+  return {mesh,update(camera,settings,revision,anchor) {
+    ledge.value.set(anchor?.x??1000,anchor?.z??1000);
     screen.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     eye.value.copy(camera.position);
     camera.getWorldDirection(direction).setY(0).normalize();
@@ -148,9 +150,9 @@ function smallGrove(scene,map) {
   const matrix=new T.Matrix4(),colour=new T.Color(),size=new T.Vector3();
   scene.add(mesh);
   let key;
-  function update(camera,settings,revision) {
+  function update(camera,settings,revision,anchor) {
     const cx=Math.round(camera.position.x*5),cz=Math.round(camera.position.z*5);
-    const next=[cx,cz,revision,settings.scale].join();
+    const next=[cx,cz,revision,settings.scale,anchor?.x,anchor?.z].join();
     if(next===key) return;
     key=next;
     let count=0;
@@ -158,6 +160,7 @@ function smallGrove(scene,map) {
       const seed=Math.imul(i,169883)^Math.imul(j,71921);
       const a=((seed>>>1)%1009)/1009,b=((seed>>>11)%509)/509;
       const x=(i+a)/55,z=(j+b)/55;
+      if(anchor&&Math.hypot(anchor.x-x,anchor.z-z)<.041) continue;
       if(Math.hypot(x-cx/5,z-cz/5)>.96||(map.cover(x,z)?.trees??0)<=a) continue;
       const y=map.ground(x,z);
       if(y<.006||y>2.08) continue;
@@ -176,11 +179,11 @@ export function forest(scene,renderer,map,light,u,tier,relief) {
   const gpu=renderer.backend.isWebGPUBackend&&tier==='high';
   const groves=gpu?[false,true].map(far=>indirectGrove(scene,renderer,map,light,u,far,relief)):[smallGrove(scene,map)];
   let index=0,previous,version;
-  return {gpu,get visible(){return groves[0].mesh.visible;},update(camera,settings,revision,refresh) {
+  return {gpu,get visible(){return groves[0].mesh.visible;},update(camera,settings,revision,refresh,anchor) {
     for(const g of groves) g.mesh.visible=settings.trees;
     if(!settings.trees) {previous=null;return;}
-    if(previous!==settings||refresh||version!==revision) for(const g of groves) g.update(camera,settings,revision);
-    else groves[index++%groves.length].update(camera,settings,revision);
+    if(previous!==settings||refresh||version!==revision) for(const g of groves) g.update(camera,settings,revision,anchor);
+    else groves[index++%groves.length].update(camera,settings,revision,anchor);
     previous=settings;version=revision;
   }};
 }

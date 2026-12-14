@@ -4,10 +4,13 @@ import {
   perchMix, pullback, rig, seatedPose, still, takeoffPose, tuning, wideView, wingStep,
 } from './soaring.js';
 import { metres } from './sochiAir.js';
+import { perchRig } from './perch.js';
 import { gateRadius, skylinePitch } from './flight/guidance.js';
 
 const rad=Math.PI/180;
 const {lerp,clamp,smoothstep}=T.MathUtils;
+// Keep the initial push-off on the same stone until the takeoff pose lifts.
+const contactMix=seat=>!seat?0:seat.phase==='leaving'?1-smoothstep(seat.t,.53,1.9):perchMix(seat);
 
 // On the northern slopes the next beacon can be kilometres above the valley
 // floor. Sample a widening corridor, allowing progressively more skyline at
@@ -44,7 +47,7 @@ function approachGate(state,map,eye,heading,scale) {
 export function followCamera(camera,map) {
   const project=ll=>metres(map.point(ll));
   let lastPilot,previous,mode,scale,y,roll,pitch,yaw,lastHeading;
-  return (state,settings,reduced,figure)=>{
+  return (state,settings,reduced,figure,anchor)=>{
     const {pilot:p,perch, motionTime:time}=state;
     const reset=lastPilot!==p||scale!==settings.scale||mode!==settings.camera;
     const dt=reset?0:time-previous;
@@ -63,10 +66,20 @@ export function followCamera(camera,map) {
     } else if(!reduced&&!perch&&time<2.5&&state.course.id!=='free') {
       view=blendView(view,wideView(view),.38*(1-ease(time/2.5)),ground);
     }
+    let lock=0;
     if(perch) {
       const {yawDeg,pitchDeg}=perch;
-      const seat=mode==='eye'?lookout(perch,scale):orbit({...point,y:altitudeM},yawDeg,pitchDeg,ground);
-      view=blendView(view,seat,perchMix(perch),ground);
+      const {x,y,z}=anchor.clone().multiplyScalar(1000);
+      const seat=mode==='eye'?lookout({...perch,top:{x,z,groundM:y/scale}},scale):orbit({x,y,z},yawDeg,pitchDeg,ground);
+      // Leave space for the talons at the lower edge when looking upwards.
+      if(mode==='bird') seat.target.y=Math.min(seat.target.y,y+65);
+      if(mode==='wide') {
+        const c=seat.camera;
+        c.x=x+(c.x-x)*1.45;c.z=z+(c.z-z)*1.45;
+        c.y=Math.max(y+(c.y-y)*1.45,ground(c)+24);
+      }
+      lock=contactMix(perch);
+      view=blendView(view,seat,lock,ground);
     }
     const {camera:eye,target}=view;
     const reach=Math.max(1,Math.hypot(target.x-eye.x,target.z-eye.z));
@@ -94,7 +107,7 @@ export function followCamera(camera,map) {
       const rise=desired-eye.y;
       aim=lerp(aim,-.072,clamp(rise/1050,0,1));
     }
-    const smooth=k=>dt>0?1-Math.exp(-dt*k):1;
+    const smooth=k=>dt>0?1-(1-lock)*Math.exp(-dt*k):1;
     // Let the view open with airspeed in a dive, then settle more slowly
     // when flaring. World scale, the HUD and the foreground rig stay fixed.
     const rush=reduced||perch?0:clamp((p.speed-tuning.cruiseMs)/155,0,1);
@@ -129,7 +142,8 @@ export function followCamera(camera,map) {
       const lower=mode==='eye'?.06:-.04;
       aim=lerp(aim,clamp(aim,center-fov*.18,center+fov*lower),gate.focus);
     }
-    pitch=lerp(pitch??aim,clamp(aim,-.95,mode==='eye'?1.1:.52),smooth(aim>pitch?7:5));
+    if(lock===1) aim=Math.atan2(target.y-y,reach);
+    pitch=lerp(pitch??aim,clamp(aim,perch?-1.55:-.95,mode==='eye'?1.1:.52),smooth(aim>pitch?7:5));
     yaw=(yaw??heading)+Math.atan2(Math.sin(heading-(yaw??heading)),Math.cos(heading-(yaw??heading)))*smooth(9);
     roll=lerp(roll??0,reduced?0:-view.rollDeg*rad,smooth(6));
     camera.position.set(eye.x/1000,y/1000,eye.z/1000);
@@ -138,17 +152,15 @@ export function followCamera(camera,map) {
   };
 }
 
-function frameBird(lens,settings,drawBack,aspect,seat) {
+function frameBird(lens,settings,drawBack,aspect) {
   const distance=1+drawBack*.25+(settings.camera==='wide'?.45:0);
-  const angle=lerp(Math.atan2(2.1,2.15),.17,seat);
-  const radius=distance*lerp(3,1.8,seat);
-  lens.position.set(0,Math.sin(angle)*radius,-Math.cos(angle)*radius);
-  lens.lookAt(0,.07*seat,.3*(1-seat));
+  lens.position.set(0,2.1,-2.15).multiplyScalar(distance);
+  lens.lookAt(0,0,.3);
   const w=Math.min(aspect*.85,Math.max(.68,aspect*.43),1.16),h=w/1.6;
-  lens.setViewOffset(w,h,(w-aspect)/2,(h-1)/2-lerp(.095,.16,seat),aspect,1);
+  lens.setViewOffset(w,h,(w-aspect)/2,(h-1)/2-.095,aspect,1);
 }
 
-export async function eagleStage(scene,lens,lights,u) {
+export async function eagleStage(scene,lens,lights,u,terrain,camera,map) {
   let bird,fallback;
   try {
     bird=rig(T,.85);
@@ -161,6 +173,7 @@ export async function eagleStage(scene,lens,lights,u) {
   }
   const rim=new T.DirectionalLight('#ffe3b9',1.45);
   rim.position.set(-1,1,2);scene.add(rim);
+  const anchor=perchRig(terrain,scene,camera,lens,map,u,bird?.root??fallback.body);
   let previous,actor,wing=still,aspect=1;
   const {sun,ambient}=lights;
   function resize(w,h,camera) {
@@ -173,8 +186,10 @@ export async function eagleStage(scene,lens,lights,u) {
   function draw(state,settings,reduced,figure) {
     const {pilot:p,perch,motionTime:time}=state;
     if(!bird) {
-      fallback.body.position.set(0,-.238,-1.58);
+      if(perch) fallback.body.position.set(0,.25,0);
+      else fallback.body.position.set(0,-.238,-1.58);
       fallback.soar(reduced?0:time,p.bank,figure?figure.rollDeg/360:0,state.controls.boost());
+      anchor.place(state,settings,contactMix(perch));
       return;
     }
     const dt=actor===p?time-previous:0;
@@ -195,7 +210,6 @@ export async function eagleStage(scene,lens,lights,u) {
     root.rotation.set(0,0,0);root.position.set(0,0,0);
     if(perch) {
       const seat={...perch,bodyDeg:state.bodyDeg,lookDeg:perch.yawDeg,isTurning:state.turning};
-      root.rotation.y=(seat.lookDeg-seat.bodyDeg)*rad;
       if(seat.phase==='sitting') bird.show(seatedPose(reduced?{...seat,t:0}:seat));
       else if(seat.phase==='settling') bird.show(landingPose(seat.t,pose));
       else bird.show(takeoffPose(seat,pose));
@@ -207,9 +221,10 @@ export async function eagleStage(scene,lens,lights,u) {
       }
       bird.show(pose);
     }
-    frameBird(lens,settings,reduced?0:pullback(flight,figure),aspect,perch?perchMix(perch):0);
+    frameBird(lens,settings,reduced?0:pullback(flight,figure),aspect);
+    anchor.place(state,settings,contactMix(perch));
   }
-  return {resize,draw,model:bird?'Yaraltay':'fallback'};
+  return {resize,draw,locate:anchor.locate,anchor:anchor.measure,model:bird?'Yaraltay':'fallback'};
 }
 
 export const poseFor=(state,reduced)=>!reduced&&state.figure?figurePose(state.figure):null;
