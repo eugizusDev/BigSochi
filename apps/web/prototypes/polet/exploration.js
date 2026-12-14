@@ -1,5 +1,6 @@
 import { spatialIndex, surveyed, surveySide } from './flight/fieldwork.js';
 import { unproject } from './flight/range.js';
+import { districtSurvey } from './survey.js';
 
 const storageKey='bigsochi:flight:caucasus:1';
 export const groups=['Населённые пункты','Достопримечательности','Инфраструктура'];
@@ -66,6 +67,7 @@ export function exploration(map,rows,book,notify) {
   const found=new Set(places.filter(p=>visited.has(p.id)||book.found.has(p.landmark)).map(p=>p.id));
   let saved=area.count,previous=null,mask,revision=-1,changed=false,last=0;
   function save() {
+    atlas.districts?.save();
     if(!changed&&area.count===saved) return;
     if(saved!==area.count) history.area=area.encode();
     if(changed) history.visits=[...visited];
@@ -74,7 +76,15 @@ export function exploration(map,rows,book,notify) {
     catch {notify('Атлас доступен только до закрытия страницы');}
   }
   window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) save();});
+  function visit(site) {
+    if(found.has(site.id)) return false;
+    found.add(site.id);visited.add(site.id);changed=true;
+    if(site.landmark) book.discover(site.landmark);
+    return true;
+  }
   function sample(state) {
+    if(state.skyClock-last>=4) {save();last=state.skyClock;}
     const p=state.pilot,look=state.sight>.6;
     const summit=state.perch?.phase==='sitting'&&state.survey.size===12;
     const radius=summit?12:look?6:3;
@@ -83,9 +93,7 @@ export function exploration(map,rows,book,notify) {
     area.reveal(p,radius);
     if(summit) book.panorama(state.perch.top.name);
     for(const site of nearby(p,summit?3:look?1.8:.82)) {
-      if(found.has(site.id)) continue;
-      found.add(site.id);visited.add(site.id);changed=true;
-      if(site.landmark) book.discover(site.landmark);
+      if(!visit(site)) continue;
       // Cluster nearby discoveries in busy towns. Keep the main landmark
       // readable even if several more places are crossed in the same frame.
       const recent=state.discovery;
@@ -94,7 +102,6 @@ export function exploration(map,rows,book,notify) {
         if(site.landmark&&!recent.site.landmark) recent.site=site;
       } else state.discovery={site,count:1,time:state.skyClock};
     }
-    if(state.skyClock-last>=4) {save();last=state.skyClock;}
   }
   function shade(ctx,{x,y,scale}) {
     if(!mask) {
@@ -113,5 +120,13 @@ export function exploration(map,rows,book,notify) {
     const edge={x:-surveySide/2,z:-surveySide/2};
     ctx.drawImage(mask.canvas,x(edge),y(edge),scale*surveySide,scale*surveySide);
   }
-  return {places,found,area,sample,save,shade,nearby,offline:!rows.length};
+  function attach(data) {
+    if(!data) return;
+    atlas.districts=districtSurvey(atlas,data,history,()=>{changed=true;});
+    const rivers=[];
+    for(const [name,points] of data.rivers) for(const [lng,lat] of points) rivers.push(map.point([lng,lat,name]));
+    atlas.channels=spatialIndex(rivers);
+  }
+  const atlas={places,found,area,sample,save,shade,nearby,visit,attach,offline:!rows.length};
+  return atlas;
 }

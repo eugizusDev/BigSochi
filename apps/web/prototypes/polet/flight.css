@@ -4,8 +4,9 @@ body { margin: 0; color: #fffaf0; background: #09222c; overflow: hidden }
 #view, main, main::before { position: fixed; inset: 0 }
 #view { touch-action: none; cursor: grab; background: linear-gradient(#529aba,#15373d) }
 #view:active { cursor: grabbing }
-main { pointer-events: none; --pad: clamp(14px, 3vw, 46px); padding: max(env(safe-area-inset-top), var(--pad)) var(--pad) }
-main::before { content: ''; background: linear-gradient(#0725347d,transparent 42%,transparent 66%,#062833bf),radial-gradient(ellipse at 2% 20%,#082d4590,transparent 47%); z-index: -1 }
+main { pointer-events:none; --pad:16px; --left:calc(var(--pad) + env(safe-area-inset-left)); --right:calc(var(--pad) + env(safe-area-inset-right)); --bottom:calc(var(--pad) + env(safe-area-inset-bottom)); --top:calc(var(--pad) + env(safe-area-inset-top)); --glass:#071a29b8 }
+main::before { content:''; background:linear-gradient(#07253438,transparent 27%,transparent 78%,#06283370); z-index:-1 }
+body:not([data-state=flying]) main::before { background:linear-gradient(100deg,#062233a6,transparent 65%),linear-gradient(transparent 65%,#06283391) }
 canvas { display: block; width: 100%; height: 100% }
 button, select, a { pointer-events: auto; font: inherit; color: inherit; touch-action: manipulation; cursor: pointer }
 button,select { font-weight: 600; min-height: 44px; padding: 9px 16px; border: 1px solid #fff3; border-radius: 30px; background: var(--glass); user-select: none; -webkit-user-select: none }
@@ -13,48 +14,74 @@ button:hover, button:focus-visible { border-color: var(--sun) }
 button:focus-visible,select:focus-visible,a:focus-visible { outline: 3px solid #ffae46; outline-offset: 3px }
 button:disabled { opacity: .6; cursor: default }
 button[aria-pressed=true], button:active, #play { color: var(--ink); background: var(--sun) }
-header, nav, footer, .commands, .tricks, .home, .gauges { display: flex; align-items: center; gap: 7px }
-header, footer { justify-content: space-between }
+header, nav, .commands, .home, .gauges, main button:not([hidden]) { display:flex; align-items:center; gap:8px }
+main button:not([hidden]) { justify-content:center; font-size:14px; padding:0 16px; white-space:nowrap; border-color:#fff6 }
+main button:not([hidden]):is(:hover,:focus-visible) { border-color:var(--sun) }
+main button svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round }
+header { position:absolute; left:var(--left); top:var(--top); right:var(--right); justify-content:space-between }
 .home { font:600 19px/1 var(--wordmark,system-ui,sans-serif); gap:.5em; letter-spacing:-.055em; text-decoration:none }
 #help, #reset, #close { padding: 0; width: 44px; font-size: 20px; flex-shrink: 0 }
-#brief { position: absolute; top: calc(76px + var(--pad) + env(safe-area-inset-top)); text-shadow: 0 1px 5px #0e2e43aa,0 1px 22px #172f35a8; max-width: min(60vw,690px) }
+.trip { position:absolute; left:calc(var(--left) + 2vw); top:max(24%,calc(var(--top) + 124px)); max-width:min(65vw,690px); text-shadow:0 1px 5px #0e2e43aa,0 1px 22px #172f35a8 }
+#brief { min-width:0 }
+.commands { margin-top:16px; flex-wrap:wrap }
 .label { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .14em }
 h1,h2 { font:500 clamp(36px,5.6vw,82px)/1.07 var(--font-text,system-ui,sans-serif); letter-spacing:-.055em; margin:.19em 0; text-wrap:balance; overflow-wrap:anywhere }
 h1 em { font:italic 500 1.18em/.85 var(--italic,Georgia,serif); letter-spacing:-.035em }
 body:not([data-state=ready]) h1 { font-size: clamp(30px,3.8vw,60px) }
 #readout { font-size: clamp(15px,1.3vw,20px); font-weight: 560; font-variant-numeric: tabular-nums }
-#radar { position: absolute; right: var(--pad); top: calc(var(--pad) + 72px + env(safe-area-inset-top)); width: clamp(125px,14vw,194px); aspect-ratio: 1; padding: 0; border-radius: 50%; overflow: hidden; box-shadow: 0 8px 36px #071e3633; border: 3px solid #ffffffac }
+#radar { position:absolute; right:var(--right); bottom:calc(var(--bottom) + 60px); width:184px; aspect-ratio:1; padding:0; border-radius:50%; overflow:hidden; box-shadow:0 8px 36px #071e3633; border:2px solid #ffffff8a }
 #radar span { position: absolute; top: 3px; left: 50%; font-size: 12px; text-shadow: 0 1px 2px var(--ink) }
-footer { position: absolute; left: var(--pad); right: var(--pad); bottom: max(45px, calc(env(safe-area-inset-bottom) + 34px)); gap: 10px }
-.gauges { gap: 18px; text-shadow: 0 1px 4px #0b2637 }
-.gauges strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums }
-.gauges small { font-size: 10px; text-transform: uppercase; letter-spacing: .08em }
+#compass { position:absolute; width:min(640px,100vw - 280px); height:84px; left:50%; top:calc(8px + env(safe-area-inset-top)); transform:translateX(-50%) }
+.gauges { position:absolute; left:50%; top:calc(96px + env(safe-area-inset-top)); transform:translateX(-50%); background:var(--glass); padding-left:16px; border-radius:30px; gap:4px; white-space:nowrap; font:600 14px/1.3 system-ui; font-variant-numeric:tabular-nums }
+#settings { color:var(--sun); background:transparent; border-color:transparent }
+#settings svg { width:18px; height:18px }
+#settings:active { color:white }
+nav { position:absolute; bottom:var(--bottom); right:var(--right) }
+#help,#changeView,#aim { position:absolute; bottom:var(--bottom); left:var(--left) }
+#changeView { width:44px; padding:0; left:calc(var(--left) + 52px) }
+#aim { left:calc(var(--left) + 104px) }
+#land { position:absolute; left:50%; bottom:calc(var(--bottom) + 20px); transform:translateX(-50%); min-height:52px; border:1.5px solid var(--sun); color:var(--sun); font-size:16px; padding:0 28px }
+#land:not(:disabled)::after { content:'(E)' }
+body.perched #changeView { left:calc(50% + 110px); bottom:calc(var(--bottom) + 64px) }
+body.perched :is(#aim,#warp,#follow) { display:none }
+#boost,#sight,#figure { display:none; touch-action:none; -webkit-touch-callout:none }
 #play { min-width: 130px; font-size: 16px; min-height: 50px }
 #warp { white-space:nowrap; min-width:66px; padding-inline:8px; font-variant-numeric:tabular-nums }
-#boost,#sight { touch-action:none }
-#sight { padding-inline:11px }
-#changeView { width:44px; padding:0; flex-shrink:0 }
-#changeView svg { vertical-align:middle }
-#land:not(:disabled) { background:#ffdf9a; color:var(--ink) }
-#lift { min-width:85px; display:block }
-.gauges div { white-space:nowrap }
-body[data-state=flying] #planner, body[data-state=flying] #share, body:not([data-state]) #planner { display:none }
-body[data-state=flying] #brief { max-width:min(54vw,550px) }
-body[data-state=flying] h1 { font-size:clamp(26px,3vw,46px) }
-body[data-state=flying] #readout { font-size:15px }
-@media(min-width:761px) {
-  body.trial #brief { max-width:min(43vw,555px) }
-  body.trial[data-state=ready] h1 { font-size:clamp(32px,4.2vw,58px) }
-}
+#instruments { font-size:13px; font-variant-numeric:tabular-nums }
+body[data-state=flying] :is(#planner,#share,#radius,#conditions,#instruments,#reset,#keys,#touch),body:not([data-state]) :is(#planner,#keys,#touch,#compass,.gauges) { display:none }
+body[data-state=flying] .trip { top:calc(148px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:max-content; max-width:min(820px,94vw); display:flex; align-items:center; background:var(--glass); border-radius:26px; gap:8px; padding:0 4px }
+body[data-state=flying] #brief { display:flex; align-items:center; gap:10px; padding:6px 6px 6px 14px; font-size:14px }
+body[data-state=flying] #chapter { font-size:11px; letter-spacing:.03em; text-transform:none; color:var(--sun); max-width:156px }
+body[data-state=flying] h1 { font:600 15px/1.25 system-ui; letter-spacing:0; max-width:220px }
+body[data-state=flying] #readout { font-size:13px; max-width:285px }
+body[data-state=flying].free:not(.perched) #brief { display:none }
+body[data-state=flying] .commands { flex-wrap:nowrap; margin:0; gap:0 }
+body[data-state=flying] .commands button { border:none; padding:0 13px; min-height:44px; min-width:44px; background:transparent }
+body[data-state=flying] .commands [aria-pressed=true] { color:var(--sun); background:#ffffff14 }
+body[data-state=flying] .commands button:hover { box-shadow:inset 0 0 0 1px var(--sun) }
+body[data-state=flying] #play { order:4; font-size:0; color:white; padding:0; min-height:44px; min-width:44px; background:transparent }
+body[data-state=flying] #play::before { content:''; height:14px; width:4px; border-inline:4px solid currentColor }
+body[data-state=flying] #play:not([hidden]) { gap:0 }
+#follow::after { content:'(T)' }
+body.trial[data-state=ready] h1 { font-size:clamp(30px,4.2vw,58px) }
 #readout { text-wrap:pretty }
-#keys, #touch { position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); inset-inline:0; width:fit-content; max-width:100%; text-align: center; font-size: 12px; color: #fbffff; margin: 0 auto; text-shadow: 0 1px 4px #123 }
-#touch { display: none }
-#event { position:absolute; bottom:calc(120px + env(safe-area-inset-bottom)); left:var(--pad); max-width:32vw; text-align:center; background:var(--glass); padding:9px 16px; border-radius:18px; color:var(--sun) }
-#event:empty { display: none }
-#meter:not(:empty) { position:absolute; right:var(--pad); bottom:22%; font:12px monospace; background:var(--glass); padding:6px 9px; border-radius:8px }
+#keys,#touch,#notices { position:absolute; bottom:calc(var(--bottom) + 78px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 450px); text-align:center; font-size:13px; margin:0; text-shadow:0 1px 4px #123 }
+#touch,body:not([data-state=ready]) :is(#keys,#touch) { display:none }
+#notices { display:grid; justify-items:center; gap:4px; font-size:15px }
+#notices:not(:has(>:not(:empty):not([hidden]))) { display:none }
+#notices:has(>:not(:empty):not([hidden]))~:is(#keys,#touch),main:has(#land:not([hidden])) :is(#keys,#touch) { display:none }
+#notices > :not(:empty):not([hidden]) { background:var(--glass); border-radius:19px; padding:8px 16px; max-width:100% }
+#notices:has(#scan:not([hidden])) :is(#event,#discovery) { display:none }
+#event { color:var(--sun) }
+#notices #scan { font-size:14px; line-height:1.4; max-width:min(440px,100%) }
+#scan strong { display:block; color:var(--sun); font-size:16px }
+#scan progress { display:block; margin:5px auto; height:6px; accent-color:var(--sun) }
+#meter:not(:empty) { position:absolute; left:var(--left); bottom:calc(var(--bottom) + 56px); font:12px monospace; background:var(--glass); padding:6px 9px; border-radius:8px; max-width:23vw }
 #radius { font-size:14px; margin-top:5px; font-variant-numeric:tabular-nums }
 #conditions { font-size:13px; font-variant-numeric:tabular-nums; margin-top:4px; color:#fff1cf }
-#discovery { font-size:13px; color:#bcffde; font-weight:650; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#discovery { min-width:0; font-size:13px; color:#bcffde; font-weight:650; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#stick { position:absolute; top:0; left:0; width:144px; height:144px; margin:-72px; border-radius:50%; background:#071e362a; border:1px solid #fff9 }
+#stick i { position:absolute; top:50%; left:50%; width:56px; height:56px; margin:-28px; border-radius:50%; background:#ffda9140; border:1px solid var(--sun) }
 .map-tools { display:flex; gap:6px; margin-top:10px }
 .map-tools button { font-size:13px; padding:6px 12px }
 #zoomIn,#zoomOut { width:44px; padding:0; font-size:22px; background:#174952; color:#fff }
@@ -73,6 +100,8 @@ body[data-state=flying] #readout { font-size:15px }
 #siteQuery { flex:1; min-width:0; background:#fff; color:#142831; border:1px solid #bec9c3; border-radius:12px; padding:9px 10px; font:inherit; font-size:16px }
 #selectedSite { background:#dce7dc; padding:10px 12px; margin-bottom:6px; border-radius:12px; overflow-wrap:anywhere }
 #selectedSite small,#siteList small,.credit { display:block; font-size:12px; margin-top:4px; font-weight:450 }
+#siteReport:not([hidden]) { display:block; font-size:13px; margin-top:5px; max-height:8em; overflow:auto }
+#directory:has(#selectedSite:not([hidden])) #surveyTip { display:none }
 #siteRoute,#log .directory { color:white; background:#105861; margin:9px 0 0; width:100%; border-radius:12px }
 #siteList { margin-top:5px; max-height:clamp(128px,30dvh,255px); overflow-y:auto }
 #siteList button { width:100%; display:block; text-align:left; background:transparent; border:0; border-top:1px solid #c5d3d0; border-radius:0; padding:10px; overflow-wrap:anywhere }
@@ -84,7 +113,6 @@ body[data-state=flying] #readout { font-size:15px }
 @media(min-width:761px) and (min-height:501px) {
   #directory:not([hidden]) { display:flex; flex-direction:column }
   #directory > * { flex-shrink:0 }
-  #directory:has(#selectedSite:not([hidden])) #surveyTip { display:none }
   #siteList { flex:1 1 auto; min-height:78px; max-height:none }
 }
 .solar { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; margin-bottom:12px }
@@ -105,7 +133,7 @@ dialog hr { border: none; border-top: 1px solid #bdc9bc; margin: 18px 0 }
 #routes button.daily { background:#ffda91; border-radius:16px; margin-bottom:12px; border:0 }
 #routes small { display: block; font-weight: 400; margin-top: 6px }
 #routes button.active, #saveSky,#send { color:white; background:#00635d }
-#share { margin-left:12px; font-size:14px; background:transparent; padding:6px 0; border:0; border-radius:0; text-decoration:underline; text-underline-offset:4px; text-shadow:inherit }
+#share { display:inline-flex; margin-left:12px; font-size:14px; background:transparent; padding:6px 0; border:0; border-radius:0; text-decoration:underline; text-underline-offset:4px; text-shadow:inherit }
 body[data-state=done] #share { background:var(--sun); color:var(--ink); padding:9px 15px; border-radius:26px; text-shadow:none; text-decoration:none }
 #preview { width:100%; max-height:46dvh; object-fit:contain; border-radius:12px; background:#09222c }
 .send-tools { display:flex; flex-wrap:wrap; align-items:center; gap:9px }
@@ -113,16 +141,29 @@ body[data-state=done] #share { background:var(--sun); color:var(--ink); padding:
 #address { width:100%; padding:10px; margin-top:12px; font:inherit; background:white; color:var(--ink); border:1px solid #486167 }
 #sent { display:block; margin-top:8px }
 #chart { height: auto; cursor: crosshair; border-radius: 12px; touch-action: none }
-.source { position:absolute; color:#fff; right:var(--pad); bottom:8px; font-size:10px; text-decoration:none; text-shadow:0 1px 5px #052233 }
+.source { position:absolute; color:#fff; left:var(--left); top:calc(var(--top) + 44px); font-size:10px; text-decoration:none; text-shadow:0 1px 5px #052233 }
 #planner { display:inline-block; padding: 8px 0; font-size: 14px; text-underline-offset: 4px }
 #track { height: 4px; background:#fff3; position:absolute; bottom:0; left:0; right:0 }
 #travelled { height:100%; background:var(--sun); width:0 }
 .landmark { pointer-events:none; position:absolute; top:0; left:0; padding:4px 10px; background:#082e38ac; border:1px solid #fff5; border-radius:8px; font-size:13px; font-weight:550; white-space:nowrap; max-width:52vw; overflow:hidden; text-overflow:ellipsis }
 .landmark.target { background:#ffcf74; color:#182f38; font-weight:750; border-color:#fff9 }
-.landmark.air { background:#ffe5a9; border-color:white; color:#402500 }
-.landmark.found { background:#174438e8; border-color:#b8f5bd }
-.landmark.river { background:#103f5ae3; color:#b5efff }
-.landmark.unfound { background:#0b2836e6; border-style:dashed }
+#vision { position:absolute; inset:0; overflow:hidden; pointer-events:none; text-shadow:0 1px 3px #022237,0 0 5px #052032,0 0 12px #001c31 }
+#vision .landmark { padding:0; border:0; background:none; overflow:visible; color:#fff; font:16px/1.2 Georgia,serif }
+#vision span { position:absolute; left:14px; transform:translateY(-50%); max-width:48vw; overflow:hidden; text-overflow:ellipsis }
+#vision :is(.found,.unfound,.air)::before { content:''; position:absolute; inset:-4px; border-radius:50%; background:currentColor; box-shadow:0 0 5px 1px currentColor,0 0 15px 3px currentColor }
+#vision .found { color:#ffdf91 }
+#vision .unfound { font:600 13px/1.4 system-ui }
+#vision .unfound::before { inset:-3px }
+#vision .air { color:#fff3bd }
+#vision .air::before { inset:-9px; background:transparent; border:2px solid currentColor; box-shadow:0 0 8px #ffc967, inset 0 0 5px #ffda91 }
+#vision :is(.river,.service) span { left:0; transform:translate(-50%,-50%) }
+#vision .river { color:#a0ecff; font-style:italic }
+#vision .service { --mark:#ffd679; font:600 13px/1.4 system-ui }
+#vision [data-group=care] { --mark:#88efca }
+#vision [data-group=common] { --mark:#b5daff }
+#vision [data-group=work] { --mark:#ffac7c }
+#vision .service span { background:#061c2ad9; border:1px solid #fff5; border-radius:14px; padding:3px 10px 3px 22px; text-shadow:none }
+#vision .service span::before { content:''; position:absolute; left:8px; top:50%; width:7px; height:7px; margin-top:-3.5px; background:var(--mark); border-radius:50% }
 #panel:has(#atlas:not([hidden])) { width:min(1100px,96vw,calc(85dvh + 370px)); max-height:96dvh }
 #atlas:not([hidden]) { display:grid; grid-template-columns:minmax(0,1.86fr) minmax(290px,1fr); gap:20px }
 #chart { background:#155676 }
@@ -150,23 +191,20 @@ body[data-state=done] #share { background:var(--sun); color:var(--ink); padding:
 .checks input,#cycle { accent-color:#105861; width:19px; height:19px; color-scheme:light }
 dialog .cycle { margin:-8px 0 12px }
 body:not([data-state]) main button { visibility:hidden }
-@media(max-width:1240px) {
-  .source { bottom:calc(27px + env(safe-area-inset-bottom)); font-size:9px }
-  #keys { bottom:calc(6px + env(safe-area-inset-bottom)); font-size:clamp(11px,1.4vw,12px) }
-}
 #log h3 { margin: 15px 0 0 }
 #log p { margin: 4px 0 }
 #log button { margin:3px; font-size:13px }
+#districts { margin-top:12px; font-size:14px }
+#districts summary { cursor:pointer; padding:12px 4px; font-weight:650; color:#115252 }
+#districts small { display:block; font-size:12px; font-weight:500; margin:4px 0 0 16px }
+#districts details { border-top:1px solid #c0cec8 }
+#districts details button { margin:6px 0 0; background:#d6e5db; color:#104844 }
+#districts p { margin:4px 0 14px; color:#374f55 }
 #routes .resume,#log .resume { background:#c9e6d7; color:#15453e; padding:10px 14px; font-size:13px }
-@media(max-width:1320px) {
-  footer { flex-wrap: wrap }
-  .gauges { flex: 1 }
-  .commands { order: 3; width: 100%; justify-content: center }
-  #event { bottom:calc(170px + env(safe-area-inset-bottom)) }
-}
-@media(pointer:coarse),(max-width:760px) {
-  #keys { display:none }
-  #touch { display:block }
+@media(max-width:1150px) {
+  #land { bottom:calc(var(--bottom) + 60px) }
+  main:has(#land:not([hidden])) #notices { bottom:calc(var(--bottom) + 125px) }
+  #keys { font-size:12px }
 }
 @media(max-width:760px) {
   #panel { padding:16px }
@@ -194,62 +232,109 @@ body:not([data-state]) main button { visibility:hidden }
   body[data-state=done] #planner { display:none }
   :root { font-size: 13px }
   button { padding: 7px 10px }
-  .home { font-size: 0; gap:0 }
-  .home svg { width: 28px }
-  nav, header, .tricks, .commands { gap: 4px }
-  nav button { padding: 6px clamp(4px,calc(10vw - 32px),7px); font-size:12px }
-  #help,#reset { width: 38px }
-  #brief,body[data-state=flying] #brief { top: calc(80px + env(safe-area-inset-top)); max-width: 65vw }
-  #radar { width: 23vw; top: calc(80px + env(safe-area-inset-top)) }
-  h1 { font-size: clamp(27px,7vw,37px) }
-  .label { font-size: 10px }
-  #readout { font-size: 13px }
-  #event { width:max-content; max-width:90vw; bottom:54%; left:50%; transform:translateX(-50%) }
-  .gauges { gap: 10px }
-  .gauges > :last-child { display:none }
-  #lift { min-width:0 }
-  #changeView { width:38px }
-  .gauges strong { font-size: 15px }
-  .gauges small { font-size: 9px; letter-spacing: 0 }
-  #play { min-width: 0; min-height: 44px; font-size: 13px; flex:1 }
-  .commands button { padding: 6px 8px }
-  #warp { min-width:54px }
-  #touch { font-size: 11px; padding: 0 6px }
 }
-@media(max-width:550px) {
-  footer { gap:7px }
-  .gauges { flex-basis:100%; justify-content:space-between }
-  .gauges > :last-child { display:block }
-  .tricks { width:100%; justify-content:center }
-  body[data-state=flying] #readout { font-size:13px }
-  #radius,#conditions { font-size:11px }
+@media(pointer:coarse),(max-width:760px),(max-height:500px) {
+  main { --pad:12px; --mini:104px; --thumb:76px }
+  #radar { left:var(--left); top:var(--top); bottom:auto; right:auto; width:var(--mini) }
+  #compass { left:calc(var(--left) + var(--mini) + 8px); width:calc(100% - var(--left) - var(--right) - var(--mini) - 8px); transform:none }
+  header { left:auto; top:calc(var(--top) + 49px); gap:5px }
+  .home { font-size:0; gap:0; width:44px; height:44px; justify-content:center }
+  .home svg { width:30px }
+  body[data-state=flying] .home,.source,#keys,#follow::after,#land:not(:disabled)::after { display:none }
+  .gauges { left:calc(var(--left) + 52px); bottom:var(--bottom); top:auto; transform:none; border-radius:20px; flex-direction:column; padding:8px 7px 0; gap:0; font-size:13px }
+  #settings { padding:0 6px; font-size:15px }
+  nav { display:grid; grid-template-areas:". photo" ". log" "figure map" "sight boost"; align-items:end; justify-items:end; gap:12px }
+  #photo { grid-area:photo }
+  #journal { grid-area:log }
+  #editor { grid-area:map }
+  #figure { grid-area:figure }
+  #sight { grid-area:sight }
+  #boost { grid-area:boost }
+  nav button:not([hidden]) { width:56px; height:56px; padding:0; border-radius:50% }
+  nav button span { display:none }
+  #figure,#sight,#boost { display:flex; font-size:13px; width:64px; height:64px; padding:0 }
+  #boost,#figure { color:var(--sun); border:1.5px solid var(--sun) }
+  #boost { width:var(--thumb); height:var(--thumb) }
+  #sight[aria-pressed=true] { background:#fffaf0; color:var(--ink) }
+  #boost[aria-pressed=true],#figure.held { background:var(--sun); color:var(--ink) }
+  #land { left:var(--left); max-width:calc(100vw - 184px); transform:none; bottom:calc(var(--bottom) + 88px); min-height:48px; font-size:15px; padding:0 16px }
+  #changeView,body.perched #changeView { left:var(--left); bottom:calc(var(--bottom) + 146px) }
+  #aim { bottom:calc(var(--bottom) + 146px); left:calc(var(--left) + 52px); font-size:12px; padding:0 9px }
+  #meter:not(:empty) { display:none }
+  .trip { left:var(--left); top:calc(var(--top) + 116px); max-width:calc(100% - var(--left) - var(--right)) }
+  .label { font-size:10px }
+  h1,body:not([data-state=ready]) h1,body.trial[data-state=ready] h1 { font-size:clamp(28px,6.6vw,40px) }
+  #readout,#radius,#conditions,#instruments { font-size:13px }
+  .commands { margin-top:8px; gap:4px }
+  .commands button:not([hidden]),#missions,#play,#warp { min-width:0; padding:0 10px; font-size:13px; min-height:44px }
+  #reset { width:44px }
+  body[data-state=flying] .trip { top:calc(var(--top) + 112px); max-width:calc(100% - var(--left) - var(--right)); gap:0 }
+  body[data-state=flying] #brief { display:block; line-height:1.25; padding:7px 5px 7px 13px }
+  body[data-state=flying] #chapter { font-size:10px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  body[data-state=flying] h1 { font-size:14px; margin:0 }
+  body[data-state=flying] #readout { font-size:12px }
+  body[data-state=flying] .commands button { padding-inline:9px; font-size:13px }
+  #notices,main:has(#land:not([hidden])) #notices,#touch { top:calc(var(--top) + 194px); bottom:auto; font-size:13px; max-width:min(440px,93vw) }
+  #touch { display:block; top:calc(var(--top) + 355px) }
+  #notices #scan { font-size:13px }
+  body:not([data-state=flying]) #notices { top:auto; bottom:calc(var(--bottom) + 214px); left:var(--left); transform:none; max-width:calc(100vw - 100px) }
+  body:not([data-state=flying]) #discovery { display:none }
 }
-@media(max-width:370px) {
-  nav button, .tricks button, .commands button { font-size: 11px }
-  .tricks button, .commands button { padding: 5px 7px }
-  .gauges { gap: 6px }
-  .gauges > :nth-child(2) { display:none }
-  .home svg { width: 22px }
-  #help,#reset { width:31px }
-  #warp { min-width:44px; padding-inline:4px }
-  nav,header { gap:2px }
+@media(max-width:400px) {
+  .commands button:not([hidden]),#play,#warp { padding-inline:7px; font-size:12px }
+  body[data-state=flying] .commands button { padding-inline:6px; font-size:12px }
+  #radius,#conditions,#instruments { font-size:11px }
+}
+@media(max-width:355px) {
+  main { --thumb:64px }
+  #sight,#figure { width:52px; height:52px; font-size:12px }
+  .gauges { font-size:11px; padding-inline:4px }
+  nav { gap:8px }
+  #reset { width:40px }
+  #aim { padding-inline:6px }
+  #readout { font-size:12px }
+}
+@media(max-height:700px) {
+  #touch,#keys { display:none }
+  body:not([data-state=flying]) #instruments { display:none }
 }
 @media(max-height:500px) {
-  #keys,#touch,.gauges { display:none }
-  main { --pad:10px }
-  #brief,#radar { top:66px }
-  #radar { width:80px }
-  #event { bottom:calc(78px + env(safe-area-inset-bottom)); left:var(--pad); transform:none; max-width:33vw; padding:5px 9px; font-size:11px }
-  h1,body:not([data-state=ready]) h1 { font-size:26px }
-  .source { bottom:calc(4px + env(safe-area-inset-bottom)) }
-  footer { bottom:calc(22px + env(safe-area-inset-bottom)); flex-wrap:nowrap }
-  .commands,.tricks { order:0; width:auto }
-  footer button,#play { padding:5px 9px; min-width:0; font-size:12px }
+  main { --mini:92px; --thumb:68px }
+  #compass { left:50%; transform:translateX(-50%); width:min(420px,100vw - 260px) }
+  header { top:var(--top); right:calc(var(--right) + 70px) }
+  .home,#radius,#conditions,#instruments,#planner,body:not([data-state=flying]) #compass { display:none }
+  .trip { left:calc(var(--left) + 104px); top:var(--top); max-width:calc(100vw - 280px) }
+  .label { max-width:calc(100vw - 300px) }
+  h1,body:not([data-state=ready]) h1,body.trial[data-state=ready] h1 { font-size:23px }
+  body[data-state=flying] #brief h1 { font-size:14px }
+  #readout { font-size:12px }
+  #share { margin:0; min-height:32px }
+  .commands button:not([hidden]),#play,#warp { font-size:12px; padding:0 7px }
+  body[data-state=flying] .trip { top:calc(var(--top) + 80px); max-width:calc(100vw - 200px) }
+  body[data-state=flying] #chapter { display:none }
+  body[data-state=flying] #readout { font-size:11px }
+  .gauges { flex-direction:row; padding:0 0 0 12px; font-size:12px }
+  #settings { padding:0 10px; font-size:13px }
+  #land { left:auto; right:calc(var(--right) + 156px); bottom:var(--bottom); min-height:44px; font-size:13px; padding:0 10px }
+  #changeView,body.perched #changeView { bottom:calc(var(--bottom) + 56px) }
+  #aim { bottom:calc(var(--bottom) + 108px); left:var(--left); max-width:92px }
+  #notices,main:has(#land:not([hidden])) #notices,body:not([data-state=flying]) #notices { top:auto; left:var(--left); transform:none; bottom:calc(var(--bottom) + 52px); max-width:calc(100vw - 250px); font-size:12px; margin-left:54px }
+  #notices > :not(:empty):not([hidden]) { padding:5px 10px }
+  #discovery { display:none }
+  #notices #scan,#scan strong { font-size:12px }
+}
+@media(max-height:375px),(max-width:370px) and (max-height:640px) {
+  nav { gap:7px }
+  nav button:not([hidden]) { width:48px; height:48px }
+  .commands { margin-top:4px }
+  #aim { bottom:calc(var(--bottom) + 102px) }
 }
 @media(max-height:500px) and (max-width:640px) {
-  footer { gap:4px; bottom:max(10px,env(safe-area-inset-bottom)) }
-  .commands button,.tricks button,#play,#sight { padding-inline:5px; font-size:11px }
-  #changeView,#reset { width:32px }
+  #reset { width:38px }
+  #land { right:calc(var(--right) + 144px) }
+  #compass { width:calc(100vw - 330px); left:44% }
+  body[data-state=flying] .trip { top:calc(var(--top) + 61px) }
+  .gauges { font-size:11px; padding-left:8px }
 }
 /* Keep the whole touch surface and zoom controls in view. Only the list
    scrolls, so a panning gesture cannot leave the map stranded off screen. */

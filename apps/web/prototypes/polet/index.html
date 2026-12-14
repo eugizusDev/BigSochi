@@ -27,58 +27,74 @@
         </svg>
         BigSochi
       </a>
-      <nav aria-label="Инструменты полёта">
-        <button id="editor">Карта</button><button id="missions">Вылеты</button><button id="journal">Журнал</button>
-        <button id="settings">Слои</button><button id="photo">Фото</button>
-        <button id="help" aria-label="Как играть">?</button>
-      </nav>
+      <button id="missions">Вылеты</button>
     </header>
-    <section id="brief">
-      <div id="chapter" class="label">Чёрное море · Кавказ</div>
-      <h1 id="mission"><span id="title">Крылья <em>Сочи</em></span><span id="destination" hidden></span></h1>
-      <div id="readout" role="status">Загружаем рельеф Большого Сочи…</div>
-      <div id="radius" hidden></div>
-      <div id="conditions"></div>
-      <div id="discovery" role="status"></div>
-      <a id="planner" href="/plan">В планировщик &rarr;</a>
-      <button id="share">Поделиться</button>
-    </section>
-    <button id="radar" aria-label="Открыть карту" title="Карта · M">
-      <canvas id="mini" width="300" height="300"></canvas><span>С</span>
-    </button>
-    <output id="event" aria-live="polite"></output>
-    <div id="meter"></div>
-    <div id="track"><div id="travelled"></div></div>
-    <a class="source" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-    <footer>
-      <div class="gauges">
-        <div><small>Над землёй</small><strong id="height">—</strong></div>
-        <div><small>Курс</small><strong id="heading">—</strong></div>
-        <div><small id="lift">Скорость</small><strong id="speed">—</strong></div>
-        <div><small>В полёте</small><strong id="clock">00:00</strong></div>
-      </div>
+    <canvas id="compass" width="1280" height="168" aria-hidden="true"></canvas>
+    <div class="gauges">
+      <span><span id="height">—</span> · <span id="speed">—</span></span>
+      <button id="settings" aria-label="Время, погода и слои">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+        <span id="localTime">—</span>
+      </button>
+    </div>
+    <div class="trip">
+      <section id="brief">
+        <div id="chapter" class="label">Чёрное море · Кавказ</div>
+        <h1 id="mission"><span id="title">Крылья <em>Сочи</em></span><span id="destination" hidden></span></h1>
+        <div id="readout" role="status">Загружаем рельеф Большого Сочи…</div>
+        <div id="radius" hidden></div>
+        <div id="conditions"></div>
+        <div id="instruments"><span id="heading"></span> · <span id="lift"></span> · <span id="clock">00:00</span></div>
+        <a id="planner" href="/plan">В планировщик &rarr;</a>
+        <button id="share">Поделиться</button>
+      </section>
       <div class="commands">
         <button id="play" disabled>Начать полёт</button>
-        <button id="aim" disabled>К маяку</button>
         <button id="follow" aria-pressed="false" disabled>Автопилот</button>
         <button id="warp" aria-pressed="false" title="Перемотка · G" aria-label="Перемотка: ×1, ×8, ×32" disabled>≫ ×1</button>
         <button id="reset" disabled title="Вернуться к старту" aria-label="Вернуться к старту">↺</button>
       </div>
-      <div class="tricks">
-        <button id="changeView" title="Сменить вид · V" aria-label="Сменить вид">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/>
-          </svg>
-        </button>
-        <button id="sight" aria-pressed="false" title="Зрение беркута · удерживайте Q">Взор</button>
-        <button id="land" title="Сесть или взлететь · E" hidden>Сесть</button>
-        <button id="roll" hidden>Бочка</button>
-        <button id="figure" title="Фигура · F + направление">Фигура</button>
-        <button id="boost" data-action="boost">Ускорение</button>
-      </div>
-    </footer>
-    <p id="keys">WASD — полёт &nbsp; · &nbsp; Shift — разгон &nbsp; · &nbsp; G — перемотка &nbsp; · &nbsp; Q — взор &nbsp; · &nbsp; F — фигура &nbsp; · &nbsp; E — посадка &nbsp; · &nbsp; V — вид &nbsp; · &nbsp; Пробел — пауза</p>
-    <p id="touch">Проведите по небу, чтобы повернуть или сменить высоту</p>
+    </div>
+    <div id="notices">
+      <output id="event" aria-live="polite"></output>
+      <div id="discovery" role="status"></div>
+      <div id="scan" role="status" hidden></div>
+    </div>
+    <button id="radar" aria-label="Открыть карту" title="Карта · M">
+      <canvas id="mini" width="300" height="300"></canvas><span>С</span>
+    </button>
+    <div id="meter"></div>
+    <div id="track"><div id="travelled"></div></div>
+    <a class="source" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+    <button id="help" aria-label="Как играть" title="Управление и источники">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>
+    </button>
+    <button id="land" title="Сесть или взлететь · E" hidden>Сесть</button>
+    <button id="changeView" title="Сменить вид · V" aria-label="Сменить вид">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+    </button>
+    <button id="aim" disabled>К маяку</button>
+    <button id="roll" hidden>Бочка</button>
+    <nav aria-label="Инструменты полёта">
+      <button id="photo" title="Фото · P" aria-label="Фото">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.6"/></svg>
+        <span>Фото (P)</span>
+      </button>
+      <button id="journal" title="Журнал · J" aria-label="Журнал">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4H7a3 3 0 0 0-3 3v11a2 2 0 0 0 2 2h13ZM4 18q0-3 3-3h12M9 9h6"/></svg>
+        <span>Журнал (J)</span>
+      </button>
+      <button id="editor" title="Карта · M" aria-label="Карта">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2ZM9 4v14M15 6v14"/></svg>
+        <span>Карта (M)</span>
+      </button>
+      <button id="figure" title="Фигура · F + направление">Фигура</button>
+      <button id="sight" aria-pressed="false" title="Орлиное зрение · удерживайте Q">Зрение</button>
+      <button id="boost" aria-pressed="false" data-action="boost">Быстрее</button>
+    </nav>
+    <div id="stick" hidden aria-hidden="true"><i></i></div>
+    <p id="keys">WASD — полёт · Shift — разгон · Q — зрение · F — фигура · E — посадка · V — вид · Пробел — пауза</p>
+    <p id="touch">Ведите пальцем по небу, чтобы лететь. Удерживайте «Зрение» для осмотра.</p>
   </main>
   <dialog id="panel" aria-labelledby="dialog-title">
     <button id="close" aria-label="Закрыть">×</button>
@@ -119,16 +135,18 @@
           <input type="search" id="siteQuery" maxlength="68" placeholder="Поиск" aria-label="Поиск в атласе">
           <select id="siteStatus" aria-label="Открытые места">
             <option value="all">Все места</option><option value="found">Открытые</option><option value="new">Найти</option>
+            <option value="surveyed" hidden>Обследованные</option>
           </select>
         </div>
         <div id="selectedSite" hidden>
           <b id="siteTitle"></b><small id="siteMeta"></small>
+          <span id="siteReport" hidden></span>
           <button id="siteRoute">Маршрут сюда</button>
         </div>
         <small id="siteCount" role="status"></small>
         <div id="siteList"></div>
         <button id="moreSites">Показать ещё</button>
-        <small class="credit">Данные: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/">Geofabrik</a> · <a href="./atlas.json">ODbL</a></small>
+        <small class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/">Geofabrik</a> · ODbL: <a href="./atlas.json" download>атлас</a>, <a href="./survey.bin" download>обследования (zlib)</a></small>
       </div>
       <div class="chart-style" role="group" aria-label="Подложка карты">
         <button id="survey" aria-pressed="false">Атлас</button>
@@ -177,20 +195,21 @@
       <p>Влетайте в кольцо со стороны золотой линии. За проход внутри обода — 100 очков, за попадание в центральную половину радиуса — ещё 50. Пролёт над кольцом или в обратную сторону не засчитывается. Первая завершённая фигура на этапе добавляет очки к результату маршрута.</p>
       <p><b>A / D</b> — поворот, <b>W / S</b> — высота. Можно вести мышью или пальцем по небу. <b>Shift</b> — ускорение, <b>R</b> — бочка, <b>пробел</b> — пауза. «К маяку» меняет курс один раз. Автопилот ведёт до финиша.</p>
       <p><b>V</b> — вид за беркутом, от первого лица или панорама. <b>E</b> — сесть рядом с вершиной или взлететь. Попробуйте Ахун, Ачишхо или Эльбрус: подлетите на 600 м и снизьтесь до 500 м над вершиной. Осмотрите все 12 секторов, чтобы записать панораму в журнал.</p>
-      <p><b>F</b> или «Фигура» — пируэт, в потоке — зависание. С направлением: вбок — бочка, вверх — петля, вниз — переворот. С ускорением: колесо, двойная бочка, горка, бросок; по диагонали — маятник или когти вверх. Чередуйте фигуры с промежутком до 5 секунд.</p>
+      <p><b>F</b> или «Фигура» — пируэт, в потоке — зависание. С направлением: вбок — бочка, вверх — петля, вниз — переворот. С ускорением или долгим нажатием «Фигура»: колесо, двойная бочка, горка, бросок; по диагонали — маятник или когти вверх. Для разгона на телефоне удерживайте «Быстрее». Чередуйте фигуры с промежутком до 5 секунд.</p>
       <p>Удерживайте снижение для пике. Потяните вверх, чтобы обменять скорость на высоту. Сбросьте 250 м и наберите 150 м для волны. Золотистые искры показывают восходящий воздух.</p>
       <p>В «Вылетах» есть шесть испытаний за перья. <b>Z / X</b> — плавный поворот влево или вправо. Для круга вокруг «Фишта» держите Z или немного сдвиньте палец влево. Оставайтесь в золотой зоне мини-карты. Для «Утра в порту» подлетите к Морскому вокзалу и нажмите «Фото». За место в кадре, утренний свет и ясное небо можно получить три пера.</p>
       <p>Получайте хотя бы одно перо в вылете дня, чтобы продолжить серию. После финиша отправьте другу ссылку с результатом. В свободном полёте нажмите «Пауза» → «Поделиться», чтобы показать вид с текущей позиции.</p>
-      <p>Удерживайте <b>Q</b> или «Взор», чтобы увидеть восходящие потоки, реки и расстояния до интересных мест. Подлетите на 820 м, чтобы открыть место. Найденные ориентиры можно показать на карте из журнала. <b>N</b> прячет мини-карту.</p>
-      <p>В «Карте» выберите «Атлас». Полёт открывает территорию в радиусе 3 км, «Взор» — 6 км. Полная панорама с вершины раскрывает 12 км вокруг. Зелёным отмечены найденные места. Выберите город, достопримечательность или объект инфраструктуры, чтобы проложить маршрут от беркута. Вернуться к редактору можно кнопкой «Карта».</p>
+      <p>Удерживайте <b>Q</b> или «Зрение», чтобы увидеть реки, восходящий воздух и расстояния до новых мест. Золотые огни подписаны названиями открытых мест. Подлетите на 820 м, со зрением — на 1,8 км. <b>N</b> прячет мини-карту.</p>
+      <p>Над населённым пунктом удерживайте зрение 1,2 секунды. В журнале откроется сводка района: школы, медпункты, магазины и другие объекты. Если объекта нет на карте OpenStreetMap, это ещё не значит, что его нет в посёлке.</p>
+      <p>В «Карте» выберите «Атлас». Полёт открывает территорию в радиусе 3 км, зрение — 6 км. Полная панорама с вершины раскрывает 12 км вокруг. Зелёным отмечены найденные места. Выберите город, достопримечательность или объект инфраструктуры, чтобы проложить маршрут от беркута. Вернуться к редактору можно кнопкой «Карта».</p>
       <p>После каждого маяка в готовом маршруте сохраняются очки, время и положение кольца. В «Вылетах» и журнале можно продолжить путь с этого места.</p>
       <p><b>M</b> — редактор до 10 точек, <b>J</b> — журнал, <b>P</b> — сохранить кадр, <b>T</b> — автопилот. Поворот или изменение высоты возвращает ручное управление. При промахе включите автопилот для повторного захода. Прогресс и рекорды хранятся в этом браузере.</p>
       <p><b>G</b> или кнопка «×1» — перемотка для дальних перелётов: ×8, ×32 и обычный темп. Перед кольцом время плавно замедляется. Поворот, изменение высоты или фигура выключают перемотку. В испытаниях доступен только обычный темп. Секундомер показывает полётное время.</p>
-      <p>В «Слоях» выберите переменную погоду или зафиксируйте нужную. Облака, ветер и свет меняют восходящие потоки. За минуту полёта проходит час в Сочи, даже при перемотке. Ползунок времени и «Сейчас» останавливают смену суток. На паузе небо замирает.</p>
+      <p>Нажмите на часы, чтобы открыть слои и выбрать погоду. Облака, ветер и свет меняют восходящие потоки. За минуту полёта проходит час в Сочи, даже при перемотке. Ползунок времени и «Сейчас» останавливают смену суток. На паузе небо замирает.</p>
       <p>«Вылеты» → «Свободный полёт» убирает маяки. Для старта в любой точке откройте «Карта» → «400 км» → «Очистить», отметьте место и нажмите «Взлететь здесь». Дальние маршруты строятся по воздуху в радиусе 400 км от Сочи. Клавиши <b>[</b> и <b>]</b> меняют время на полчаса.</p>
       <a href="/blog?topic=С+воздуха">Путеводители для полётов</a>
       <hr>
-      <small>Усиление рельефа ×1–×5 визуальное. Время ускорено. Дороги и упрощённые здания Большого Сочи: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Высоты без данных оценены по этажности или типу зданий. Contains modified Copernicus Sentinel data (2025). <a href="./THREE-LICENSE.txt">Three.js, MIT</a>.</small>
+      <small>Усиление рельефа ×1–×5 визуальное. Время ускорено. Атлас, реки, районы, объекты, дороги и упрощённые здания: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Высоты без данных оценены по этажности или типу зданий. Contains modified Copernicus Sentinel data (2025). <a href="./THREE-LICENSE.txt">Three.js, MIT</a>.</small>
       <p><small>За пределами Большого Сочи кварталы показаны условно по зонам застройки, без точных контуров домов. Copernicus DEM GLO-30 / GLO-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Покрытие и спутниковые композиты: <a href="https://doi.org/10.5281/zenodo.7254221">ESA WorldCover 2021 v200</a>, © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</small></p>
       <p><small>Беркут и механика полёта: адаптация Yaraltay. Резервная модель: <a href="https://sketchfab.com/3d-models/white-eagle-animation-fast-fly-30203bf39e5145f19c79e83c550139d3">White Eagle Animation Fast Fly</a>, GremorySaiyan, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Изменены окраска, масштаб и воспроизведение анимации.</small></p>
     </section>

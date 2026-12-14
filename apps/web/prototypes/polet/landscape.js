@@ -11,19 +11,19 @@ import { elevationNode, createLightPasses } from './reliefPasses.js';
 import { createTerrainMesh } from './cdlodMesh.js';
 import { createSurface } from './surface.js';
 import { applySky, createSky, rainfall, sharedUniforms } from './sky.js';
-import { sightMarks, visibleLabels } from './soaring.js';
-import { metres } from './sochiAir.js';
-import { temporal } from './temporal.js';
+import { visibleLabels } from './soaring.js';
+import { vision } from './vision.js';
+import { sightColour, temporal } from './temporal.js';
 import { crosses, gateRadius, legRibbon, segment } from './flight/guidance.js';
 
 function guidance(scene,map,hud) {
   const {viewportUV:uv}=T.TSL;
-  // Clip under the controls themselves. A full-width top scissor would cut
-  // off the upper half of a ring in the open sky between the logo and nav.
+  // Clip the route ribbon only where an instrument is drawn.
   const outside=box=>uv.x.lessThan(box.x).or(uv.y.lessThan(box.y))
     .or(uv.x.greaterThan(box.z)).or(uv.y.greaterThan(box.w));
   const clear=hud.map(outside).reduce((a,b)=>a.and(b));
-  const paint=color=>new T.MeshBasicNodeMaterial({color,toneMapped:false,maskNode:clear});
+  // Keep the rim visible through the translucent instruments on high climbs.
+  const paint=color=>new T.MeshBasicNodeMaterial({color,toneMapped:false});
   const beacon=new T.Group();
   const ring=new T.Mesh(new T.TorusGeometry(1.038,.038,10,64),paint('#ffad33'));
   const rim=new T.Mesh(new T.TorusGeometry(1.09,.014,6,64),paint('#fff9e4'));
@@ -108,42 +108,32 @@ function labels(host,map,hud) {
     return el;
   });
   const pos=new T.Vector3();
-  const rivers=map.rivers.map(r=>({name:r.name,points:r.points.map(metres)}));
-  const panels=hud.map(box=>box.panel);
+  const inspect=vision(host,map);
+  const compass=document.getElementById('compass');
+  const panels=[compass,...hud.map(box=>box.panel)];
   const measure=document.createElement('canvas').getContext('2d');
-  let blocked=[],w=0,h=0,last=-1,marks=[];
+  let blocked=[],w=0,h=0;
   function layout() {
     w=host.clientWidth;h=host.clientHeight;
     measure.font=`600 ${w<=760?11:13}px ${getComputedStyle(host).fontFamily}`;
     blocked=[];
+    const dial=compass.getBoundingClientRect();
+    if(dial.width) blocked.push({left:dial.left,right:dial.right,top:0,bottom:dial.top+(dial.width<410?50:75)});
     for(const {panel,bounds} of hud) {
       const rect=panel.getBoundingClientRect();
       if(!rect.width||!rect.height) {bounds.value.set(-1,-1,-1,-1);continue;}
       blocked.push(rect);
-      const bottom=panel.tagName==='FOOTER';
-      bounds.value.set((rect.left-8)/w,(rect.top-(bottom?15:7))/h,(rect.right+8)/w,bottom?1:(rect.bottom+7)/h);
+      bounds.value.set((rect.left-8)/w,(rect.top-7)/h,(rect.right+8)/w,(rect.bottom+7)/h);
     }
   }
   const observer=new ResizeObserver(layout);
   for(const el of [host,...panels]) observer.observe(el);
   layout();
-  function focus(state,settings) {
-    if(state.motionTime<last||state.motionTime-last>.14) {
-      last=state.motionTime;
-      const columns=settings.streams?state.columns.map(c=>c.thermal):[];
-      const places=state.atlas.nearby(state.pilot,15).map(p=>({id:p.id,name:p.name,...metres(p)}));
-      marks=sightMarks(state.atlas,places,settings.rivers?rivers:[],metres(state.pilot),state.pilot.heading*180/Math.PI,columns)
-        .map(p=>({...p,x:p.x/1000,z:p.z/1000,name:p.name??'Неизведанное место'}));
-    }
-    return marks;
-  }
   return (camera,state,settings,path)=>{
     const goal=state.goal(),rects=[],visible=[];
     const line=path?projectedLeg(path,camera,w,h,state):[];
-    const sight=state.sight>.08;
     const target=settings.route&&state.course.focus;
-    const sites=sight?[...focus(state,settings)]:settings.labels?map.cities.filter(p=>p!==target):[];
-    if(!sight) last=-1;
+    const sites=state.sight<=.01&&settings.labels?map.cities.filter(p=>p!==target):[];
     if(path) sites.unshift(goal);
     if(target) sites.unshift(target);
     for(const p of sites) {
@@ -152,18 +142,34 @@ function labels(host,map,hud) {
       const d=Math.hypot(p.x-state.pilot.x,p.z-state.pilot.z);
       if(d<.16||d>(current?45:28)) continue;
       const y=current?path.at(-2)+gateRadius(state.course.height)*1.15
-        :map.ground(p.x,p.z)*settings.scale+(p===target?.098:p.kind==='air'?.46:.16);
+        :map.ground(p.x,p.z)*settings.scale+(p===target?.098:.16);
       pos.set(p.x,y,p.z).project(camera);
       if(pos.z>1||pos.z<0) continue;
-      const x=(pos.x*.5+.5)*w,top=(.5-pos.y*.5)*h-(current?8:0);
-      const label=current?`${String.fromCharCode(66+state.index)} · ${p.name}`:p.kind
-        ?`${p.name||'Поток'} · ${d.toFixed(1)} км`:p.name;
+      let x=(pos.x*.5+.5)*w,top=(.5-pos.y*.5)*h-(current?8:0);
+      const label=current?`${String.fromCharCode(66+state.index)} · ${p.name}`:p.name;
       const width=Math.min(measure.measureText(label).width+29,w*.54);
-      if(x<width/2||x>w-width/2||top<40||top>h-15) continue;
       if(!current&&x>w*.33&&x<w*.67&&top>h*.52) continue;
-      const box={left:x-width/2-5,right:x+width/2+5,top:top-37,bottom:top+5};
-      if(blocked.some(b=>b.left<box.right&&b.right>box.left&&b.top<box.bottom&&b.bottom>box.top)) continue;
-      if(crosses(line,x,top-16,width/2+6,21)) continue;
+      function slot() {
+        if(x<width/2||x>w-width/2||top<40||top>h-15) return;
+        const box={left:x-width/2-5,right:x+width/2+5,top:top-37,bottom:top+5};
+        if(blocked.some(b=>b.left<box.right&&b.right>box.left&&b.top<box.bottom&&b.bottom>box.top)) return;
+        if(!crosses(line,x,top-16,width/2+6,21)) return box;
+      }
+      let box=slot();
+      if(current&&!box) {
+        // On approach the top of the ring passes behind the compass. Anchor
+        // the caption to a projected side of the rim, clear of the opening.
+        const r=gateRadius(state.course.height)*1.15;
+        for(const sign of [1,-1]) {
+          pos.set(p.x-sign*r*p.nz,y-r,p.z+sign*r*p.nx).project(camera);
+          if(pos.z>1||pos.z<0) continue;
+          x=(pos.x*.5+.5)*w+sign*(width/2+12);
+          top=(.5-pos.y*.5)*h+16;
+          box=slot();
+          if(box) break;
+        }
+      }
+      if(!box) continue;
       rects.push(box);visible.push({x,top,label,kind:current||p===target?'target':p.kind??''});
     }
     const accept=visibleLabels(rects);
@@ -173,11 +179,11 @@ function labels(host,map,hud) {
       const el=elements[count++],{label,kind,x,top}=visible[i];
       const next=`landmark ${kind}`;
       if(el.className!==next) el.className=next;
-      el.style.opacity=!sight||kind==='target'?'1':String(state.sight);
       if(el.textContent!==label) el.textContent=label;
       el.style.transform=`translate(${Math.round(x)}px,${Math.round(top)}px) translate(-50%,-100%)`;
     }
     elements.forEach((el,i)=>{el.hidden=i>=count;});
+    inspect(camera,state,settings,w,h,line,[...blocked,...rects]);
   };
 }
 
@@ -210,7 +216,7 @@ function visibleTower(camera,map,settings,pilot,place) {
 // Composite in linear colour, then tone-map once. Give each resolution its
 // own target and output bindings: r185 can reuse a stale attachment after a
 // resize when two consecutive scenes render directly to the WebGPU canvas.
-function compositor(renderer,low) {
+function compositor(renderer,low,sight) {
   const {texture,uv,vec2,vec4}=T.TSL;
   const size=new T.Vector2();
   let target,pipeline;
@@ -223,7 +229,7 @@ function compositor(renderer,low) {
     const neighbours=sample(-1,0).add(sample(1,0)).add(sample(0,-1)).add(sample(0,1));
     const sharpen=center.sub(neighbours.mul(.25)).clamp(-.08,.08).mul(.46);
     const colour=low?center:center.add(sharpen).max(0);
-    pipeline=new T.RenderPipeline(renderer,vec4(colour,1));
+    pipeline=new T.RenderPipeline(renderer,vec4(sightColour(colour,sight),1));
   }
   return {draw(scene,camera,foreground,lens,state,settings) {
     const {x:w,y:h}=renderer.getDrawingBufferSize(size);
@@ -297,16 +303,17 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
   // expensive satellite, rock, shadow and water shader runs underneath.
   patches.mesh.renderOrder=5;
   scene.add(patches.mesh,sky);
-  const hud=[...document.querySelectorAll('header .home,nav,#brief,#radar,footer,#meter,#event')]
+  const hud=[...document.querySelectorAll('.home,#missions,nav,.trip,#radar,.gauges,#meter,#notices,#land,#help,#changeView,#aim')]
     .map(panel=>({panel,bounds:T.TSL.uniform(new T.Vector4())}));
   const city=cityBlocks(scene,map,u,tier),guide=guidance(scene,map,hud.map(box=>box.bounds));
   const trees=forest(scene,renderer,map,light,u,tier,relief);
   const particles=streams(scene,u);
   const rain=rainfall(scene,u);
+  const trip=hud.find(box=>box.panel.classList.contains('trip'));
   const landmarks=labels(host,map,hud),follow=followCamera(camera,map);
   const eagle=await eagleStage(foreground,lens,lights[1],u,scene,camera,map);
   const taa=!low&&renderer.backend.isWebGPUBackend;
-  const composite=taa?temporal(renderer,u.sight):compositor(renderer,low);
+  const composite=taa?temporal(renderer,u.sight):compositor(renderer,low,u.sight);
   const adaptResolution=resolution(renderer,host,camera,eagle,low,composite);
   let settings,count=0,settled=0,actor,objects,streamsVisible;
   scene.fog=new T.FogExp2();
@@ -315,7 +322,6 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     Object.assign(settings,sky);
     applySky(u,renderer,lights,settings);
     scene.fog.color.fromArray(u.sky.value.toArray());
-    scene.fog.density=.039+.17*u.fog.value;
   }
   function configure(options) {
     settings=options;
@@ -333,7 +339,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     if(state.mode!=='flying'&&relighting&&!light.dirty) composite.invalidate?.();
     const figure=poseFor(state,reduced);
     const anchor=eagle.locate(state.perch,settings.scale);
-    follow(state,settings,reduced,figure,anchor);
+    follow(state,settings,reduced,figure,anchor,trip.bounds.value.w);
     relief.roads?.update(camera.position);
     sky.position.copy(camera.position);
     u.clock.value=time;
@@ -343,6 +349,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
       u.drift.value=.018*(windX*Math.cos(pilot.heading)+windZ*Math.sin(pilot.heading));
     }
     u.sight.value=photo?0:state.sight;
+    scene.fog.density=(.039+.17*u.fog.value)*(1-.5*u.sight.value);
     count=patches.update(camera,photo);
     trees.update(camera,settings,settled,actor!==pilot||state.mode!=='flying',anchor);
     streamsVisible=particles(state,camera,settings,reduced||photo,renderer.domElement.height);

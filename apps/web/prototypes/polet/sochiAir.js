@@ -51,7 +51,7 @@ export function createAir(map) {
       thermals=thermalsAround(p,heightAt,map);
       air.update(sun,0,weather);
     }
-    state.columns=air.nearest(p,6,3800);
+    state.columns=air.nearest(p,6,4000);
     state.wind=air.wind();
     if(state.perch||state.figure||state.course.trial||!fine||state.pilot.agl>.8) {state.site=null;return;}
     const nearby=sites.filter(s=>Math.hypot(s.x-p.x,s.z-p.z)<950);
@@ -70,11 +70,11 @@ export function flightDynamics() {
     trick:null,pace:1,survey:new Set(),smoothM:null};
 }
 
-export function perform(state,quickRoll,notify) {
+export function perform(state,quickRoll,notify,strong=false) {
   if(state.mode!=='flying'||state.figure||state.perch) return;
   const p=state.pilot,input=state.controls.input();
   const {kind,side}=quickRoll?{kind:'roll',side:Math.sign(input.turn)||state.side}
-    :chooseFigure(input,input.boost,state.side,state.liftMs);
+    :chooseFigure(input,strong||input.boost,state.side,state.liftMs);
   const reason=refusal(kind,p.speed,p.agl*1000);
   if(reason) {
     const {leastMs,roomM}=figures[kind];

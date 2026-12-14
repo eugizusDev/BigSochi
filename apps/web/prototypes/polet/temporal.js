@@ -70,6 +70,13 @@ function resolvePass(scene,history,clipToLast,depthParams,retention,offset,cross
   return new T.QuadMesh(material);
 }
 
+// Apply this once in linear colour on both renderers, before tone mapping.
+export function sightColour(rgb,sight) {
+  const mono=vec3(.8,.9,1.06).mul(dot(rgb,vec3(.3,.55,.15)));
+  const edge=smoothstep(.27,.72,uv().sub(.5).length());
+  return mix(rgb,mono,sight.mul(.88)).mul(edge.mul(sight).mul(.46).oneMinus());
+}
+
 function outputPass(renderer,history,scene,sight,crop,bird) {
   const {width:w,height:h}=history;
   const result=Fn(()=>{
@@ -77,9 +84,7 @@ function outputPass(renderer,history,scene,sight,crop,bird) {
     const c=sample(0,0);
     const laplacian=c.sub(sample(-1,0).add(sample(1,0)).add(sample(0,-1)).add(sample(0,1)).mul(.25));
     const sharp=c.add(laplacian.clamp(-.065,.065).mul(mix(.43,.75,sight))).max(0);
-    const luma=dot(sharp,vec3(.2126,.7152,.0722));
-    const focus=mix(sharp,vec3(luma),.28).mul(vec3(.86,.99,1.08));
-    const land=mix(sharp,focus,sight);
+    const land=sightColour(sharp,sight);
     const at=uv().mul(crop.xy).add(crop.zw);
     const eagle=texture(scene.texture,at);
     const show=at.sub(.5).abs().lessThan(vec2(.5)).all().select(bird,0);

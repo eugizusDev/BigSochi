@@ -376,7 +376,10 @@ export function editor(map,state,all,panel,open) {
     view={...state.pilot,zoom:3};
     browse(atlas);
     details();
-    if(atlas) return;
+    if(atlas) {
+      if(place) sites.choose(place);
+      return;
+    }
     if(place) {view={...place,zoom:8};draw();}
     else if(state.auto||draft.focus) fit();
     else $('locate').click();

@@ -13,11 +13,16 @@ export function directory(state,focus,draw,route) {
   const totals=names.map((_,i)=>i?places.filter(p=>p.group===i-1).length:places.length);
   let matches=[],chosen,shown=0,markers=[];
   const known=p=>found.has(p.id);
+  const inspected=p=>state.atlas.districts?.completed.has(p.id);
   function choose(p) {
     chosen=p;
     $('selectedSite').hidden=false;
     $('siteTitle').textContent=p.name;
     $('siteMeta').textContent=`${p.caption} · ${p.lat.toFixed(4)}° с. ш. · ${p.lng.toFixed(4)}° в. д.`;
+    const report=state.atlas.districts?.report(p.id);
+    $('siteReport').hidden=!report;
+    $('siteReport').textContent=report??'';
+    $('siteReport').scrollTop=0;
     $('siteRoute').textContent=distance(p,state.pilot)<.12?'Взлететь здесь':'Маршрут сюда';
     for(const b of list.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.site===p.id));
     focus(p);
@@ -29,7 +34,7 @@ export function directory(state,focus,draw,route) {
       b.dataset.site=p.id;b.classList.toggle('seen',known(p));
       b.setAttribute('aria-pressed',String(p===chosen));
       b.textContent=p.name;
-      meta.textContent=`${p.caption} · ${distance(state.pilot,p).toFixed(1)} км · ${known(p)?'открыто':'найти'}`;
+      meta.textContent=`${p.caption} · ${distance(state.pilot,p).toFixed(1)} км · ${inspected(p)?'обследовано':known(p)?'открыто':'найти'}`;
       b.append(meta);b.onclick=()=>choose(p);
       fragment.append(b);shown++;
     }
@@ -41,7 +46,7 @@ export function directory(state,focus,draw,route) {
     const kind=Number(group.value);
     const rank=p=>p.key===search?0:p.key.startsWith(search)?1:2;
     matches=places.filter(p=>(!kind||p.group===kind-1)&&(!search||p.key.includes(search))&&
-      (status.value==='all'||known(p)===(status.value==='found')));
+      (status.value==='surveyed'?inspected(p):status.value==='all'||known(p)===(status.value==='found')));
     const distances=new Map(matches.map(p=>[p,distance(p,state.pilot)]));
     matches.sort((a,b)=>rank(a)-rank(b)||distances.get(a)-distances.get(b));
     $('siteCount').textContent=matches.length?`${format(matches.length)} · по расстоянию от беркута`:'Мест не найдено. Измените поиск или фильтр.';
@@ -52,9 +57,10 @@ export function directory(state,focus,draw,route) {
     const totalsFound=names.map((_,i)=>i?places.filter(p=>p.group===i-1&&known(p)).length:found.size);
     group.replaceChildren(...names.map((name,i)=>new Option(`${name} · ${format(totalsFound[i])}/${format(totals[i])}`,String(i))));
     status.value='all';query.value='';
+    status.querySelector('option[value=surveyed]').hidden=!state.atlas.districts;
     $('surveyArea').textContent=`Исследовано ≈ ${format(area.count)} км²`;
     $('surveyTip').textContent=offline?'Региональный список недоступен. Показаны основные ориентиры.':
-      'Светлые участки уже исследованы. Подлетите на 820 м, со «Взором» — на 1,8 км. Панорама на вершине откроет окрестности.';
+      'Светлые участки уже исследованы. Подлетите на 820 м, со зрением — на 1,8 км. Обследованные поселения — в журнале по районам.';
     filter();
   }
   function layer(ctx,frame,unit) {
@@ -85,5 +91,5 @@ export function directory(state,focus,draw,route) {
   query.onkeydown=e=>{if(e.key==='Enter'&&matches.length) choose(matches[0]);};
   $('moreSites').onclick=more;
   $('siteRoute').onclick=()=>route(chosen);
-  return {open,layer,pick,found};
+  return {open,choose,layer,pick,found};
 }

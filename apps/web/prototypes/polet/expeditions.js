@@ -113,7 +113,7 @@ export function expeditions(map,notify) {
   function photograph(state,{hour,weather,buildings,seesM}) {
     const {trial,focus,zone}=state.course;
     if(trial?.id!=='photo'||!['flying','paused'].includes(state.mode)) return;
-    if(!buildings) {notify('Включите «Здания» в «Слоях», чтобы увидеть Морской вокзал.');return;}
+    if(!buildings) {notify('Нажмите на часы и включите «Здания», чтобы увидеть Морской вокзал.');return;}
     const rule={kind:'photo',placeId:trial.place,nearM:zone[1]*1000,weather:'clear',
       hours:{from:8,to:11,words:'утро'}};
     const result=scorePhoto({mission:{rule}},{hour,weather,seesM},

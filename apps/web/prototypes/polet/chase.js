@@ -47,7 +47,7 @@ function approachGate(state,map,eye,heading,scale) {
 export function followCamera(camera,map) {
   const project=ll=>metres(map.point(ll));
   let lastPilot,previous,mode,scale,y,roll,pitch,yaw,lastHeading;
-  return (state,settings,reduced,figure,anchor)=>{
+  return (state,settings,reduced,figure,anchor,stripBottom)=>{
     const {pilot:p,perch, motionTime:time}=state;
     const reset=lastPilot!==p||scale!==settings.scale||mode!==settings.camera;
     const dt=reset?0:time-previous;
@@ -141,6 +141,16 @@ export function followCamera(camera,map) {
       const center=Math.atan2(gate.center-y/1000,gate.ahead);
       const lower=mode==='eye'?.06:-.04;
       aim=lerp(aim,clamp(aim,center-fov*.18,center+fov*lower),gate.focus);
+    }
+    if(gate?.weight&&state.mode==='flying') {
+      // The control strip sits lower on short screens. Frame a distant ring
+      // just below it, yielding to the centre of the opening on final approach.
+      const top=clamp(stripBottom+.025,.22,.425);
+      const margin=Math.atan((1-2*top)*Math.tan(fov*.5));
+      const rim=Math.atan2(gate.top-y/1000,gate.ahead);
+      const center=Math.atan2(gate.center-y/1000,gate.ahead);
+      const limit=Math.min(rim-margin,center-fov*.045);
+      aim=lerp(aim,Math.max(aim,limit),gate.weight);
     }
     if(lock===1) aim=Math.atan2(target.y-y,reach);
     pitch=lerp(pitch??aim,clamp(aim,perch?-1.55:-.95,mode==='eye'?1.1:.52),smooth(aim>pitch?7:5));

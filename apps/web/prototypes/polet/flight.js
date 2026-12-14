@@ -12,6 +12,8 @@ import { gateError, guidance, navigatorAt, travelPace, travelSeconds } from './f
 import { sochiHour } from './sky.js';
 import { solarHour, weatherAt } from './flight/weather.js';
 import { catalogue, exploration } from './exploration.js';
+import { surveyData } from './survey.js';
+import { compass, holdAction } from './instruments.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
@@ -72,7 +74,8 @@ function setupInput(game) {
   const shortcuts=new Map([['KeyJ','journal'],['KeyM','editor'],['KeyP','photo'],['KeyR','roll'],['KeyF','figure'],
     ['KeyE','land'],['KeyV','changeView'],['Space','play'],['KeyT','follow'],['KeyN','toggleRadar'],['KeyG','warp']]);
   let origin=null,offset=stick(0,0,1);
-  const release=()=>{origin=null;offset=stick(0,0,1);};
+  const joystick=$('stick');
+  const release=()=>{origin=null;offset=stick(0,0,1);joystick.hidden=true;};
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||$('panel').open) return;
     if(e.code==='BracketLeft'||e.code==='BracketRight') {
@@ -95,25 +98,44 @@ function setupInput(game) {
     if(origin) return;
     pad.setPointerCapture(e.pointerId);
     origin={x:e.clientX,y:e.clientY,id:e.pointerId};
+    joystick.hidden=e.pointerType==='mouse'||game.mode!=='flying';
+    joystick.style.transform=`translate(${origin.x}px,${origin.y}px)`;
+    joystick.firstChild.style.transform='';
   };
   pad.onpointermove=e=>{
-    if(origin?.id===e.pointerId) offset=stick(e.clientX-origin.x,e.clientY-origin.y,79);
+    if(origin?.id!==e.pointerId) return;
+    const x=e.clientX-origin.x,y=e.clientY-origin.y;
+    offset=stick(x,y,72);
+    const radius=Math.max(1,Math.hypot(x,y)/72);
+    joystick.firstChild.style.transform=`translate(${x/radius}px,${y/radius}px)`;
   };
-  pad.onlostpointercapture=release;
-  $('boost').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);held.add('boost');};
-  $('boost').onlostpointercapture=()=>held.delete('boost');
-  $('sight').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);held.add('KeyQ');};
-  $('sight').onlostpointercapture=()=>held.delete('KeyQ');
+  pad.onlostpointercapture=e=>{if(e.pointerId===origin?.id) release();};
+  const button=id=>holdAction($(id),()=>held.add(id),()=>held.delete(id));
+  let figureTimer;
+  const figure=$('figure');
+  const trigger=holdAction(figure,()=>{
+    figure.classList.add('held');
+    figureTimer=setTimeout(()=>{
+      figureTimer=null;
+      perform(game,false,notify,true);
+    },320);
+  },tap=>{
+    figure.classList.remove('held');
+    if(tap&&figureTimer) perform(game,false,notify);
+    clearTimeout(figureTimer);figureTimer=null;
+  });
+  const resets=[button('boost'),button('sight'),trigger];
+  const clear=()=>{held.clear();release();resets.forEach(reset=>reset());};
   $('toggleRadar').onclick=()=>{
     $('radar').hidden=!$('radar').hidden;
     $('toggleRadar').setAttribute('aria-pressed',String(!$('radar').hidden));
     updateLink(game.course);
     game.dirty=true;
   };
-  window.addEventListener('blur',()=>{held.clear();release();if(game.mode==='flying') game.setMode('paused');});
+  window.addEventListener('blur',()=>{clear();if(game.mode==='flying') game.setMode('paused');});
   const boost=()=>held.has('boost')||keyboard(held).boost;
   return {
-    clear:()=>{held.clear();release();},boost,sight:()=>held.has('KeyQ'),
+    clear,boost,sight:()=>held.has('KeyQ')||held.has('sight'),
     input:()=>{
       const keys=keyboard(held);
       const trim=(+held.has('KeyX')-held.has('KeyZ'))*.255;
@@ -178,9 +200,8 @@ function steer(state,map,{next}) {
 function advance(state,map,air,dt,manual) {
   const {pilot:p,course}=state;
   state.motionTime+=dt;
-  state.sight=sightStep(state.sight,state.controls.sight(),dt,reduced);
   if(state.perch&&onPerch(state,air,manual,dt,reduced,notify)) {
-    if(state.survey.size===12) state.atlas.sample(state);
+    if(state.perch.phase==='sitting') state.atlas.sample(state);
     return;
   }
   state.elapsed+=dt;
@@ -196,6 +217,8 @@ function advance(state,map,air,dt,manual) {
 // to x32 on a hit can advance the camera by a whole turn in one frame.
 function simulate(state,dt) {
   const manual=state.controls.input();
+  state.sight=sightStep(state.sight,state.controls.sight(),dt,reduced);
+  state.atlas.districts?.step(state,dt);
   if(manual.turn||manual.climb) {
     if(state.auto&&!state.figure) {
       state.autopilot(false);
@@ -238,6 +261,7 @@ function createFlight(map,air,rows) {
     state.mode=mode;document.body.dataset.state=mode;
     state.dirty=true;controls.clear();
     $('play').textContent={ready:'Начать полёт',flying:'Пауза',paused:'Продолжить',done:'Ещё раз'}[mode];
+    $('play').title=$('play').textContent+' · Пробел';
     $('share').textContent=state.feathers?'Бросить вызов':'Поделиться';
     $('aim').disabled=mode==='done';
     $('warp').disabled=mode==='done'||!!state.course.trial;
@@ -256,6 +280,7 @@ function createFlight(map,air,rows) {
       misses:0,auto:true,run:null,result:null,feathers:0,discovery:null});
     setMode('ready');autopilot(!free);
     document.body.classList.toggle('trial',!!course.trial);
+    document.body.classList.toggle('free',free&&!course.trial);
     $('aim').textContent=course.focus?'К цели':free?'К Сочи':'К маяку';
     $('follow').hidden=$('track').hidden=free;
     $('warp').hidden=!!course.trial;
@@ -279,7 +304,7 @@ function createFlight(map,air,rows) {
     notify(state.pace===1?'Обычный темп · ×1':`Перемотка ×${state.pace} · манёвр вернёт ×1`);
   };
   $('roll').onclick=()=>perform(state,true,notify);
-  $('figure').onclick=()=>perform(state,false,notify);
+  $('figure').onclick=e=>{if(!e.detail) perform(state,false,notify);};
   $('land').onclick=()=>landOrLaunch(state,air,notify);
   $('changeView').onclick=()=>{
     const view=$('camera');
@@ -326,18 +351,23 @@ function mission(state) {
   }
   const delta=goal ? diff(angle(pilot,goal)-pilot.heading)*deg : 0;
   const turn=Math.abs(delta)<5?'прямо':`${Math.round(Math.abs(delta))}° ${delta>0?'вправо':'влево'}`;
-  const detail=state.auto?state.nav.returning?'Повторный заход':'Автопилот':turn;
-  $('chapter').textContent=ready?`${course.regional?'Кавказ и Чёрное море':'Большой Сочи'}  /  ${course.title}`:`${course.title} · ${index}/${course.stops.length} · ${state.score} очков`;
+  const detail=mode==='paused'?'Пауза':!state.auto?turn:state.nav.returning?'Повторный заход':'';
+  const progressText=`${index}/${course.stops.length} · ${state.score} очков`;
+  $('chapter').textContent=ready?`${course.regional?'Кавказ и Чёрное море':'Большой Сочи'}  /  ${course.title}`
+    :mode==='flying'?progressText:`${course.title} · ${progressText}`;
   if(!intro) $('destination').textContent=mode==='done'?'Маршрут пройден':goal.name;
   $('readout').textContent=ready?`${(course.distanceM/1000).toFixed(1)} км · ${course.stops.length} маяк${['','а','а','а'][course.stops.length-1]??'ов'} · ≈ ${timer(Math.round(travelSeconds(course,state.pace)))} при ×${state.pace}`
-    : goal?`${distance(pilot,goal).toFixed(2)} км · ${mode==='paused'?'Пауза':detail}`:`Ваш результат: ${state.score} очков за ${timer(state.elapsed)}`;
+    : goal?`${distance(pilot,goal).toFixed(2)} км${detail?' · '+detail:''}`:`Ваш результат: ${state.score} очков за ${timer(state.elapsed)}`;
   const progress=mode==='done'?1:state.auto?course.path[state.nav.cursor].at/course.length:index/course.stops.length;
   $('travelled').style.width=`${100*progress}%`;
 }
 
 function display(state,map) {
   const {pilot,mode}=state;
+  document.body.classList.toggle('perched',!!state.perch);
   mission(state);
+  compass($('compass'),state);
+  state.atlas.districts?.readout(state,$('scan'));
   const radius=kmFromSochi(unproject(pilot));
   $('radius').hidden=!!state.course.trial||radius<40&&state.auto;
   $('radius').textContent=`${radius.toFixed(1)} км от Сочи · радиус ${RANGE_KM} км`;
@@ -345,13 +375,13 @@ function display(state,map) {
   $('discovery').textContent=find&&!state.course.trial&&state.skyClock-find.time<3
     ?`В атласе · ${find.count>1?`+${find.count} · `:''}${find.site.name}`:'';
   $('height').textContent=`${Math.round(pilot.agl*1000)} м`;
-  $('speed').textContent=`${Math.round(pilot.speed)} м/с`;
-  $('lift').textContent=state.liftMs>1?`Поток +${state.liftMs.toFixed(1)} м/с`:'Скорость';
+  $('speed').textContent=`${Math.round(pilot.speed*3.6)} км/ч`;
+  $('lift').textContent=state.liftMs>1?`Поток +${state.liftMs.toFixed(1)} м/с`:`${Math.round(pilot.speed)} м/с`;
   $('warp').textContent=`≫ ×${state.pace}`;
   $('warp').setAttribute('aria-pressed',String(state.pace!==1));
   $('warp').disabled=mode==='done'||!!state.perch||!!state.figure||!!state.course.trial;
   const sitting=state.perch?.phase==='sitting';
-  $('land').hidden=!(state.perch||state.site)||!!state.course.trial;
+  $('land').hidden=mode!=='flying'||!(state.perch||state.site)||!!state.course.trial;
   $('land').textContent=sitting?'Взлететь':state.perch?'…':'Сесть';
   $('land').disabled=mode!=='flying'||!!state.perch&&!sitting;
   $('roll').disabled=$('figure').disabled=$('boost').disabled=mode!=='flying'||!!state.perch;
@@ -360,7 +390,7 @@ function display(state,map) {
   $('heading').textContent=`${(Math.round(pilot.heading*deg)%360+360)%360}°`;
   $('clock').textContent=timer(state.elapsed);
   $('boost').setAttribute('aria-pressed',String(state.controls.boost()&&mode==='flying'));
-  $('sight').setAttribute('aria-pressed',String(state.sight>0));
+  $('sight').setAttribute('aria-pressed',String(state.controls.sight()));
   if(!$('radar').hidden) mini(map,state);
 }
 
@@ -460,6 +490,7 @@ function panels(state,map,all) {
     atlas.textContent=`Атлас Кавказа · ${state.atlas.found.size} из ${state.atlas.places.length} · ≈ ${state.atlas.area.count} км²`;
     atlas.onclick=()=>show(null,true);
     $('log').append(atlas);
+    state.atlas.districts?.journal($('log'),show);
     state.book.journal($('log'),show);
     for(const course of all.filter(c=>c.id!=='plan')) {
       const r=record(course.id);
@@ -516,6 +547,7 @@ function animate(world,state,map) {
         perch:state.perch?.phase,site:state.site?.name,figure:state.figure?.kind,score:state.score,auto:state.auto,
         trial:state.course.trial?.id,run:state.run,view:$('camera').value,columns:state.columns.length,
         survey:state.survey.size,elapsed:state.elapsed,sight:state.sight,found:state.book.found.size,
+        ...state.atlas.districts?.stats(),
         pace:state.pace,misses:state.misses,returning:state.auto&&state.nav.returning,
         hour:state.hour,weather:state.weather,
         area:state.atlas.area.count,visited:state.atlas.found.size,sites:state.atlas.places.length,
@@ -526,13 +558,14 @@ function animate(world,state,map) {
 }
 
 async function boot() {
-  const directory=catalogue();
+  const directory=catalogue(),survey=surveyData();
   const map=await terrain(tier),air=createAir(map);
   const config={tier,wire:params.get('wire')==='1',forceWebGL:params.get('backend')==='webgl'};
   const [world,custom]=await Promise.all([landscape($('view'),map,config),plannerCourse(map,notify)]);
   const all=presets.map(([id,title,points])=>courseFrom(map,points.map(([lng,lat,name])=>({lng,lat,name})),id,title));
   if(custom) all.unshift(custom);
   const state=createFlight(map,air,await directory);
+  survey.then(data=>{state.atlas.attach(data);state.dirty=true;});
   const trip=params.get('trip');
   let initial=custom??all.find(c=>c.id===trip)??all[0];
   const trial=trials.find(t=>t.id===params.get('trial'));
@@ -569,7 +602,8 @@ async function boot() {
     state.hour=solarHour(startHour,skyTime);
     state.weather=weatherAt($('weather').value,frontTime);
     const clock=timer(Math.floor(state.hour*60));
-    $('time').textContent=clock;
+    $('time').textContent=$('localTime').textContent=clock;
+    $('settings').title=`${labels.get(state.weather.preset)} · Время, погода и слои`;
     $('conditions').textContent=`${clock} · ${labels.get(state.weather.preset)}`;
     if($('cycle').checked) $('hour').value=state.hour;
     const sample={hour:state.hour,weather:state.weather};

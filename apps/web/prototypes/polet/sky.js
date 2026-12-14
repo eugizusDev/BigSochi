@@ -81,7 +81,7 @@ export function atmosphere(u,lit,world,ray,d) {
   const forward=dot(ray,u.sunDirection).saturate().pow(7);
   const haze=u.sky.mul(vec3(.71,.82,.98)).add(u.sun.mul(forward).mul(.17));
   const scatter=mix(haze,air,smoothstep(1.2,38,d).max(u.fog.mul(.7)));
-  const colour=mix(scatter,lit,depth.negate().exp());
+  const colour=mix(scatter,lit,depth.mul(u.sight.mul(.5).sub(1)).exp());
   return mix(colour,air,smoothstep(83,144,d));
 }
 
