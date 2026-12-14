@@ -6,9 +6,13 @@ business.
 
 The public [planner](https://sochi.domavoice.ru/plan),
 [travel journal](https://sochi.domavoice.ru/blog) and
-[WebGL flight game](https://sochi.domavoice.ru/polet/) share route links and
-terrain data. See [the REG.RU build and deployment guide](infra/shared/README.md)
-for the public snapshot and the standalone flight build.
+[flight game](https://sochi.domavoice.ru/polet/) share route links and terrain
+data. The [standalone flight build](infra/shared/README.md#flight-build) uses
+WebGPU with a WebGL 2 fallback. Explore a 400 km radius around Sochi, start
+anywhere on the flight map, or follow one of eight routes. Fly six manual
+trials, collect feathers on the daily flight and share a photo with a
+replayable start. See [controls and coverage](docs/flight.md). The separate
+[public snapshot](infra/shared/README.md#public-release) also supports road trips.
 
 ## Prerequisites
 

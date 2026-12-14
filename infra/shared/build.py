@@ -159,13 +159,22 @@ def connected_roads(path: Path) -> None:
 def package(dest: Path, packages: Path) -> None:
     packages.mkdir(parents=True, exist_ok=True)
     bundles: dict[str, list[Path]] = {}
+    flight_part, flight_bytes = 1, 0
     for item in sorted(dest.rglob("*")):
         if not item.is_file() or item.name in {"sochi.pmtiles", "flight-link.js"}:
             continue
-        name = item.relative_to(dest).parts[0]
-        if name == "_next" and "admin" in item.relative_to(dest).parts:
+        parts = item.relative_to(dest).parts
+        name = parts[0]
+        if name == "_next" and "admin" in parts:
             continue
-        if name == "polet" and item.name in ("caucasus.jpg", "city.bin", "layers.webp"):
+        if name == "polet" and {"relief", "region", "detail", "satellite", "streets", "startup"}.intersection(parts[1:-1]):
+            # Raster tiles are already compressed. Leave room for the archive directory.
+            if flight_bytes + item.stat().st_size > 4800 * 1024:
+                flight_part += 1
+                flight_bytes = 0
+            name = f"relief-{flight_part:02}"
+            flight_bytes += item.stat().st_size
+        elif name == "polet" and item.name in ("caucasus.jpg", "city.bin", "layers.webp"):
             name = "satellite"
         elif name == "atlas" and item.suffix in {".net", ".bin", ".part"}:
             name = item.stem
