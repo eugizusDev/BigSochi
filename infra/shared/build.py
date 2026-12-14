@@ -176,7 +176,7 @@ def package(dest: Path, packages: Path) -> None:
                 flight_bytes = 0
             name = f"relief-{flight_part:02}"
             flight_bytes += item.stat().st_size
-        elif name == "polet" and item.name in ("caucasus.jpg", "city.bin", "layers.webp"):
+        elif name == "polet" and item.name in ("caucasus.jpg", "city.bin", "district.bin", "layers.webp"):
             name = "satellite"
         elif name == "atlas" and item.suffix in {".net", ".bin", ".part"}:
             name = item.stem

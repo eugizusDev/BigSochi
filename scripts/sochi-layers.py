@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import struct
 from collections import defaultdict
 from pathlib import Path
@@ -39,6 +40,27 @@ DISTANCE_M = 8.0
 BEACH_M, SURF_M = 32, 96
 
 
+def road_profile(road, tags):
+    circuit = road == "raceway"
+    width = (6 if tags.get("sport") == "karting" else 13) if circuit else LANES.get(road) or ACCESS[road]
+    walk = road in ACCESS and road != "service"
+    lanes = tags.get("lanes", "")
+    lanes = int(lanes) if re.fullmatch("[1-6]", lanes) and not (walk or circuit) else 0
+    oneway = tags.get("oneway") in ("yes", "1", "-1")
+    metres = re.fullmatch(r"(\d+(?:[.,]\d+)?)\s*m?", tags.get("width", "").strip())
+    actual = float(metres[1].replace(",", ".")) if metres else 0
+    if 1 <= actual <= 25:
+        width = actual
+    elif lanes:
+        width = lanes * (3.5 if road in ("trunk", "motorway", "primary") else 3.2) + .6
+    elif oneway and width >= 10 and not circuit:
+        width = 7.5
+    marked = not (walk or circuit) and (lanes >= 2 or (not lanes and width >= 7 and not oneway))
+    bridge = tags.get("bridge") not in (None, "no")
+    flags = int(walk) | int(marked) << 1 | int(bridge) << 2 | lanes << 3 | int(oneway) << 6 | int(circuit) << 7
+    return width, flags
+
+
 def road_record(points, road, tags):
     """Fine street centrelines, with 10 cm precision in the flight projection.
 
@@ -47,11 +69,7 @@ def road_record(points, road, tags):
     """
     if tags.get("area") == "yes" or tags.get("tunnel") not in (None, "no"):
         return b""
-    width = LANES.get(road) or ACCESS[road]
-    walk = road in ACCESS and road != "service"
-    marked = width >= 7 and tags.get("oneway") not in ("yes", "1", "-1")
-    bridge = tags.get("bridge") not in (None, "no")
-    flags = int(walk) | int(marked) << 1 | int(bridge) << 2
+    width, flags = road_profile(road, tags)
     first = previous = None
     data = bytearray()
     for lon, lat in points:
@@ -295,7 +313,8 @@ class Hydrography(osmium.SimpleHandler):
         river = channel == "river"
         minor = self.detail and channel in ("stream", "canal") and way.tags.get("intermittent") != "yes"
         quay = self.detail and way.tags.get("man_made") in ("pier", "breakwater")
-        street = self.detail and (road in LANES or road in ACCESS)
+        circuit = road == "raceway" and way.tags.get("sport") in ("motor", "karting") and way.tags.get("area") != "yes"
+        street = self.detail and (road in LANES or road in ACCESS or circuit)
         if not coast and not river and road not in LANES and not minor and not quay and not street:
             return
         line = [(round(n.lon, 6), round(n.lat, 6)) for n in way.nodes if n.location.valid()]
@@ -317,7 +336,7 @@ class Hydrography(osmium.SimpleHandler):
                 except (ValueError, OverflowError):
                     pass
             else:
-                width = LANES[road]
+                width, _ = road_profile(road, way.tags)
             self.detail.add(line, river or minor, width)
         if coast and line[0] != line[-1]:
             self.shore[way.nodes[0].ref] = way.nodes[-1].ref, line

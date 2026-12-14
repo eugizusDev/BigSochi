@@ -14,6 +14,27 @@ spec.loader.exec_module(imagery)
 spec = importlib.util.spec_from_file_location("layers", Path(__file__).parents[1] / "sochi-layers.py")
 layers = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(layers)
+spec = importlib.util.spec_from_file_location("buildings", Path(__file__).parents[1] / "sochi-buildings.py")
+buildings = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(buildings)
+
+
+def test_height_tags_do_not_turn_addresses_into_100_storey_towers():
+    assert buildings.number("192/1А") == 0
+    assert buildings.number("4;6") == 0
+    assert buildings.number("12,5 м") == 12.5
+    assert buildings.number("31 m") == 31
+
+
+def test_avenues_follow_bends_without_overplanting_surveyed_stems():
+    points = list(buildings.avenue([(0, 0), (3, 0), (3, 0), (3, 12)]))
+    assert points == [(0, 0), (3, 4.5), (3, 12)]
+    data = buildings.Buildings()
+    data.plant(3, 5, buildings.species({"genus": "Jubaea"}), 9)
+    for x, z in points:
+        data.plant(x, z, 0, 0, 1)
+    assert list(struct.iter_unpack("<iiBBB", data.trees)) == [
+        (12, 20, 3, 9, 0), (0, 0, 0, 0, 1), (12, 48, 0, 0, 1)]
 
 
 def test_street_vectors_preserve_bridge_orientation_and_long_spans():
@@ -25,6 +46,15 @@ def test_street_vectors_preserve_bridge_orientation_and_long_spans():
     assert not layers.road_record(points, "primary", {"tunnel": "yes"})
     assert not layers.road_record(points, "pedestrian", {"area": "yes"})
     assert not layers.road_record(points[:2], "footway", {})
+
+
+def test_street_profile_excludes_sidewalks_and_obeys_measured_width():
+    width, flags = layers.road_profile("trunk", {"lanes": "3", "oneway": "yes", "width": "10,6 m"})
+    assert width == 10.6 and flags & 2 and (flags >> 3) & 7 == 3 and flags & 64
+    assert layers.road_profile("footway", {"lanes": "2"}) == (2, 1)
+    assert layers.road_profile("secondary", {"lanes": "1;2", "width": "35 ft"}) == (10, 2)
+    assert layers.road_profile("raceway", {"sport": "motor", "oneway": "yes"}) == (13, 192)
+    assert layers.road_profile("raceway", {"sport": "karting", "width": "5.5"}) == (5.5, 128)
 
 
 def test_street_distances_are_metric_and_join_across_tile_edges():

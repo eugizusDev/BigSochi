@@ -99,12 +99,16 @@ def version_app(output: Path) -> None:
     files = sorted([*output.glob("*.js"), *output.glob("flight/*.js"), output / "flight.css"])
     digest = hashlib.sha256((output / "atlas.json").read_bytes())
     digest.update((output / "survey.bin").read_bytes())
-    for file in files:
+    digest.update((output / "scenery.bin").read_bytes())
+    for file in [*files, *sorted(output.glob("material-*.webp"))]:
         digest.update(file.read_bytes())
     version = digest.hexdigest()[:12]
     for file in [output / "index.html", *files]:
         source = file.read_text(encoding="utf-8")
-        source = re.sub(r"""(['"]\.\.?/(?:[\w./-]+\.(?:js|css)|atlas\.json|survey\.bin))(?=['"])""", rf"\1?v={version}", source)
+        if file.name == "index.html" and (output / "district.bin").is_file():
+            district = hashlib.sha256((output / "district.bin").read_bytes()).hexdigest()[:12]
+            source = source.replace('<html lang="ru">', f'<html lang="ru" data-district="{district}">')
+        source = re.sub(r"""(['"]\.\.?/(?:[\w./-]+\.(?:js|css)|material-[\w-]+\.webp|atlas\.json|survey\.bin|scenery\.bin))(?=['"])""", rf"\1?v={version}", source)
         file.write_text(source, encoding="utf-8", newline="\n")
 
 
@@ -112,6 +116,8 @@ def startup_assets(output: Path) -> None:
     """Shared hosting serves raw binary files without transfer compression."""
     overview = output / "satellite/overview.jpg"
     names = ("terrain.i16", "city.bin", "footprints.bin", "streets/ways.bin")
+    if (output / "district.bin").exists():
+        names += ("district.bin",)
     if not overview.exists() or not all((output / name).is_file() for name in names):
         # A compact build or an older data directory can still use the raw files.
         return
@@ -136,7 +142,7 @@ def startup_assets(output: Path) -> None:
         digest.update(target.read_bytes())
     entry = output / "index.html"
     html = entry.read_text(encoding="utf-8")
-    html = html.replace('<html lang="ru">', f'<html lang="ru" data-startup="{digest.hexdigest()[:12]}">')
+    html = html.replace('<html lang="ru"', f'<html lang="ru" data-startup="{digest.hexdigest()[:12]}"')
     entry.write_text(html, encoding="utf-8", newline="\n")
 
 
@@ -185,7 +191,7 @@ def main() -> None:
     survey = (WEB / "prototypes/polet/survey.json").read_bytes()
     (output / "survey.bin").write_bytes(zlib.compress(survey, 9))
     for file in (WEB / "prototypes/polet").iterdir():
-        if file.suffix in {".js", ".css", ".html"} or file.name == "atlas.json":
+        if file.suffix in {".js", ".css", ".html"} or file.name in {"atlas.json", "scenery.bin"} or file.match("material-*.webp"):
             shutil.copyfile(file, output / file.name)
     # One implementation of point interpolation for the map and the flight.
     compile_js = """
@@ -200,11 +206,12 @@ def main() -> None:
       }
     """
     subprocess.run(["node", "-e", compile_js, str(output.resolve())], cwd=WEB, check=True)
-    version_app(output)
     if args.app_only:
+        version_app(output)
         startup_assets(output)
         return
     landscape(output, args.work)
+    version_app(output)
     # After landscape(): the relief flattens the DSM's building bumps under city.bin
     # and writes both levels (relief/ tiles and the coarse terrain.i16).
     subprocess.run([sys.executable, ROOT / "scripts/sochi-relief.py", output, "--work", args.work],
