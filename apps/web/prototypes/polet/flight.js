@@ -8,6 +8,7 @@ import { courseFrom, editor, freeFlight, layers, mini, plannerCourse, plannerLin
 import { SOCHI, solarPosition } from './flight/sun.js';
 import { kmFromSochi, unproject, RANGE_KM } from './flight/range.js';
 import { gateRadius } from './flight/guidance.js';
+import { LOW_PASS, WING_MARGIN, safeHeight } from './flight/clearance.js';
 import { gateError, guidance, navigatorAt, travelPace, travelSeconds } from './flight/navigation.js';
 import { sochiHour } from './sky.js';
 import { solarHour, weatherAt } from './flight/weather.js';
@@ -179,7 +180,8 @@ function steer(state,map,{next}) {
     return;
   }
   const ground=map.ground(pos.x,pos.z);
-  const agl=Math.max(tuning.clearanceM/1000,next.altitudeM/1000-ground);
+  const requested=next.altitudeM/1000-ground;
+  const agl=Math.max(requested,safeHeight(p,pos,map.ground,map.obstacles,scale,state.floor));
   const goal=state.goal();
   let error=null;
   if(goal) {
@@ -447,7 +449,7 @@ function panels(state,map,all) {
     free.classList.toggle('active',state.course.id==='free'&&!state.course.trial);
     free.onclick=()=>{
       const {pilot}=state;
-      state.reset(freeFlight(map,unproject(pilot),pilot.heading*deg,Math.max(.12,pilot.agl)));
+      state.reset(freeFlight(map,unproject(pilot),pilot.heading*deg,Math.max(LOW_PASS,pilot.agl)));
       panel.close();
     };
     const today=featured();
@@ -542,7 +544,9 @@ function animate(world,state,map) {
       if(time-since>1000) {fps=Math.round(frames*1000/(time-since));since=time;frames=0;}
       const {pilot}=state;
       const stats=world.stats();
-      window.flightLab={...stats,fps,...unproject(pilot),ground:map.ground(pilot.x,pilot.z),agl:pilot.agl,
+      const top=map.obstacles.top(pilot,pilot,state.scale,WING_MARGIN),ground=map.ground(pilot.x,pilot.z);
+      window.flightLab={...stats,fps,...unproject(pilot),ground,agl:pilot.agl,scale:state.scale,
+        roofMarginM:Number.isFinite(top)?1000*(ground*state.scale+pilot.agl-top):null,
         heading:pilot.heading*deg,speed:pilot.speed,stoop:state.aero.stoop,bank:pilot.bank,lift:state.liftMs,
         perch:state.perch?.phase,site:state.site?.name,figure:state.figure?.kind,score:state.score,auto:state.auto,
         trial:state.course.trial?.id,run:state.run,view:$('camera').value,columns:state.columns.length,
@@ -577,7 +581,7 @@ async function boot() {
   else if(!custom&&(trip==='free'||params.has('at'))) {
     const pair=params.get('at')?.split(',').map(Number)??[];
     const point=pair.length===2?map.point(pair):state.home;
-    if(map.inside(point)) initial=freeFlight(map,unproject(point),numberParam('heading',0)%360,clamp(numberParam('agl',.65),.12,6.5));
+    if(map.inside(point)) initial=freeFlight(map,unproject(point),numberParam('heading',0)%360,clamp(numberParam('agl',.65),LOW_PASS,6.5));
     else notify('Выберите старт в пределах 400 км от Сочи.');
   }
   // Like Yaraltay, open in daylight on a night visit. "Now" always restores

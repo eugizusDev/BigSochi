@@ -46,16 +46,16 @@ function approachGate(state,map,eye,heading,scale) {
 // mountain, not the bird's clearance, the landing or the camera offsets.
 export function followCamera(camera,map) {
   const project=ll=>metres(map.point(ll));
-  let lastPilot,previous,mode,scale,y,roll,pitch,yaw,lastHeading;
+  let lastPilot,previous,mode,scale,y,roll,pitch,yaw,lastHeading,lastAltitude;
   return (state,settings,reduced,figure,anchor,stripBottom)=>{
     const {pilot:p,perch, motionTime:time}=state;
     const reset=lastPilot!==p||scale!==settings.scale||mode!==settings.camera;
     const dt=reset?0:time-previous;
-    if(!reset&&!dt&&p.heading===lastHeading&&(state.mode==='paused'||state.mode==='flying')) return;
-    lastHeading=p.heading;
-    lastPilot=p;previous=time;scale=settings.scale;mode=settings.camera;
-    const ground=({x,z})=>map.ground(x/1000,z/1000)*scale*1000;
+    const ground=({x,z})=>map.ground(x/1000,z/1000)*settings.scale*1000;
     const point=metres(p),altitudeM=ground(point)+p.agl*1000;
+    if(!reset&&!dt&&p.heading===lastHeading&&altitudeM===lastAltitude&&(state.mode==='paused'||state.mode==='flying')) return;
+    lastHeading=p.heading;lastAltitude=altitudeM;
+    lastPilot=p;previous=time;scale=settings.scale;mode=settings.camera;
     const eagle={lngLat:map.ll(p),altitudeM,headingDeg:p.heading/rad,bankDeg:p.bank*tuning.maxBankDeg};
     let view=chase(project,eagle,1,ground,reduced?null:figure);
     if(mode==='eye') {
@@ -85,7 +85,8 @@ export function followCamera(camera,map) {
     const reach=Math.max(1,Math.hypot(target.x-eye.x,target.z-eye.z));
     const heading=Math.atan2(target.x-eye.x,eye.z-target.z);
     const clearance=perch?24:Math.min(135,p.agl*900);
-    const floor=ground(eye)+clearance;
+    const at={x:eye.x/1000,z:eye.z/1000};
+    const floor=Math.max(ground(eye)+clearance,map.obstacles.top(at,at,scale,.012)*1000+18);
     let aim=Math.atan2(target.y-eye.y,reach),desired=eye.y;
     const gate=settings.route?approachGate(state,map,eye,heading,scale):null;
     if(!perch&&mode!=='eye') {

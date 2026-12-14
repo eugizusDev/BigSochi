@@ -1,5 +1,6 @@
 import { invitation } from './flight/daily.js';
 import { unproject } from './flight/range.js';
+import { LOW_PASS } from './flight/clearance.js';
 
 const $=id=>document.getElementById(id);
 
@@ -13,7 +14,7 @@ function invite(state) {
     const {lng,lat}=unproject(pilot);
     url.searchParams.set('at',`${lng},${lat}`);
     url.searchParams.set('heading',String(pilot.heading*180/Math.PI));
-    url.searchParams.set('agl',String(Math.max(.12,pilot.agl)));
+    url.searchParams.set('agl',String(Math.max(LOW_PASS,pilot.agl)));
   }
   const title='Крылья Сочи · '+course.title;
   const result=state.result||`${state.index} из ${course.stops.length} маяков · ${state.score} очков`;

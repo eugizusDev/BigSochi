@@ -2,8 +2,10 @@ import { paintChart } from './chartPaint.js';
 import { drawBuildings } from './footprints.js';
 import { drawQuays } from './harbour.js';
 import { drawStreets } from './streets.js';
+import { drawParcels } from './district.js';
 import { expand } from './raster.js';
 import { crosses, segment } from './flight/guidance.js';
+import { safeHeight } from './flight/clearance.js';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const ink='#102f39',gold='#ffd070';
@@ -82,6 +84,7 @@ function background(ctx,map,view,tiles) {
   else radarPhotos(ctx,map,x,y,scale,true);
   drawQuays(ctx,map,view,scale);
   if(tiles) {
+    drawParcels(ctx,map,view,scale);
     drawStreets(ctx,map,view,scale);
     drawBuildings(ctx,map,view,scale);
   }
@@ -282,23 +285,37 @@ export function plot(ctx,map,view,pins,course,pilot,index,tiles,found,directory)
   return {scale,badges};
 }
 
-export function elevationProfile(canvas,map,course) {
+export function elevationProfile(canvas,map,course,clearanceM,reliefScale) {
   const {path,length}=course,{width:w,height:h}=canvas;
-  const heights=[];
+  const heights=[],floor=[];
   let j=0;
+  let prev=path[0];
   for(let i=0;i<=w;i++) {
     const at=i/w*length;
     while(j<path.length-2&&path[j+1].at<at) j++;
     const a=path[j],b=path[j+1],f=(at-a.at)/Math.max(1e-8,b.at-a.at);
-    heights.push(map.ground(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f)*1000);
+    const p={x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f};
+    const height=map.ground(p.x,p.z)*1000;
+    // Plot physical metres above sea level. The same swept test as the
+    // integrator accounts for exaggerated differences in foundation height.
+    // Don't extrapolate a course from a kilometre-wide regional pixel.
+    const from=length/w<.15?prev:p;
+    const clearance=safeHeight(from,p,map.ground,map.obstacles,reliefScale,clearanceM/1000);
+    heights.push(height);
+    floor.push(height+1000*clearance);
+    prev=p;
   }
   const max=Math.max(...heights),min=Math.min(...heights);
   const ctx=canvas.getContext('2d');
+  const scale=(h-14)/Math.max(45,Math.max(...floor)-min);
   ctx.clearRect(0,0,w,h);ctx.beginPath();
-  heights.forEach((z,x)=>ctx.lineTo(x,h-8-(z-min)/Math.max(45,max-min)*(h-14)));
+  floor.forEach((z,x)=>ctx.lineTo(x,h-8-(z-min)*scale));
+  ctx.strokeStyle='#ad5924';ctx.lineWidth=3;ctx.stroke();
+  ctx.beginPath();
+  heights.forEach((z,x)=>ctx.lineTo(x,h-8-(z-min)*scale));
   ctx.strokeStyle='#277075';ctx.lineWidth=3;ctx.stroke();
   ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();
   const fill=ctx.createLinearGradient(0,0,0,h);
   fill.addColorStop(0,'#4e968f');fill.addColorStop(1,'#e1eadc');ctx.fillStyle=fill;ctx.fill();
-  return `Рельеф · ${Math.round(min)}–${Math.round(max)} м над морем`;
+  return `Рельеф · ${Math.round(min)}–${Math.round(max)} м над морем. Рыжая линия — минимум полёта (+${clearanceM} м или выше)`;
 }

@@ -1,6 +1,8 @@
 import { flightSeconds, insideRegion } from './airway.js';
 import { inbound } from './flight/navigation.js';
 import { tuning } from './soaring.js';
+import { flightFloor } from './sochiAir.js';
+import { safeHeight } from './flight/clearance.js';
 import { insideFlight, kmFromSochi, regionalPath, RANGE_KM } from './flight/range.js';
 import { SOCHI } from './flight/sun.js';
 import { plot, elevationProfile } from './chart.js';
@@ -213,8 +215,13 @@ export function editor(map,state,all,panel,open) {
     $('launch').textContent=draft?.trial?'Начать испытание':free?'Взлететь здесь':changed?'Начать полёт':'Лететь с начала';
     $('routeLink').hidden=!draft;
     if(draft) plannerLink($('routeLink'),draft);
-    $('profile').hidden=!draft||free;
-    if(draft&&!free) $('range').textContent=elevationProfile($('section'),map,draft);
+    $('profile').hidden=!draft;
+    $('section').hidden=free;
+    if(free) {
+      const p=draft.start;
+      const floor=safeHeight(p,p,map.ground,map.obstacles,state.scale,flightFloor(draft,p));
+      $('range').textContent=`Рельеф · ${Math.round(map.ground(p.x,p.z)*1000)} м над морем. Минимум здесь · ${Math.ceil(floor*1000)} м над землёй`;
+    } else if(draft) $('range').textContent=elevationProfile($('section'),map,draft,tuning.clearanceM,state.scale);
     $('pinList').replaceChildren(...pins.map((p,i)=>{
       const li=document.createElement('li');
       const focus=document.createElement('button'),remove=document.createElement('button');
