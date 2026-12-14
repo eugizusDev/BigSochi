@@ -188,6 +188,79 @@ def low(page: Page, base: str):
     assert page.evaluate("flightLab.run.lowS") >= 15
 
 
+def lowpass(page: Page, base: str):
+    # A shared free-flight link can start directly inside the terminal's spire.
+    # A valid camera picture alone would not prove the bird is above it.
+    # Nearby props are budgeted around the camera. The chase camera would
+    # be 450 m offshore, outside the detailed residential facade range.
+    page.goto(f"{base}?meter=1&hour=13&tier=high&camera=eye&at=39.718525,43.580799&heading=59&agl=.055&scale=1")
+    page.wait_for_function("window.flightLab && flightLab.settled && !flightLab.pending && !flightLab.requests")
+    assert page.evaluate("""() => {
+        const s=flightLab;
+        return s.view==='eye' && s.sculptures.includes('terminal') && s.parcels>15000 && s.boats && s.cars &&
+            s.balconies && s.bridgeSpans && s.roofMarginM>=13.99 && s.agl>.085 && s.agl<.087;
+    }""")
+    page.keyboard.press("m")
+    assert "86 м над землёй" in page.locator("#range").inner_text()
+    page.locator("#close").click()
+    for scale in ("1.7", "3", "5"):
+        page.locator("#settings").click()
+        page.select_option("#scale", scale)
+        page.locator("#saveSky").click()
+        page.wait_for_function("s=>flightLab.scale===s && flightLab.settled", arg=float(scale))
+        assert page.evaluate("flightLab.agl<.087 && flightLab.roofMarginM>=13.99")
+    page.keyboard.down("Shift")
+    page.keyboard.press("g")
+    page.keyboard.press("g")
+    page.locator("#play").click()
+    try:
+        page.wait_for_function("flightLab.pace===32 && flightLab.mode==='flying'")
+        result = page.evaluate("""() => new Promise(resolve => {
+          let min=Infinity, roof=Infinity, max=0, failed=0;
+          function sample() {
+            const s=flightLab;
+            min=Math.min(min,s.agl);max=Math.max(max,s.ground);failed=Math.max(failed,s.failed);
+            if(s.roofMarginM!=null) roof=Math.min(roof,s.roofMarginM);
+            if(s.elapsed<65) requestAnimationFrame(sample);
+            else resolve({min,roof,max,failed});
+          }
+          sample();
+        })""")
+    finally:
+        page.keyboard.up("Shift")
+    assert result["min"] >= .054999 and result["max"] > .15 and not result["failed"], result
+    assert result["roof"] >= 13.99, result
+    print("  coastal climb", result, flush=True)
+
+
+def highrise(page: Page, base: str):
+    # Fly at the 96 m apartment block and keep descending. Its top should
+    # win over the 55 m free-flight floor before the near facade is crossed.
+    page.goto(f"{base}?meter=1&hour=13&tier=high&at=39.7781761,43.5479&heading=0&agl=.055&scale=1")
+    page.wait_for_function("window.flightLab && flightLab.settled && !flightLab.pending && !flightLab.requests")
+    assert page.evaluate("Math.abs(flightLab.agl-.055)<.0001")
+    page.keyboard.down("s")
+    try:
+        result = page.evaluate("""() => new Promise(resolve=>{
+          let samples=0,min=Infinity,peak=0,failed=0;
+          play.click();
+          function tick() {
+            const s=flightLab;
+            if(Math.abs(s.lat-43.5503851)<.00015) {
+              samples++;peak=Math.max(peak,s.agl);min=Math.min(min,s.roofMarginM??-1);
+            }
+            failed=Math.max(failed,s.failed);
+            if(s.lat<43.551) requestAnimationFrame(tick);
+            else resolve({samples,min,peak,failed});
+          }
+          tick();
+        })""")
+    finally:
+        page.keyboard.up("s")
+    assert result["samples"] and result["peak"] >= .112 and result["min"] >= 13.99 and not result["failed"], result
+    print("  96 m high-rise", result, flush=True)
+
+
 def soar(page: Page, base: str):
     start(page, base, "trial=soar&tier=high")
     page.wait_for_function("flightLab.columns > 0 && flightLab.lift > 2")
@@ -465,6 +538,7 @@ def crossing(page: Page, base: str):
 def quality(page: Page, base: str):
     start(page, base, "at=39.955,43.3945&heading=7&agl=.125&tier=high")
     assert page.evaluate("flightLab.masks > 0 && flightLab.streets > 0 && flightLab.buildings > 1000")
+    assert page.evaluate("['sirius','iceberg','shayba'].every(name=>flightLab.sculptures.includes(name))")
     page.locator("#settings").click()
     page.select_option("#camera", "wide")
     page.select_option("#scale", "1")
@@ -480,12 +554,35 @@ def quality(page: Page, base: str):
     assert page.locator("#radar").is_hidden() and page.locator("#scale").input_value() == "1"
 
 
+def avenues(page: Page, base: str):
+    # High WebGL shares the district, instance and mask paths with WebGPU,
+    # but does not support compute-culling. Check the actual layer switch.
+    page.goto(f"{base}?meter=1&hour=13&tier=high&backend=webgl&at=39.97460,43.39308&heading=37&agl=.055&scale=1&camera=eye")
+    page.wait_for_function("window.flightLab && flightLab.settled && !flightLab.pending && !flightLab.requests")
+    assert page.evaluate("""flightLab.backend==='WebGL 2' && flightLab.streetTrees>500 && flightLab.palms>0 &&
+        flightLab.streets>1000 && flightLab.parcels>18000 && flightLab.agl===.055""")
+    counts = page.evaluate("[flightLab.palms,flightLab.streetTrees]")
+    for enabled in (False, True):
+        page.locator("#settings").click()
+        page.locator("#trees").set_checked(enabled)
+        page.locator("#saveSky").click()
+        page.wait_for_function("on=>flightLab.trees===on && flightLab.settled", arg=enabled)
+        assert page.evaluate("[flightLab.palms,flightLab.streetTrees]") == (counts if enabled else [0, 0])
+    page.keyboard.press("m")
+    page.locator("#pinList li button").first.click()
+    for _ in range(3):
+        page.locator("#zoomIn").click()
+    page.wait_for_function("+chart.dataset.local > 0 && chart.dataset.loading === 'false'")
+    assert "55 м над землёй" in page.locator("#range").inner_text()
+
+
 def atlas(page: Page, base: str):
     start(page, base, "trip=shore&tier=high")
     assert page.evaluate("flightLab.quays > 0 && flightLab.masks > 0")
     page.keyboard.press("m")
     page.wait_for_function("flightLab.mode === 'paused'")
     assert page.locator("#profile").is_visible()
+    assert "+120 м" in page.locator("#range").inner_text()
     assert page.locator("#chart").bounding_box()["y"] + page.locator("#chart").bounding_box()["height"] <= page.locator("#zoomIn").bounding_box()["y"]
     page.locator("#region").click()
     page.locator("#pinList li").nth(1).locator("button").first.click()
@@ -540,10 +637,11 @@ def outage(page: Page, base: str):
 
     page.route(raster, interrupt)
     page.route("**/survey.bin?*", lambda r: r.fulfill(status=200, content_type="text/html", body="Unavailable"))
+    page.route("**/scenery.bin?*", lambda r: r.fulfill(status=200, content_type="text/html", body="Unavailable"))
     try:
         page.goto(f"{base}?meter=1&hour=13&tier=high&at=42.448,43.285&heading=352&agl=.45")
         page.wait_for_function("window.flightLab && flightLab.settled && !flightLab.pending && !flightLab.requests")
-        assert page.evaluate("flightLab.failed === 1 && flightLab.photos > 0 && flightLab.ground > 1")
+        assert page.evaluate("flightLab.failed === 1 && flightLab.photos > 0 && flightLab.ground > 1 && !flightLab.sculptures.length")
         assert any(p.endswith(broken) and n == 2 for p, n in attempts.items())
         assert all(n == 2 for p, n in attempts.items() if "/satellite/" in p)
         page.locator("#play").click()
@@ -648,8 +746,8 @@ def touch(page: Page, base: str):
 
 
 def main():
-    cases = {case.__name__: case for case in (summit, ledge, sight, dance, dive, low, soar, circuit, photograph, postcard, boundary,
-                                             outage, touch, quality, atlas, journey, navigation, discovery, climate, approach, crossing)}
+    cases = {case.__name__: case for case in (lowpass, highrise, summit, ledge, sight, dance, dive, low, soar, circuit, photograph, postcard, boundary,
+                                             outage, touch, quality, avenues, atlas, journey, navigation, discovery, climate, approach, crossing)}
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("base")
     cli.add_argument("--cases", choices=cases, nargs="+", default=list(cases))
@@ -658,16 +756,18 @@ def main():
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True)
-        for name in args.cases:
-            with flight_page(browser) as page:
-                try:
-                    cases[name](page, args.base)
-                finally:
-                    if args.shots and not page.is_closed():
-                        page.screenshot(path=args.shots / f"{name}.jpg", quality=92)
-            print(f"{name}: ok", flush=True)
-        browser.close()
+        # Closing a context releases its pages, but Chrome can keep the GPU
+        # process and its texture pools alive. Bound that lifetime on small GPUs.
+        for i in range(0, len(args.cases), 6):
+            with pw.chromium.launch(channel="chrome", headless=True) as browser:
+                for name in args.cases[i:i+6]:
+                    with flight_page(browser) as page:
+                        try:
+                            cases[name](page, args.base)
+                        finally:
+                            if args.shots and not page.is_closed():
+                                page.screenshot(path=args.shots / f"{name}.jpg", quality=92)
+                    print(f"{name}: ok", flush=True)
 
 
 if __name__ == "__main__":

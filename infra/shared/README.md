@@ -35,6 +35,9 @@ full site at the same origin. Regional routes use air travel.
 | `?trip=caucasus&hour=13` | Fly via Elbrus to Mozdok. `G` twice selects ×32; Shift controls boost. |
 | `?trip=ridge&hour=17&cycle=1&weather=auto` | Start at 17:00 with changing light and weather. Open **Карта → Атлас** to explore. |
 | `?trip=free&at=39.955,43.3945&heading=7&agl=.125&hour=13` | Olympic Park, longitude then latitude, heading in degrees and clearance in km. |
+| `?at=39.7144,43.5793&heading=61&agl=.12&scale=1&camera=eye&tier=high&hour=13` | Marina, terminal and city skyline. |
+| `?at=39.95274,43.39819&heading=38&agl=.12&scale=1&camera=eye&tier=high&hour=13` | Fisht Stadium and the paved precinct. |
+| `?at=39.97460,43.39308&heading=37&agl=.055&scale=1&camera=eye&tier=high&hour=13` | 55 m low pass over the coastal plantings. |
 | `?at=42.448,43.285&heading=352&agl=.45&hour=15` | Approach Elbrus in free flight. |
 | `?at=40.19,43.67&heading=86&agl=.29&hour=13` | Fly over Krasnaya Polyana, hold `Q` for 1.2 s, and inspect the district journal (`J`). |
 | `?at=40.110036,43.734284&heading=125&agl=.15&hour=13` | Start near a rocky ledge, land (`E`), then orbit with `A/D` and tilt with `W/S`. |
@@ -46,7 +49,7 @@ full site at the same origin. Regional routes use air travel.
 Use an empty output directory for a fresh data build. The first run downloads
 Copernicus DEM, WorldCover and Sentinel-2 source rasters. Reuse the private
 `--work` cache (about 3.73 GB); only the output directory is public. A full
-build is about 219 MB on disk, including the compressed startup downloads.
+build is about 223 MB on disk, including the compressed startup downloads.
 The flight and map editor share a limit of
 four simultaneous tile requests. For a smaller distribution or code-only iteration:
 
@@ -55,7 +58,7 @@ python scripts/prepare-sochi-flight.py out/flight-compact --work out/cache --com
 python scripts/prepare-sochi-flight.py out/flight --work out/cache --app-only
 ```
 
-`--compact` (about 28 MB) retains the Sochi DEM tiles and regional overview,
+`--compact` (about 31 MB) retains the Sochi DEM tiles and regional overview,
 omitting streamed satellite detail, street masks and regional DEM tiles.
 `--app-only` works on either existing build. It refreshes the versioned app,
 engine modules and startup variants without reprocessing terrain. See [flight data and
@@ -63,6 +66,39 @@ verification](../../docs/flight.md) for coverage, controls and tests.
 When changing local data, regenerate the planner layers and editorial covers
 with `scripts/sochi-layers.py` and `scripts/sochi-covers.py`, each taking the
 flight output directory as argument.
+
+### Rebuilding scenery
+
+The game build copies the checked-in `scenery.bin` and three `material-*.webp`
+files. Only regenerate them when changing the models, the OSM arena plans
+or the material recipes. From the repository root, with the flight dependencies
+above and a local Sochi PBF:
+
+```powershell
+npm install --prefix out/sculta --ignore-scripts --no-audit --no-fund --save-exact sculta-3d@0.4.6
+python -X utf8 scripts/flight-sculpt.py
+python -m pip install requests
+python -X utf8 scripts/flight-materials.py
+python scripts/prepare-sochi-flight.py out/flight --app-only
+```
+
+`flight-sculpt.py` writes editable Sculta-Pipe sources, preview PNGs and
+GLBs under `out/sculta/`. It flattens glTF transforms, quantises positions
+to centimetres, removes collapsed triangles and packs the nine indexed
+meshes into a DEFLATE-compressed `SC01` library. The generator and its npm
+dependencies stay outside the release. `flight-materials.py` caches the 1k
+CC0 diffuse and normal maps for `marble_cliff_01`, `rock_face_03`,
+`aerial_rocks_01` and `grass_ground` from [Poly Haven](https://polyhaven.com/)
+in `out/cache/materials/` and bakes the seeded crown atlas locally.
+
+`--app-only` does not re-extract OSM. For a new OSM extract, regenerate the
+arena meshes and use a fresh full build: `city.bin`, `footprints.bin`,
+`district.bin`, the DEM footprint mask and `streets/` must agree. For
+style-only changes against the same extract use
+`python scripts/sochi-buildings.py out/flight` before `--app-only`; for
+street profile changes run `python scripts/sochi-layers.py out/flight --detail`
+with the existing relief index. The startup versions and compressed copies
+are made last.
 
 ### Refreshing the atlas
 

@@ -15,9 +15,15 @@ the game. Use `?hour=13&weather=clear&tier=high&meter=1` to compare daytime flig
   starts a free flight. Drag the letter badges to move points. Zoom with
   the wheel, two fingers or the buttons below the map. **Где беркут**
   centres the map on the bird. **Рельеф** shows height contours on close
-  views; the elevation profile follows the entire draft route. Air links
+  views. One pin reports terrain height above sea level and the minimum
+  start above ground. On a route the blue profile follows the DEM and the
+  ochre line shows the minimum flight height, not the autopilot path. Air links
   can cross the planner boundary. A free start uses `at=longitude,latitude`,
   while the planner's `wp` remains `latitude,longitude` pairs.
+- In free flight, `agl` is requested clearance in km. The floor is 55 m over
+  the local survey, rising smoothly to 85 m through its outer 2 km. Routes
+  and trials keep a 120 m minimum. Buildings and rising ground can push the
+  bird higher. A summit approach and takeoff use the landing rig.
 - `A/D` turn, `Z/X` make gentle turns, `W/S` climb and dive. Mouse or touch
   drag also steers. Turning or changing height takes over from the autopilot
   and resets travel to ×1. `T` returns to the current leg. The one-shot heading
@@ -130,11 +136,31 @@ boundary so the horizon stays visible during the automatic turn home.
 | Colour | 2025 Sentinel-2 L2A, 10 m source, 108 detail tiles | 2021 WorldCover Sentinel-2 RGBNIR composites, ~27 × 37 m, 1122 tiles |
 | Features | OSM coastline, roads, 191 named rivers, 1,291 water polygons and 520 distinct piers and breakwaters in the extract; 115,164 building proxies, with 9,584 detailed outlines in high quality | WorldCover vegetation and water; representative buildings generated in confirmed built-up pixels |
 
-Building heights can be inferred from floors or type. Fisht Stadium, the
-Bolshoy arena, the Olympic cauldron, the sea terminal and the Akhun tower use
-custom geometry. Nearby roofs have parapets and roof equipment, limited to
-one batch of 5,200 instances within 1.12 km. Regional blocks represent land use, not individual surveyed
-buildings. Missing satellite pixels use land-cover and height colours.
+Building heights use `height`, then `building:levels` × 3.2 m, then a type
+estimate. Of the 115,164 local records, 27,488 have a classified facade,
+3,927 have an explicit or inferred roof type, 680 have a roof colour and 237
+have a facade colour. Unknown finishes are generated. Regional blocks
+represent land use, not individual surveyed buildings. Missing satellite
+pixels use land-cover and height colours.
+
+The high tier adds 18,445 OSM parcels, including 1,742 surface lots, 1,839
+outdoor pools, 151 tennis courts and 148 football pitches. The outer Olympic
+Park boundary describes a paved precinct; lawns and groves inside it override
+that default. The editor and flight share the polygons and 5,460 planting
+sites: 1,728 individual trees and 3,732 stems spaced about 7.5 m along 312
+tree rows. Mapped stems have priority. Most heights and species are estimates;
+unlabelled palm rows are confined to the coastal lowlands. Forest outside
+the surveyed plantings is inferred from land cover, imagery, height and slope.
+
+The sea terminal, Akhun tower, Sirius Arena, Iceberg and Shayba are
+modelled in [Sculta](https://github.com/wrong-nebula/sculta). The three rink
+outlines and heights come from OSM. Fisht Stadium, the Bolshoy dome and
+the cauldron and fountain use dedicated procedural meshes. Small craft,
+cars, balconies and palms use four more Sculta meshes with instancing.
+The positions of boats and cars are illustrative, fitted to mapped piers
+and parking areas. The checked-in `scenery.bin` is 150,126 bytes and
+requires no generator at runtime. If it cannot be decoded, the game retains
+procedural landmarks and ordinary rink extrusions.
 
 The [regional gazetteer](../apps/web/prototypes/polet/atlas.json) contains
 15,549 named OpenStreetMap features from the southern and North Caucasus
@@ -165,19 +191,33 @@ the nearest settlement's search radius, not municipal inventories.
   room for Elbrus under the flight ceiling. The chase camera limits how
   far the terrain beyond a valley gate can raise it on final approach.
   When the rim fills the frame, both guided views track the opening.
+- `clearance.ts` indexes oriented envelopes in 128 m cells, tests the entire
+  substep with 6 m of lateral margin and looks 220 m ahead for roofs. It
+  reserves 14 m above the envelope and samples rising terrain 16–170 m
+  ahead in free flight. Scale affects the rendered foundation, never the
+  height of a building or the DEM used by thermals. The terminal has separate
+  wings, a tower and a 71.1 m spire: `agl=.055` at its centre results in
+  85.1 m clearance above ground. Cold starts, terrain updates, the editor,
+  camera and landing-site checks share the obstacle index.
 - `relief.js` streams ring atlases. A late response cannot overwrite a reused
   slot. Failed tiles retry once, then fall back to the overview. `heightField.ts`
   and `reliefPasses.js` use matching weights, including a 2 km transition
   at the local survey boundary and a gradual fade beside missing regional tiles.
+  Empty GPU tile atlases have no full-sized CPU mirror. Three colour-ring
+  slot tables use uniform arrays, leaving room under the 16 sampled-texture
+  limit. The two ground materials share a texture array with separate mipmaps.
 - `cdlodMesh.js` morphs a quadtree mesh. The high tier computes slope,
   eight skyline angles and lighting in moving 32 km and 224 km windows.
   `surface.js` reconstructs edges from signed distances in lossless RGBA
   `streets/` tiles: red is coast (−32 to 96 m); green and blue are roads
   and waterways (−8 to 8 m). Alpha encodes soft building contact shadows.
-  At close range `streets/ways.bin` adds 45,516 OSM ways, including footpaths
-  and bridges. The high tier rasterizes their 315,719 segments by neighbourhood
-  into a 3,072 m moving window at 1.5 m per texel. The editor uses the same
-  centre lines. Both use the signed-distance masks beyond their detail range.
+  At close range `streets/ways.bin` adds 45,526 OSM ways, including 1,448
+  marked as bridges and 10 motor or karting track ways. The high tier
+  rasterizes their 316,346 segments into a 3,072 m moving window at 1 m
+  per texel. `width`, `lanes` and `oneway` guide road widths and markings.
+  Bridge decks, railings and supports interpolate the bank elevations; spans
+  are approximate. The editor uses the same centre lines. Both use the
+  signed-distance masks beyond their detail range.
   Offshore DSM artefacts are removed before both DEM levels are derived.
   Each regional `satellite/` pixel also carries fractional water coverage
   from four land-cover samples. Rebuild each set with its manifest.
@@ -197,8 +237,14 @@ the nearest settlement's search radius, not municipal inventories.
   accumulate eight full-output samples at a fixed simulation time. High quality
   uses 32 × 32 live quads and 64 × 64 for photos on the same vertex grid. High-quality
   WebGL 2 uses 4× MSAA instead.
+- `district.bin` (`BS02`) keys building finishes to the **row order** of
+  `city.bin`, followed by plantings and quarter-metre parcel polygons. It is
+  optional and only fetched on high. A second 3,072 m window at 1.5 m per
+  texel carries land uses and root clearance. Nearby parapets and equipment
+  use at most 5,200 instances within 1.12 km. Balconies have a separate
+  budget of 1,152 within 620 m of the camera.
 - WebGPU high uses compute culling and indirect draws for 7.5 m near and
-  19 m distant forest cells. Terrain and canopy share a height-dependent
+  18 m distant forest cells. Terrain and canopy share a height-dependent
   scattering model, with denser mist near the valley floor. Night road
   lighting samples world-locked patches within the road mask, fading
   to their average in the distance. WebGL 2
@@ -211,7 +257,7 @@ the nearest settlement's search radius, not municipal inventories.
   applying a reversible signed 16-bit delta to the DEM. Browsers without
   `DecompressionStream` use the originals. The economical tier fetches two
   half-resolution WebP overviews directly. Before code and streamed tiles,
-  initial geography totals about 12.0 MB on high and 8.1 MB on low, plus
+  initial geography and scenery total about 13.9 MB on high and 9.1 MB on low, plus
   the parallel atlas request (1.14 MB JSON, about 356 kB with gzip).
   The independently versioned `survey.bin` (1.35 MB, DEFLATE) loads at low
   priority. Flight and basic sight work if this optional request fails.
@@ -230,6 +276,10 @@ python -m pytest scripts/tests -q
 python -X utf8 scripts/flight-smoke.py http://127.0.0.1:3001/ --shots out/checks
 ```
 
+The full suite has 24 scenarios, using a fresh context per case and restarting
+Chrome after six cases to bound GPU retention. `--cases lowpass highrise avenues`
+checks a low start at the spire at four relief scales, a forced dive towards a
+96 m apartment block and the WebGL 2 planting layer and map.
 `--cases summit low` also works against a compact build. `--cases crossing`
 flies all six beacons to Mozdok at ×32 with boost, sampling peak height,
 clearance, daylight, weather, explored area, request concurrency and failed
@@ -241,7 +291,7 @@ categories and launches a route from the atlas. `ledge` turns through 360°,
 changes pitch, relief scale and camera, and saves a photo. `sight` checks
 partial scans, labels, persistence and the district-to-map link. `climate` checks the pause
 and manual-time controls. `outage` deliberately replaces one
-DEM tile, the survey and initial satellite responses with HTML. `touch` emulates two
+DEM tile, the survey, Sculta library and initial satellite responses with HTML. `touch` emulates two
 simultaneous touches on a 390 × 844 viewport using WebGL 2.
 `postcard` simulates the Web Share recipient and an unavailable clipboard,
 then opens the resulting URL in a fresh Chrome context. `circuit` switches
@@ -249,5 +299,8 @@ from pointer to keyboard mid-turn. Use `--shots out/checks` to save each result.
 
 With `meter=1`, `window.flightLab` exposes the backend, current terrain,
 resident and pending tiles, model, layer visibility and flight state.
+`roofMarginM` is null outside an indexed obstacle; `ground` and `agl` are in
+km. `sculptures` lists decoded assemblies, while `streetTrees`, `palms`,
+`cars`, `boats`, `balconies` and `bridgeSpans` count the active batches.
 Measure frame rate **during motion**: ready and paused scenes stop drawing
 after streaming and lighting have settled.
