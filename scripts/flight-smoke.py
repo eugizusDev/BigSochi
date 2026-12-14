@@ -105,9 +105,11 @@ def ledge(page: Page, base: str):
     page.select_option("#camera", "wide")
     page.click("#saveSky")
     page.wait_for_function("flightLab.view === 'wide' && flightLab.mode === 'flying' && flightLab.anchor.errorM < .01")
+    page.keyboard.press("p")
     with page.expect_download() as shot:
-        page.keyboard.press("p")
+        page.locator("#photoShutter").click()
     assert shot.value.path().stat().st_size > 10000
+    page.locator("#photoClose").click()
     page.keyboard.press("q")
     page.wait_for_function("flightLab.anchor.errorM < .01 && flightLab.perch === 'sitting'")
 
@@ -295,24 +297,40 @@ def circuit(page: Page, base: str):
 
 def photograph(page: Page, base: str):
     start(page, base, "trial=photo&tier=high", hour=9)
-    # Read the transient feedback in the shutter task, before Chrome hands
-    # the download to the OS. A slow download must not fly us past the port.
+    # Opening the viewfinder freezes the bird. A failed shot still downloads,
+    # but must not award the mission until the station is actually in frame.
     page.locator("#play").click()
     page.wait_for_function("flightLab.mode === 'paused'")
+    page.locator("#photo").click()
+    page.wait_for_function("photoMode.open && flightLab.photo")
     with page.expect_download():
-        feedback = page.evaluate("""() => {
-            document.getElementById('photo').click();
-            return document.getElementById('event').textContent;
-        }""")
-    assert "вне кадра" in feedback
+        page.locator("#photoShutter").click()
+    assert "вне кадра" in page.locator("#photoStatus").inner_text()
+    page.locator("#photoClose").click()
     page.locator("#play").click()
     page.wait_for_function("flightLab.elapsed > 4.8")
     page.locator("#play").click()
     page.wait_for_function("flightLab.mode === 'paused' && flightLab.settled")
     elapsed = page.evaluate("flightLab.elapsed")
+    page.locator("#photo").click()
+    page.wait_for_function("photoMode.open && flightLab.photo")
+    yaw = page.evaluate("flightLab.photo.yaw")
+    page.mouse.move(640, 380)
+    page.mouse.down()
+    page.mouse.move(990, 380, steps=4)
+    page.mouse.up()
+    page.wait_for_function("yaw=>Math.abs(flightLab.photo.yaw-yaw)>1", arg=yaw)
+    with page.expect_download():
+        page.locator("#photoShutter").click()
+    assert "вне кадра" in page.locator("#photoStatus").inner_text()
+    assert page.evaluate("flightLab.mode") == "paused"
+    # Closing the viewfinder restores the original flight lens.
+    page.locator("#photoClose").click()
+    page.locator("#photo").click()
     with page.expect_download() as shot:
-        page.locator("#photo").click()
+        page.locator("#photoShutter").click()
     assert shot.value.path().read_bytes().startswith(b"\xff\xd8\xff")
+    page.locator("#photoClose").click()
     page.wait_for_function("flightLab.mode === 'done'")
     assert page.evaluate("flightLab.elapsed") == elapsed
     assert "3/3" in page.locator("#readout").inner_text()
@@ -344,8 +362,10 @@ def send_postcard(page: Page, base: str) -> str:
     page.locator("#play").click()
     page.wait_for_function("flightLab.elapsed > 5")
     page.locator("#play").click()
+    page.keyboard.press("p")
     with page.expect_download():
-        page.keyboard.press("p")
+        page.locator("#photoShutter").click()
+    page.locator("#photoClose").click()
     page.wait_for_function("flightLab.mode === 'done'")
     assert "серия дней: 1" in page.locator("#readout").inner_text()
     page.locator("#share").click()
@@ -735,7 +755,15 @@ def touch(page: Page, base: str):
         # A doubled zoom halves the geographic displacement for the same drag.
         assert len(points) == 5 and abs(lat - 43.72744) < .0005
         assert abs(lng - 40.1244 - (1.4/16)*64/chart["width"]) < .0008
-        assert page.evaluate("panel.scrollTop === 0 && launch.getBoundingClientRect().bottom <= innerHeight")
+        layout = page.evaluate("""() => {
+          const p=panel.getBoundingClientRect(), l=launch.getBoundingClientRect();
+          const rail=[railMapLayer,railMapPlay].map(e=>e.getBoundingClientRect());
+          return {scroll:panel.scrollTop,panelBottom:p.bottom,launchBottom:l.bottom,
+            rail:rail.map(r=>({width:r.width,height:r.height,bottom:r.bottom}))};
+        }""")
+        assert layout["scroll"] == 0 and layout["launchBottom"] <= layout["panelBottom"] - 4, layout
+        assert all(r["width"] >= 44 and r["height"] >= 44
+                   and r["bottom"] <= layout["launchBottom"] for r in layout["rail"]), layout
         page.locator("#launch").click()
         page.wait_for_function("flightLab.mode === 'flying' && flightLab.trip === 'plan'")
         assert parse_qs(urlparse(page.url).query)["wp"][0] == "_".join(points)

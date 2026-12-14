@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const letter = index => String.fromCharCode(65+index);
-export const layers=['buildings','roads','rivers','labels','relief'];
+export const layers=['buildings','roads','railways','rivers','labels','relief'];
 export const presets = [
   ['shore','От моря к горам',[
     [39.696,43.561,'Чёрное море'],[39.718525,43.580799,'Морской вокзал'],
@@ -155,12 +155,15 @@ export function mini(map,state) {
     :course.id==='free'?clamp(pilot.agl*24,9,68):clamp(course.length*.72,3,course.regional||!state.auto?68:36);
   const zoom=map.width/width;
   const route=(course.path.length||course.focus)&&$('route').checked;
-  plot($('mini').getContext('2d'),map,{...pilot,zoom},route&&!course.focus?course.pins:[],route?course:null,pilot,index);
+  plot($('mini').getContext('2d'),map,{...pilot,zoom},route&&!course.focus?course.pins:[],route?course:null,pilot,index,
+    undefined,undefined,undefined,state.railSeconds);
 }
 
 export function editor(map,state,all,panel,open) {
   const canvas=$('chart'),ctx=canvas.getContext('2d');
   let pins=[],draft=null,view,scale,badges,drag=null,changed=false,pinch;
+  let railTime=0,railPlaying=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let railFrame=0,railLast=0,railDraw=0;
   const tiles=chartTiles(map,canvas,render);
   const styleButtons=document.querySelectorAll('[data-map]');
   const home=map.point([SOCHI.lonDeg,SOCHI.latDeg]);
@@ -197,13 +200,54 @@ export function editor(map,state,all,panel,open) {
     return map.point([SOCHI.lonDeg+delta*180/Math.PI,phi*180/Math.PI]);
   });
   function render() {
-    ({scale,badges}=browsing?plot(ctx,map,view,[],null,state.pilot,-1,tiles,sites.found,sites)
-      :plot(ctx,map,view,pins,draft,changed?null:state.pilot,changed?-1:state.index,tiles,state.book.found));
+    const result=browsing?plot(ctx,map,view,[],null,state.pilot,-1,tiles,sites.found,sites,railTime)
+      :plot(ctx,map,view,pins,draft,changed?null:state.pilot,changed?-1:state.index,tiles,state.book.found,undefined,railTime);
+    ({scale,badges}=result);
+    canvas.dataset.railTrains=String(result.railTraffic.trains);
+    canvas.dataset.railStations=String(result.railTraffic.stations);
   }
   function draw() {
     tiles.update(view);
     render();
   }
+  function railControls() {
+    const available=!!map.railways,enabled=available&&$('railways').checked;
+    $('railMapLayer').disabled=!available;
+    $('railMapLayer').setAttribute('aria-pressed',String(enabled));
+    $('railMapPlay').disabled=!enabled;
+    $('railMapPlay').setAttribute('aria-pressed',String(enabled&&railPlaying));
+    $('railMapPlay').textContent=railPlaying?'Пауза поездов':'Движение ×20';
+    $('railMapHint').textContent=!available?'Железнодорожный слой временно недоступен.':!enabled
+      ?'Железнодорожный слой выключен.'
+      :`Поезд — красный · станция — круг · тоннель — пунктир. ${
+        railPlaying?'Просмотр ×20':'Просмотр на паузе'} без перемотки полёта.`;
+    const total=Math.floor(((railTime%86400)+86400)%86400);
+    $('railMapClock').textContent=enabled?`${String(Math.floor(total/3600)).padStart(2,'0')}:${
+      String(Math.floor(total%3600/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`:'';
+  }
+  function railTick(now) {
+    if(!panel.open||$('atlas').hidden||!map.railways||!$('railways').checked||!railPlaying) {
+      railFrame=0;railLast=0;return;
+    }
+    if(railLast&&!document.hidden) railTime+=Math.min(.25,(now-railLast)/1000)*20;
+    railLast=now;
+    if(now-railDraw>=160) {railDraw=now;railControls();render();}
+    railFrame=requestAnimationFrame(railTick);
+  }
+  function startRailPreview() {
+    railControls();
+    if(!railFrame&&railPlaying&&map.railways&&$('railways').checked)
+      railFrame=requestAnimationFrame(railTick);
+  }
+  $('railMapLayer').onclick=()=>{
+    $('railways').checked=!$('railways').checked;
+    $('railways').dispatchEvent(new Event('change'));
+    railLast=0;startRailPreview();render();
+  };
+  $('railMapPlay').onclick=()=>{
+    railPlaying=!railPlaying;railLast=0;
+    startRailPreview();render();
+  };
   function details() {
     for(const b of styleButtons) b.setAttribute('aria-pressed',String(b.dataset.map===$('surface').value));
     const free=draft?.id==='free';
@@ -321,7 +365,10 @@ export function editor(map,state,all,panel,open) {
     drag=null;
   };
   canvas.onlostpointercapture=e=>{fingers.delete(e.pointerId);pinch=drag=null;};
-  panel.addEventListener('close',()=>{tiles.clear();fingers.clear();pinch=drag=null;request++;});
+  panel.addEventListener('close',()=>{
+    tiles.clear();fingers.clear();pinch=drag=null;request++;
+    cancelAnimationFrame(railFrame);railFrame=0;railLast=0;
+  });
   for(const b of styleButtons) b.onclick=()=>{
     $('surface').value=b.dataset.map;
     $('surface').dispatchEvent(new Event('change'));
@@ -378,6 +425,7 @@ export function editor(map,state,all,panel,open) {
   };
   function show(place,atlas=false) {
     open('atlas','Карта полёта');
+    railTime=state.railSeconds;railLast=railDraw=0;startRailPreview();
     request++;$('matches').replaceChildren();$('placeQuery').value='';
     draft=state.course;pins=[...draft.pins];changed=false;
     view={...state.pilot,zoom:3};

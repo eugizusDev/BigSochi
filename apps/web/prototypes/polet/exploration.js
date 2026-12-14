@@ -10,13 +10,16 @@ const categories=[
     museum:'музей',attraction:'достопримечательность',castle:'замок',fort:'крепость',ruins:'руины',
     archaeological_site:'археология',monument:'памятник'},
   {station:'железнодорожная станция',halt:'платформа',lift:'канатная дорога',bus_station:'автостанция',
-    ferry_terminal:'паромная переправа',hospital:'больница',terminal:'аэровокзал',marina:'яхтенный порт'},
+    ferry_terminal:'паромная переправа',hospital:'больница',terminal:'аэровокзал',marina:'яхтенный порт',
+    shopping:'торговый центр',housing:'жилой комплекс'},
 ];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const normalName=name=>name.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
+export const normalName=name=>name.trim().toLocaleLowerCase('ru').replaceAll('ё','е')
+  .replace(/раз[.\s-]*два[.\s-]*три!?/g,'раздватри');
 const sights=new Set(['Большой Ахун','Ачишхо','Каменный Столб','Фишт','Ахштырское ущелье','Орлиные скалы',
   'Озеро Рица','Эльбрус','Шхара','Ушба','Стадион «Фишт»','Ледовый дворец «Большой»',
   'Чаша Олимпийского огня','Башня на Ахуне','Роза Хутор']);
+const services={'Морской вокзал':'ferry_terminal','Железнодорожный вокзал Сочи':'station','МореМолл':'shopping'};
 
 export async function catalogue() {
   try {
@@ -40,7 +43,7 @@ function index(map,rows) {
   for(const row of rows) if(Array.isArray(row)) add(...row);
   const close=spatialIndex(places);
   for(const p of map.cities) {
-    const kind=sights.has(p.name)?'attraction':p.name==='Морской вокзал'?'ferry_terminal':'place';
+    const kind=p.name.startsWith('ЖК «')?'housing':sights.has(p.name)?'attraction':services[p.name]??'place';
     const match=close(p,2).find(q=>q.key===normalName(p.name)&&q.group===(kind==='place'?0:kind==='attraction'?1:2));
     if(match) match.landmark=p.name;
     else {

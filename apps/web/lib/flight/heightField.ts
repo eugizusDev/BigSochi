@@ -127,8 +127,22 @@ export function createHeightField(coarseMetres: Int16Array | Float32Array, surve
       if (d >= 1) return coarseAt(x, y) / 1000;
       const i = Math.floor(x), j = Math.floor(y);
       const u = x - i, v = y - j;
-      const top = tap(i, j, x, y) * (1 - u) + tap(i + 1, j, x, y) * u;
-      const bottom = tap(i, j + 1, x, y) * (1 - u) + tap(i + 1, j + 1, x, y) * u;
+      const tx = Math.floor(i / side), ty = Math.floor(j / side);
+      const px = i % side, py = j % side, resident = tiles.get(key(tx, ty));
+      let top: number, bottom: number;
+      // The four samples overwhelmingly belong to one fully faded-in tile.
+      // Their coarse terms cancel at weight 1, so do not bilinearly sample
+      // the overview four times. Boundaries, incomplete fade and missing
+      // neighbours still use the exact per-tap path mirrored by the shader.
+      if (resident?.weight === 1 && px < side - 1 && py < side - 1 &&
+          i + 1 < cols && j + 1 < rows && weightAt(tx, ty, x, y, 1) === 1) {
+        const values = resident.metres, k = py * side + px;
+        top = Math.max(0, values[k] ?? 0) * (1 - u) + Math.max(0, values[k + 1] ?? 0) * u;
+        bottom = Math.max(0, values[k + side] ?? 0) * (1 - u) + Math.max(0, values[k + side + 1] ?? 0) * u;
+      } else {
+        top = tap(i, j, x, y) * (1 - u) + tap(i + 1, j, x, y) * u;
+        bottom = tap(i, j + 1, x, y) * (1 - u) + tap(i + 1, j + 1, x, y) * u;
+      }
       const height = top * (1 - v) + bottom * v;
       if (d <= .75) return height / 1000;
       const t = (d - .75) * 4;

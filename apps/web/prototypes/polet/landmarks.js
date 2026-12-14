@@ -192,12 +192,31 @@ function akhun(b) {
   }
 }
 
+// Low-cost fallback remains visible if the optional Sculta library is absent.
+function railway(b) {
+  b.box([-21,-2,23],[146,15,46],marble);
+  b.box([0,-1,0],[11,39,11],marble);
+  b.box([0,37.5,0],[13,.8,13],snow);
+  b.post([0,38,0],2.7,1.8,6,12,marble);
+  b.post([0,44,0],.25,.1,11,8,gold);
+}
+
+function moremall(b) {
+  // Local long axis; rotate the fallback to the same surveyed envelope as
+  // the mesh. Its centre is 9.85 m toward local +Z from the OSM anchor.
+  b.box([0,-2,9.85],[391,22,184],[.58,.63,.63]);
+  b.box([0,20,9.85],[386,.6,178],snow);
+  b.box([0,21,9.85],[270,4,15],glass,.12);
+}
+
 const sites=[
   [39.95588,43.40197,14,fisht],
   [39.949949,43.404545,11,palace],
   [39.954692,43.405496,14,cauldron],
   [39.718525,43.580799,-58.6,terminal,'terminal'],
   [39.843337,43.550524,39,akhun,'akhun'],
+  [39.7280116,43.5917093,73.1,railway,'railway'],
+  [39.732027,43.606219,0,moremall,'moremall'],
   ...arenas.map(([x,z,name])=>[x,z,0,null,name]),
 ];
 
@@ -275,6 +294,18 @@ function stonework(u,terminal) {
   return mat;
 }
 
+function shoppingCladding(u) {
+  const {attribute,positionWorld,normalWorld,cameraPosition,vec3,texture,dot}=T.TSL;
+  const mat=new T.MeshLambertNodeMaterial({side:T.DoubleSide});
+  const pigment=attribute('paint','vec3');
+  const grain=texture(u.grain,positionWorld.xz.mul(9)).r.mul(.13).add(.9);
+  const facing=dot(normalWorld,cameraPosition.sub(positionWorld).normalize()).saturate();
+  const glass=pigment.b.greaterThan(pigment.r.mul(1.13)).select(1,0);
+  mat.colorNode=pigment.mul(grain).add(u.sky.mul(facing.oneMinus().pow(3)).mul(glass.mul(.18)));
+  mat.emissiveNode=vec3(.46,.69,1).mul(attribute('lamp','float')).mul(u.lamps);
+  return mat;
+}
+
 export function localSights(scene,map,u) {
   const {attribute,dot,normalWorld,vec3}=T.TSL;
   const material=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
@@ -295,12 +326,14 @@ export function localSights(scene,map,u) {
     geometry.setAttribute('lamp',new T.BufferAttribute(signs,1));
     return geometry;
   }
-  const objects=sites.filter(([,,,build,name])=>build||map.models[name]).map(([lon,lat,angle,build,name])=>{
+  const objects=sites.filter(([,,,build,name])=>(build||map.models[name])&&
+    (map.models[name]||!map.city?.landmarkProxies?.has(name))).map(([lon,lat,angle,build,name])=>{
     const geometry=map.models[name]??procedural(build);
-    const finish=!build?iceRink(u,name):map.models[name]?stonework(u,name==='terminal')
+    const finish=!build?iceRink(u,name):map.models[name]?name==='moremall'?shoppingCladding(u):stonework(u,name==='terminal'||name==='railway')
       :build===fisht||build===palace||build===cauldron?arena:material;
     const mesh=new T.Mesh(geometry,finish);
-    mesh.scale.setScalar(.001);mesh.rotation.y=angle*Math.PI/180;
+    mesh.scale.setScalar(.001);
+    mesh.rotation.y=(name==='moremall'&&!map.models[name]?74.15:angle)*Math.PI/180;
     mesh.castShadow=true;
     scene.add(mesh);
     const point=map.point([lon,lat]);
@@ -313,6 +346,17 @@ export function localSights(scene,map,u) {
       map.obstacles.add(point.x,point.z,width,depth,-mesh.rotation.y,.019);
       map.obstacles.add(point.x,point.z,.024,.021,-mesh.rotation.y,.038);
       map.obstacles.add(point.x,point.z,.0055,.0055,-mesh.rotation.y,max.y*.001);
+    } else if(name==='railway') {
+      // The clock shaft and slender spire must not raise the clearance over
+      // the entire 146 m station; centre each envelope on its own footprint.
+      const a=mesh.rotation.y,c=Math.cos(a),s=Math.sin(a);
+      map.obstacles.add(point.x+(-21*c+23*s)*.001,point.z+(21*s+23*c)*.001,.146,.046,-a,.013);
+      map.obstacles.add(point.x,point.z,.012,.012,-a,.039);
+      map.obstacles.add(point.x,point.z,.005,.005,-a,.0555);
+    } else if(name==='moremall') {
+      // A rotated bounding envelope follows the surveyed 391 x 184 m plan
+      // rather than blocking its axis-aligned, much larger bounding box.
+      map.obstacles.add(point.x+.0095,point.z+.0027,.391,.185,-74.15*Math.PI/180,.02575,point.x,point.z);
     } else map.obstacles.add(point.x,point.z,width,depth,-mesh.rotation.y,max.y*.001);
     return {...point,mesh};
   });

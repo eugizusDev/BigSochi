@@ -65,4 +65,25 @@ describe('createHeightField', () => {
     expect(field.heightKm.length).toBe(2);
     expect(field.heightKm(1, -2)).toBeCloseTo(1.234, 9);
   });
+
+  it('keeps the fine fast path equivalent to the fade and boundary path', () => {
+    const survey = { cols: 12, rows: 12, tile: 4, stepX: 2, stepY: 2,
+      x: 0, z: 0, dx: 1, dz: 1, blendSamples: 1 };
+    const field = createHeightField(Float32Array.from({ length: 36 }, (_, i) => 100 + i * 7), survey);
+    for (let ty = 0; ty < 3; ty++) for (let tx = 0; tx < 3; tx++) {
+      field.setTile(tx, ty, Float32Array.from({ length: 16 }, (_, i) => 200 + tx * 40 + ty * 30 + i * 13));
+      field.setWeight(tx, ty, 1);
+    }
+    // Sample interior, seams, corners, outside the survey, and the ring fade.
+    field.setFocus(5.5, 5.5, 7);
+    for (const [x, y] of [[5.25, 5.75], [3.99, 5.2], [4, 4], [7.6, 8.3], [0, 0], [11, 11], [-1, 5]]) {
+      const exact = field.heightKm(x!, y!);
+      // An almost fully resident tile forces the original, slower per-tap path.
+      for (let ty = 0; ty < 3; ty++) for (let tx = 0; tx < 3; tx++) field.setWeight(tx, ty, .999999);
+      expect(field.heightKm(x!, y!)).toBeCloseTo(exact, 5);
+      for (let ty = 0; ty < 3; ty++) for (let tx = 0; tx < 3; tx++) field.setWeight(tx, ty, 1);
+    }
+    field.dropTile(2, 1);
+    expect(field.heightKm(7.5, 5.5)).toBeGreaterThan(0);
+  });
 });

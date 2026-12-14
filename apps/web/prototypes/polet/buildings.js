@@ -206,9 +206,12 @@ export function cityBlocks(scene,map,u,tier) {
   return (pos,scale,show,revision,eye)=>{
     sights(pos,scale,show);
     let active=0;
+    const range=tier==='low'?4.6:7,range2=range*range;
     for(const b of buckets.values()) {
-      const d=Math.hypot(pos.x-b.x,pos.z-b.z);
-      if(b.block&&d>10) {
+      // These are distance comparisons, not displayed measurements: avoid a
+      // square root for every neighbourhood on every mobile flight frame.
+      const d2=(pos.x-b.x)**2+(pos.z-b.z)**2;
+      if(b.block&&d2>100) {
         scene.remove(b.block,b.roofs);
         b.block.dispose();b.block.geometry.dispose();b.roofs.dispose();b.roofs.geometry.dispose();
         if(b.detail) {
@@ -216,13 +219,13 @@ export function cityBlocks(scene,map,u,tier) {
         }
         b.block=b.roofs=null;
       }
-      const near=show&&d<(tier==='low'?4.6:7);
+      const near=show&&d2<range2;
       if(near&&(!b.block||b.scale!==scale||!b.fine&&b.revision!==revision)) populate(b,scale,revision);
       if(near) active+=b.rows.length+b.complex.length;
       if(b.block) {
         b.block.visible=near&&b.block.count>0;
         if(b.detail) b.detail.mesh.visible=near;
-        b.roofs.visible=near&&b.roofs.count>0&&d<4.2;
+        b.roofs.visible=near&&b.roofs.count>0&&d2<4.2**2;
       }
     }
     return {buildings:active,...props?.(eye,scale,show,revision),...rooftops?.(eye,scale,show,revision),

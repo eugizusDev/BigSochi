@@ -93,8 +93,15 @@
       <button id="boost" aria-pressed="false" data-action="boost">Быстрее</button>
     </nav>
     <div id="stick" hidden aria-hidden="true"><i></i></div>
+    <div id="flightStick" role="group" aria-label="Джойстик полёта">
+      <button type="button" data-steer="up" aria-label="Набрать высоту" title="Вверх">▲</button>
+      <button type="button" data-steer="left" aria-label="Повернуть влево" title="Влево">◀</button>
+      <button type="button" data-steer="right" aria-label="Повернуть вправо" title="Вправо">▶</button>
+      <button type="button" data-steer="down" aria-label="Снизиться" title="Вниз">▼</button>
+      <i aria-hidden="true"></i>
+    </div>
     <p id="keys">WASD — полёт · Shift — разгон · Q — зрение · F — фигура · E — посадка · V — вид · Пробел — пауза</p>
-    <p id="touch">Ведите пальцем по небу, чтобы лететь. Удерживайте «Зрение» для осмотра.</p>
+    <p id="touch">Управляйте джойстиком слева или ведите пальцем по небу. Удерживайте «Зрение» для осмотра.</p>
   </main>
   <dialog id="panel" aria-labelledby="dialog-title">
     <button id="close" aria-label="Закрыть">×</button>
@@ -102,13 +109,19 @@
     <section id="routes" hidden></section>
     <section id="atlas" hidden>
       <div>
-        <canvas id="chart" width="1280" height="960" aria-label="Карта высот, маршрут и положение птицы"></canvas>
+        <canvas id="chart" width="1280" height="960" aria-label="Карта высот, маршрут, положение птицы и поездов"></canvas>
         <div class="map-tools">
           <button id="region" aria-label="Весь регион · 400 км">400 км</button>
           <button id="locate">Где беркут</button>
           <button id="fit" aria-label="Показать весь маршрут">Маршрут</button>
           <button id="zoomOut" aria-label="Отдалить">−</button>
           <button id="zoomIn" aria-label="Приблизить">+</button>
+        </div>
+        <div class="rail-map" role="group" aria-label="Железнодорожный слой карты">
+          <button id="railMapLayer" type="button" aria-pressed="true">Ж/д слой</button>
+          <button id="railMapPlay" type="button" aria-pressed="true">Пауза поездов</button>
+          <output id="railMapClock" aria-label="Время просмотра поездов"></output>
+          <small id="railMapHint">Поезд — красный · станция — круг · тоннель — пунктир. Просмотр ×20 без перемотки полёта.</small>
         </div>
         <p class="map-help" id="mapHelp">Одна точка — свободный полёт, две и больше — маршрут. Тяните за буквы, чтобы переставить точки.</p>
       </div>
@@ -174,12 +187,14 @@
         <button id="now">Сейчас</button>
       </div>
       <label class="cycle"><input id="cycle" type="checkbox" checked>Смена суток за 24 минуты</label>
+      <p class="rail-time">Игровое время поездов: <b id="railClock">—</b>. Идёт в полёте с обычной скоростью, независимо от ускоренной смены дня. Расписание условное: Магри → Псоу, Адлер → Роза Хутор и Адлер → аэропорт. Интервалы около 1,5–3 минут, остановка 25 секунд; реальные рейсы не отражаются.</p>
       <label>Погода <select id="weather"><option value="auto">Переменная</option><option value="clear">Ясно</option><option value="clouds">Облачно</option><option value="rain">Дождь</option><option value="mist">Дымка</option><option value="fog">Туман</option></select></label>
       <label>Высота рельефа <select id="scale"><option value="1">×1</option><option value="1.7" selected>×1,7</option><option value="3">×3</option><option value="5">×5</option></select></label>
       <label>Камера <select id="camera"><option value="bird">За беркутом</option><option value="eye">От первого лица</option><option value="wide">Панорама</option></select></label>
       <div class="checks">
         <label><input id="buildings" type="checkbox" checked>Здания</label>
         <label><input id="roads" type="checkbox" checked>Дороги</label>
+        <label><input id="railways" type="checkbox" checked>Железная дорога</label>
         <label><input id="rivers" type="checkbox" checked>Реки</label>
         <label><input id="labels" type="checkbox" checked>Названия</label>
         <label><input id="relief" type="checkbox" checked>Тени рельефа</label>
@@ -193,18 +208,18 @@
     </section>
     <section id="guide" hidden>
       <p>Влетайте в кольцо со стороны золотой линии. За проход внутри обода — 100 очков, за попадание в центральную половину радиуса — ещё 50. Пролёт над кольцом или в обратную сторону не засчитывается. Первая завершённая фигура на этапе добавляет очки к результату маршрута.</p>
-      <p><b>A / D</b> — поворот, <b>W / S</b> — высота. Можно вести мышью или пальцем по небу. <b>Shift</b> — ускорение, <b>R</b> — бочка, <b>пробел</b> — пауза. «К маяку» меняет курс один раз. Автопилот ведёт до финиша.</p>
+      <p><b>A / D</b> — поворот, <b>W / S</b> — высота. На телефоне удерживайте стрелку джойстика или перетяните его центр; можно также вести пальцем по небу. <b>Shift</b> — ускорение, <b>R</b> — бочка, <b>пробел</b> — пауза. «К маяку» меняет курс один раз. Автопилот ведёт до финиша.</p>
       <p><b>V</b> — вид за беркутом, от первого лица или панорама. <b>E</b> — сесть рядом с вершиной или взлететь. Попробуйте Ахун, Ачишхо или Эльбрус: подлетите на 600 м и снизьтесь до 500 м над вершиной. Осмотрите все 12 секторов, чтобы записать панораму в журнал.</p>
       <p><b>F</b> или «Фигура» — пируэт, в потоке — зависание. С направлением: вбок — бочка, вверх — петля, вниз — переворот. С ускорением или долгим нажатием «Фигура»: колесо, двойная бочка, горка, бросок; по диагонали — маятник или когти вверх. Для разгона на телефоне удерживайте «Быстрее». Чередуйте фигуры с промежутком до 5 секунд.</p>
       <p>В свободном полёте над Большим Сочи можно снижаться до 55 м, за его пределами — до 85 м. Перед крышами и склонами беркут набирает высоту. На маршрутах и в испытаниях нижняя граница — 120 м. На карте выберите одну точку, чтобы узнать минимум для старта, или несколько — для профиля высот.</p>
       <p>Удерживайте снижение для пике. Потяните вверх, чтобы обменять скорость на высоту. Сбросьте 250 м и наберите 150 м для волны. Золотистые искры показывают восходящий воздух.</p>
-      <p>В «Вылетах» есть шесть испытаний за перья. <b>Z / X</b> — плавный поворот влево или вправо. Для круга вокруг «Фишта» держите Z или немного сдвиньте палец влево. Оставайтесь в золотой зоне мини-карты. Для «Утра в порту» подлетите к Морскому вокзалу и нажмите «Фото». За место в кадре, утренний свет и ясное небо можно получить три пера.</p>
+      <p>В «Вылетах» есть шесть испытаний за перья. <b>Z / X</b> — плавный поворот влево или вправо. Для круга вокруг «Фишта» держите Z или немного сдвиньте палец влево. Оставайтесь в золотой зоне мини-карты. Для «Утра в порту» подлетите к Морскому вокзалу, откройте «Фото» и нажмите затвор. За место в кадре, утренний свет и ясное небо можно получить три пера.</p>
       <p>Получайте хотя бы одно перо в вылете дня, чтобы продолжить серию. После финиша отправьте другу ссылку с результатом. В свободном полёте нажмите «Пауза» → «Поделиться», чтобы показать вид с текущей позиции.</p>
       <p>Удерживайте <b>Q</b> или «Зрение», чтобы увидеть реки, восходящий воздух и расстояния до новых мест. Золотые огни подписаны названиями открытых мест. Подлетите на 820 м, со зрением — на 1,8 км. <b>N</b> прячет мини-карту.</p>
       <p>Над населённым пунктом удерживайте зрение 1,2 секунды. В журнале откроется сводка района: школы, медпункты, магазины и другие объекты. Если объекта нет на карте OpenStreetMap, это ещё не значит, что его нет в посёлке.</p>
       <p>В «Карте» выберите «Атлас». Полёт открывает территорию в радиусе 3 км, зрение — 6 км. Полная панорама с вершины раскрывает 12 км вокруг. Зелёным отмечены найденные места. Выберите город, достопримечательность или объект инфраструктуры, чтобы проложить маршрут от беркута. Вернуться к редактору можно кнопкой «Карта».</p>
       <p>После каждого маяка в готовом маршруте сохраняются очки, время и положение кольца. В «Вылетах» и журнале можно продолжить путь с этого места.</p>
-      <p><b>M</b> — редактор до 10 точек, <b>J</b> — журнал, <b>P</b> — сохранить кадр, <b>T</b> — автопилот. Поворот или изменение высоты возвращает ручное управление. При промахе включите автопилот для повторного захода. Прогресс и рекорды хранятся в этом браузере.</p>
+      <p><b>M</b> — редактор до 10 точек, <b>J</b> — журнал, <b>P</b> — фоторежим, <b>T</b> — автопилот. В фоторежиме перетащите кадр, измените масштаб двумя пальцами или кнопками и нажмите затвор. Полёт на это время замирает. Поворот или изменение высоты возвращает ручное управление. При промахе включите автопилот для повторного захода. Прогресс и рекорды хранятся в этом браузере.</p>
       <p><b>G</b> или кнопка «×1» — перемотка для дальних перелётов: ×8, ×32 и обычный темп. Перед кольцом время плавно замедляется. Поворот, изменение высоты или фигура выключают перемотку. В испытаниях доступен только обычный темп. Секундомер показывает полётное время.</p>
       <p>Нажмите на часы, чтобы открыть слои и выбрать погоду. Облака, ветер и свет меняют восходящие потоки. За минуту полёта проходит час в Сочи, даже при перемотке. Ползунок времени и «Сейчас» останавливают смену суток. На паузе небо замирает.</p>
       <p>«Вылеты» → «Свободный полёт» убирает маяки. Для старта в любой точке откройте «Карта» → «400 км» → «Очистить», отметьте место и нажмите «Взлететь здесь». Дальние маршруты строятся по воздуху в радиусе 400 км от Сочи. Клавиши <b>[</b> и <b>]</b> меняют время на полчаса.</p>
@@ -215,6 +230,27 @@
       <p><small>За пределами Большого Сочи кварталы показаны условно по зонам застройки, без точных контуров домов. Copernicus DEM GLO-30 / GLO-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Покрытие и спутниковые композиты: <a href="https://doi.org/10.5281/zenodo.7254221">ESA WorldCover 2021 v200</a>, © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</small></p>
       <p><small>Беркут и механика полёта: адаптация Yaraltay. Резервная модель: <a href="https://sketchfab.com/3d-models/white-eagle-animation-fast-fly-30203bf39e5145f19c79e83c550139d3">White Eagle Animation Fast Fly</a>, GremorySaiyan, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Изменены окраска, масштаб и воспроизведение анимации.</small></p>
     </section>
+  </dialog>
+  <dialog id="photoMode" aria-labelledby="photoTitle" aria-describedby="photoHint">
+    <div id="photoSurface" aria-hidden="true"></div>
+    <header class="photo-head">
+      <div><strong id="photoTitle">Фоторежим</strong><small id="photoHint">Перетащите кадр · масштаб двумя пальцами или кнопками</small></div>
+      <button id="photoClose" type="button" aria-label="Закрыть фоторежим">×</button>
+    </header>
+    <div class="photo-tools" role="group" aria-label="Настройки фотографии">
+      <button id="photoOut" type="button" aria-label="Уменьшить масштаб">−</button>
+      <output id="photoZoom" aria-live="polite">1×</output>
+      <button id="photoIn" type="button" aria-label="Увеличить масштаб">+</button>
+      <button id="photoBird" type="button" aria-pressed="true">Беркут в кадре</button>
+    </div>
+    <div class="photo-bottom">
+      <output id="photoStatus" role="status" aria-live="polite"></output>
+      <div class="photo-actions">
+        <a id="photoSave" download="krylya-sochi.jpg" hidden>Сохранить фото</a>
+        <button id="photoShutter" type="button" aria-label="Сделать снимок"><span aria-hidden="true"></span></button>
+        <button id="photoShare" type="button" hidden>Поделиться</button>
+      </div>
+    </div>
   </dialog>
   <script type="module" src="./flight.js"></script>
 </body>

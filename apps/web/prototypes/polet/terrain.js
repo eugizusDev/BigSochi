@@ -10,6 +10,7 @@ import { streetIndex } from './streets.js';
 import { obstacleField } from './flight/clearance.js';
 import { districtIndex } from './district.js';
 import { scenery } from './scenery.js';
+import { residences } from './residences.js';
 
 const clamp = T.MathUtils.clamp;
 const startup=document.documentElement.dataset.startup;
@@ -32,7 +33,12 @@ const cities = [
   [36.471,45.356,'Керчь'], [40.7903,44.10927,'Псебай'], [44.65361,43.73558,'Моздок'],
   [39.95588,43.40197,'Стадион «Фишт»'], [39.949949,43.404545,'Ледовый дворец «Большой»'],
   [39.954692,43.405496,'Чаша Олимпийского огня'], [39.718525,43.580799,'Морской вокзал'],
+  [39.7280116,43.5917093,'Железнодорожный вокзал Сочи'], [39.732027,43.606219,'МореМолл'],
   [39.843337,43.550524,'Башня на Ахуне'],
+  ...[...new Set(residences.map(r=>r.name))].map(name=>{
+    const group=residences.filter(r=>r.name===name),site=group[Math.floor(group.length/2)];
+    return [39.7+site.x/80485,43.7-site.z/111132,name];
+  }),
 ];
 
 function atlas(photograph,layers,dem,heights) {
@@ -121,16 +127,31 @@ async function surveys(low) {
   return {region,photo,streets,satellite,mosaic,paths};
 }
 
+async function railwaySurvey() {
+  try {
+    const r=await fetch('./railways.json',{signal:AbortSignal.timeout(7000)});
+    if(!r.ok) return null;
+    const data=await r.json();
+    const position=p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
+    const tracks=Array.isArray(data?.tracks)&&data.tracks.length<20000&&data.tracks.every(row=>
+      Array.isArray(row)&&Number.isInteger(row[0])&&Array.isArray(row[1])&&row[1].length>=2&&row[1].every(position));
+    const routes=data?.routes&&typeof data.routes==='object'&&Object.values(data.routes).every(route=>
+      Array.isArray(route.points)&&route.points.every(p=>position(p)&&Number.isInteger(p[2]))&&
+      Array.isArray(route.stops)&&route.stops.every(p=>Array.isArray(p)&&typeof p[0]==='string'&&Number.isInteger(p[1])));
+    return data?.version===1&&tracks&&routes?data:null;
+  } catch { return null; }
+}
+
 export async function terrain(tier) {
   const low=tier==='low';
   const version=document.documentElement.dataset.district;
-  const [{grid,heights,local},imagery,mask,buildings,footprints,outer,parcels,models]=await Promise.all([
+  const [{grid,heights,local},imagery,mask,buildings,footprints,outer,parcels,models,railways]=await Promise.all([
     readTerrain('./',binary).then(async({grid,heights})=>({grid,heights,local:await localSurvey(heights,grid)})),
     texture('./caucasus.jpg',low,true),texture('./layers.webp',low),
     binary('./city.bin').catch(()=>null),low?null:binary('./footprints.bin').catch(()=>null),
     surveys(low),
     version&&!low?binary(`./district.bin?v=${version}`).catch(()=>null):null,
-    scenery(),
+    scenery(),railwaySurvey(),
   ]);
   const {region,photo,streets,satellite,mosaic,paths}=outer;
   const ways=streetIndex(paths);
@@ -152,10 +173,12 @@ export async function terrain(tier) {
   let style,key;
   function paint(options) {
     const next=chartStyle(options),id=JSON.stringify(next);
-    if(key===id) return;
-    style=next;key=id;
+    // The railway is a vector overlay. Toggling it must not repaint the
+    // expensive satellite/terrain raster or invalidate photo thumbnails.
+    if(key===id) {style.railways=options.railways;return;}
+    style={...next,railways:options.railways};key=id;
     overview.paint(style);core.paint(style);
   }
-  return {local,region,photo,streets,satellite,overview,mosaic,width,depth,ll,point,ground,obstacles,inside,imagery,mask,city,rivers,quays,ways,district,
+  return {local,region,photo,streets,satellite,overview,mosaic,width,depth,ll,point,ground,obstacles,inside,imagery,mask,city,rivers,quays,ways,district,railways,
     cities:cities.map(point),models,cover,detailedAt,paint,raster:core.raster,get style(){return style;}};
 }

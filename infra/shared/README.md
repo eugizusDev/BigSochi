@@ -42,7 +42,7 @@ full site at the same origin. Regional routes use air travel.
 | `?at=40.19,43.67&heading=86&agl=.29&hour=13` | Fly over Krasnaya Polyana, hold `Q` for 1.2 s, and inspect the district journal (`J`). |
 | `?at=40.110036,43.734284&heading=125&agl=.15&hour=13` | Start near a rocky ledge, land (`E`), then orbit with `A/D` and tilt with `W/S`. |
 | `?trial=dance` | Manual aerobatics; other trials: `dive`, `low`, `soar`. |
-| `?trial=photo&hour=9` | Photograph the sea terminal within 1.5 km (`P`). |
+| `?trial=photo&hour=9` | Open the viewfinder (`P`) and photograph the sea terminal within 1.5 km. |
 | `?trial=round&hour=13` | Circle Fisht Stadium in the marked zone (hold `Z`). |
 | `?trip=ridge&tier=low&backend=webgl&meter=1` | Force the economical WebGL 2 path and expose `window.flightLab`. |
 

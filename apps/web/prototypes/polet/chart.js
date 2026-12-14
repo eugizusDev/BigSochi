@@ -2,6 +2,7 @@ import { paintChart } from './chartPaint.js';
 import { drawBuildings } from './footprints.js';
 import { drawQuays } from './harbour.js';
 import { drawStreets } from './streets.js';
+import { drawRailways, drawRailwayTraffic } from './railways.js';
 import { drawParcels } from './district.js';
 import { expand } from './raster.js';
 import { crosses, segment } from './flight/guidance.js';
@@ -86,8 +87,10 @@ function background(ctx,map,view,tiles) {
   if(tiles) {
     drawParcels(ctx,map,view,scale);
     drawStreets(ctx,map,view,scale);
-    drawBuildings(ctx,map,view,scale);
   }
+  const unit=tiles?w/(ctx.canvas.clientWidth||w):1;
+  drawRailways(ctx,map,view,scale,unit);
+  if(tiles) drawBuildings(ctx,map,view,scale);
   return {x,y,scale,w,h,heights};
 }
 
@@ -230,7 +233,7 @@ function chartLabels(ctx,map,plot,badges,unit,player,route,found,course,sites) {
   }
 }
 
-export function plot(ctx,map,view,pins,course,pilot,index,tiles,found,directory) {
+export function plot(ctx,map,view,pins,course,pilot,index,tiles,found,directory,railSeconds) {
   const frame=background(ctx,map,view,tiles),{x,y,w,h,scale}=frame;
   const unit=tiles?w/ctx.canvas.clientWidth:1;
   const sites=tiles?flightBoundary(ctx,map,frame,directory,unit):undefined;
@@ -268,6 +271,7 @@ export function plot(ctx,map,view,pins,course,pilot,index,tiles,found,directory)
     ctx.lineWidth=tiles?5.5*unit:8;ctx.strokeStyle=ink;ctx.stroke();
     ctx.lineWidth=tiles?3*unit:4;ctx.strokeStyle=gold;ctx.stroke();
   }
+  const railTraffic=drawRailwayTraffic(ctx,map,frame,railSeconds,unit);
   const points=pins.map(p=>map.point([p.lng,p.lat,p.name]));
   const badges=tiles?markers(ctx,points,frame,pilot,index,unit,course):[];
   if(tiles) {
@@ -282,7 +286,7 @@ export function plot(ctx,map,view,pins,course,pilot,index,tiles,found,directory)
     ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(12,13);ctx.lineTo(0,7);ctx.lineTo(-12,13);ctx.closePath();
     ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.stroke();ctx.restore();
   }
-  return {scale,badges};
+  return {scale,badges,railTraffic};
 }
 
 export function elevationProfile(canvas,map,course,clearanceM,reliefScale) {

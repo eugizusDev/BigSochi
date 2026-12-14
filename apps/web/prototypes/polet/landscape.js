@@ -18,6 +18,7 @@ import { createSurface } from './surface.js';
 import { applySky, createSky, rainfall, sharedUniforms } from './sky.js';
 import { visibleLabels } from './soaring.js';
 import { vision } from './vision.js';
+import { railwayTraffic } from './railways.js';
 import { sightColour, temporal } from './temporal.js';
 import { crosses, gateRadius, legRibbon, segment } from './flight/guidance.js';
 
@@ -311,9 +312,10 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
   // expensive satellite, rock, shadow and water shader runs underneath.
   patches.mesh.renderOrder=5;
   scene.add(patches.mesh,sky);
-  const hud=[...document.querySelectorAll('.home,#missions,nav,.trip,#radar,.gauges,#meter,#notices,#land,#help,#changeView,#aim')]
+  const hud=[...document.querySelectorAll('.home,#missions,nav,.trip,#radar,.gauges,#meter,#notices,#land,#help,#changeView,#aim,#flightStick')]
     .map(panel=>({panel,bounds:T.TSL.uniform(new T.Vector4())}));
   const city=cityBlocks(scene,map,u,tier),guide=guidance(scene,map,hud.map(box=>box.bounds));
+  const railways=railwayTraffic(scene,map,u);
   const trees=forest(scene,renderer,map,light,u,tier,relief);
   const particles=streams(scene,u);
   const rain=rainfall(scene,u);
@@ -323,7 +325,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
   const taa=!low&&renderer.backend.isWebGPUBackend;
   const composite=taa?temporal(renderer,u.sight):compositor(renderer,low,u.sight);
   const adaptResolution=resolution(renderer,host,camera,eagle,low,composite);
-  let settings,count=0,settled=0,actor,objects,streamsVisible;
+  let settings,count=0,settled=0,actor,objects,streamsVisible,photoCamera,photoSettings,photoBird=true,photoZoomBase=1;
   scene.fog=new T.FogExp2();
   function relight(sky) {
     // Keep settings identity stable: daylight must not reset temporal history.
@@ -336,7 +338,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     relight(options);
     map.paint(settings);
   }
-  function draw(state,reduced,photo=false,dt=0) {
+  function draw(state,reduced,photo=false,dt=0,capture=photo) {
     const {pilot}=state;
     const time=reduced?0:state.skyClock;
     relief.update(pilot,dt);
@@ -357,9 +359,14 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     const figure=poseFor(state,reduced);
     const anchor=eagle.locate(state.perch,settings.scale);
     follow(state,settings,reduced,figure,anchor,trip.bounds.value.w);
-    relief.roads?.update(camera.position);
-    relief.parcels?.update(camera.position);
-    sky.position.copy(camera.position);
+    if(photoCamera&&(photoCamera.aspect!==camera.aspect||photoCamera.fov!==camera.fov)) {
+      photoCamera.aspect=camera.aspect;photoCamera.fov=camera.fov;photoCamera.updateProjectionMatrix();
+    }
+    const view=photo&&photoCamera?photoCamera:camera;
+    const presentation=photoCamera&&photo?photoSettings:settings;
+    relief.roads?.update(view.position);
+    relief.parcels?.update(view.position);
+    sky.position.copy(view.position);
     u.clock.value=time;
     rain.visible=!reduced&&u.rain.value>.02;
     if(rain.visible) {
@@ -368,25 +375,50 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     }
     u.sight.value=photo?0:state.sight;
     scene.fog.density=(.078+.17*u.fog.value)*(1-.5*u.sight.value);
-    count=patches.update(camera,photo);
-    trees.update(camera,settings,settled,actor!==pilot||state.mode!=='flying',anchor);
-    streamsVisible=particles(state,camera,settings,reduced||photo,renderer.domElement.height);
+    count=patches.update(view,capture);
+    trees.update(view,presentation,settled,actor!==pilot||state.mode!=='flying',anchor);
+    streamsVisible=particles(state,view,presentation,reduced||photo,renderer.domElement.height);
     actor=pilot;
-    objects=city(pilot,settings.scale,settings.buildings,settled,camera.position);
-    objects.bridgeSpans=bridges?.(camera.position,settings.scale,settings.roads,settled)??0;
+    objects=city(pilot,settings.scale,settings.buildings,settled,view.position);
+    Object.assign(objects,railways(state,settings,settled));
+    objects.bridgeSpans=bridges?.(view.position,settings.scale,settings.roads,settled)??0;
     shadows?.(pilot,settings,settled);
     const path=guide(state,settings,photo,settled);
     if(!photo) landmarks(camera,state,settings,path);
-    eagle.draw(state,settings,reduced,figure);
-    composite.draw(scene,camera,foreground,lens,state,settings,photo);
+    eagle.draw(state,presentation,reduced,figure);
+    composite.draw(scene,view,foreground,lens,state,presentation,capture);
   }
   const backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2';
   return {draw,configure,relight,renderer,adaptResolution,backend,
-    shot:pilot=>({hour:settings.hour,weather:settings.weather,buildings:settings.buildings,
-      seesM:p=>visibleTower(camera,map,settings,pilot,p)}),
+    beginPhoto() {
+      photoCamera=camera.clone();photoBird=settings.bird;
+      photoSettings={...settings,bird:photoBird};
+      photoZoomBase=photoCamera.zoom;
+      composite.invalidate?.();
+      return photoBird;
+    },
+    framePhoto(dx,dy,zoom) {
+      if(!photoCamera) return 1;
+      photoCamera.rotation.order='YXZ';
+      photoCamera.rotation.y-=dx*.004;
+      photoCamera.rotation.x=T.MathUtils.clamp(photoCamera.rotation.x-dy*.004,-1.48,1.48);
+      photoCamera.zoom=T.MathUtils.clamp(photoCamera.zoom*zoom,photoZoomBase*.5,photoZoomBase*3);
+      photoCamera.updateProjectionMatrix();photoCamera.updateMatrixWorld();
+      composite.invalidate?.();
+      return photoCamera.zoom/photoZoomBase;
+    },
+    photoBird(show) {photoBird=show;if(photoSettings) photoSettings.bird=settings.bird&&show;},
+    endPhoto() {photoCamera=null;photoSettings=null;composite.invalidate?.();},
+    shot(pilot) {
+      // Capture the lens at shutter time, not after asynchronous JPEG encoding.
+      const view=(photoCamera??camera).clone(),position={x:pilot.x,z:pilot.z};
+      return {hour:settings.hour,weather:settings.weather,buildings:settings.buildings,
+        seesM:p=>visibleTower(view,map,settings,position,p)};
+    },
     stats:()=>({...relief.stats(),...objects,backend,tier,sculptures:Object.keys(map.models),model:eagle.model,anchor:eagle.anchor(),forest:trees.gpu?'indirect':'instanced',
       trees:trees.visible,...trees.counts,streams:streamsVisible,streets:relief.roads?.segments??0,parcels:map.district?.total??0,patches:count,ratio:renderer.getPixelRatio()*(composite.scale??1),
       outputRatio:renderer.getPixelRatio(),
+      photo:photoCamera?{yaw:photoCamera.rotation.y,pitch:photoCamera.rotation.x,zoom:photoCamera.zoom/photoZoomBase,bird:photoBird}:null,
       aa:taa?'temporal':low?'none':'msaa',settled:!relief.dirty&&!light.dirty&&!composite.dirty}),
     get dirty(){return relief.dirty||light.dirty||!!composite.dirty;}};
 }

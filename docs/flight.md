@@ -45,15 +45,25 @@ the game. Use `?hour=13&weather=clear&tier=high&meter=1` to compare daytime flig
   Select a discovered place to inspect it on the map.
 - Hold `Q` or **Зрение** to highlight updrafts, services, places and named rivers.
   `N` toggles the radar. `[` and `]` step the local clock by half an hour.
-- Space pauses, `P` saves a frame. Click the clock for time, relief exaggeration,
-  weather, visibility and quality. Changing quality restarts the same course.
+- Space pauses; `P` opens the viewfinder. The flight freezes while you drag
+  the camera, zoom with two fingers or buttons, and optionally hide the bird.
+  The shutter creates a JPEG locally; a download link remains available when
+  a WebView blocks automatic downloads. The photo trial scores the actual
+  framed view, not the original flight camera. Closing resumes only a flight
+  that was running before the viewfinder opened.
+  Click the clock for time, relief exaggeration, weather, visibility and quality.
+  Changing quality restarts the same course.
   Use **Сейчас** for current Sochi time; a new flight opened after dark starts
   in daylight unless the URL specifies an hour.
 - On desktop, the compass, gauges and route controls are at the top. Photos,
   journal and map are under the radar at bottom right. On touch screens the
-  radar moves to the upper left; drag on the sky and use the right thumb for
-  **Зрение**, **Быстрее** or **Фигура** (hold for the boosted variant). The
-  clock is next to the help button. The landing prompt appears in range.
+  radar moves to the upper left. Drag the left joystick or the sky to steer;
+  its named direction buttons also support keyboard and switch access. Use
+  the right thumb for **Зрение**, **Быстрее** or **Фигура** (hold for the
+  boosted variant). The clock is next to the help button. The landing prompt
+  appears in range. The game prevents document overscroll on the flight and
+  photo surfaces while allowing map and dialog scrolling. A browser page
+  cannot disable a messenger or operating system's native sheet gestures.
 
 ## Weather and exploration
 
@@ -113,7 +123,7 @@ filters the list. An absent map feature does not imply an absent service.
 | `dive` | Dive over the sea (`S`), then pull up (`W`) below 260 m. |
 | `soar` | Ride slope lift and thermals at Achishkho without flapping or boosting. |
 | `round` | Hold `Z` to circle Fisht Stadium. Stay in the gold annulus (250–2600 m) below 500 m above the stadium. |
-| `photo` | Approach the sea terminal and press `P` within 1.5 km, with its tower visible. Clear weather and 08:00–11:00 earn all three feathers. |
+| `photo` | Approach the sea terminal, open `P` and press the shutter within 1.5 km, with its tower visible in the framed view. Clear weather and 08:00–11:00 earn all three feathers. |
 
 **Вылет дня** rotates at midnight in Sochi (UTC+3) regardless of the simulated
 sky. A successful flight counts once per day; retries can improve the score.
@@ -152,20 +162,52 @@ tree rows. Mapped stems have priority. Most heights and species are estimates;
 unlabelled palm rows are confined to the coastal lowlands. Forest outside
 the surveyed plantings is inferred from land cover, imagery, height and slope.
 
-The sea terminal, Akhun tower, Sirius Arena, Iceberg and Shayba are
-modelled in [Sculta](https://github.com/wrong-nebula/sculta). The three rink
-outlines and heights come from OSM. Fisht Stadium, the Bolshoy dome and
-the cauldron and fountain use dedicated procedural meshes. Small craft,
-cars, balconies and palms use four more Sculta meshes with instancing.
-The positions of boats and cars are illustrative, fitted to mapped piers
-and parking areas. The checked-in `scenery.bin` is 150,126 bytes and
-requires no generator at runtime. If it cannot be decoded, the game retains
-procedural landmarks and ordinary rink extrusions.
+The sea terminal, Sochi railway station, MoreMall, Akhun tower, Sirius Arena,
+Iceberg and Shayba are modelled in [Sculta](https://github.com/wrong-nebula/sculta).
+MoreMall and the three rink outlines and heights come from OSM; the station
+uses mapped component footprints, a 55 m spire and photographic architectural
+references. These are game-optimised interpretations, not photogrammetry.
+Fisht Stadium, the Bolshoy dome and the cauldron and fountain use dedicated
+procedural meshes. Small craft, cars, balconies and palms use four more
+Sculta meshes with instancing. The positions of boats and cars are
+illustrative, fitted to mapped piers and parking areas. The checked-in
+`scenery.bin` is 287,884 bytes and requires no generator at runtime. If it
+cannot be decoded, the game retains procedural landmarks and ordinary rink
+extrusions. Station wings and spire have separate flight-clearance envelopes.
+
+The local railway layer uses 1,012 OSM `railway=rail` ways in the approximate
+Greater Sochi corridor. Three illustrative train patterns call at 38 distinct
+named stops (40 stop entries, counting Adler in each pattern):
+Magri–Psou, Adler–Rosa Khutor, and Adler–the airport. Trains dwell for
+25 seconds and depart at roughly 1.5–3 minute intervals on the simulation
+clock. This separate clock starts at the selected sky hour, advances in real
+flight time and pauses with the game; it does not follow the accelerated
+24-minute day/night cycle. It can be reset by changing the sky hour. None of
+these timings represents real railway operations.
+
+**Железная дорога** in the clock settings controls rails and trains independently
+of ordinary roads, and the same setting is available as **Ж/д слой** on the
+map. The map shows stations and moving train markers from the same route
+positions as the 3D scene; broken outlines indicate tunnels. Opening the map
+starts a separate ×20 preview from the current train time (paused by default
+when reduced motion is requested). **Пауза поездов** freezes this preview;
+it never advances the paused flight's clock. In active flight, the mini-map
+and 3D scene use the flight clock instead. Electrification and service-track
+tags affect the presentation; catenary supports are illustrative, not mapped
+pole locations.
+
+This is an initial visual simulation, not a signalling or dispatch system:
+service is currently in the listed directions only, and shared track conflicts
+are not modelled. Tunnels hide tracks and trains in the 3D view; on the map
+they use dashed outlines. Bridge heights are approximated over the DEM. The
+geometry and schedule are optional: if
+`railways.json` cannot be read, the rest of the flight remains usable. Rebuild
+the data from the same local OSM extract with `scripts/sochi-railways.py`.
 
 The [regional gazetteer](../apps/web/prototypes/polet/atlas.json) contains
 15,549 named OpenStreetMap features from the southern and North Caucasus
-federal districts and Georgia. Together with 22 additional flight landmarks
-the atlas lists 4,876 settlements, 8,831 sights and 1,864 infrastructure
+federal districts and Georgia. Together with 24 additional flight landmarks
+the atlas lists 4,876 settlements, 8,831 sights and 1,866 infrastructure
 features. Coverage elsewhere in the 400 km disc is limited to the built-in
 landmarks. The [build guide](../infra/shared/README.md#flight-build) explains
 how to refresh the ODbL extract.
@@ -206,6 +248,10 @@ the nearest settlement's search radius, not municipal inventories.
   Empty GPU tile atlases have no full-sized CPU mirror. Three colour-ring
   slot tables use uniform arrays, leaving room under the 16 sampled-texture
   limit. The two ground materials share a texture array with separate mipmaps.
+  For four samples inside the same fully resident tile, the CPU interpolates
+  the fine grid directly; partially faded tiles, missing neighbours and seams
+  still use the per-tap coarse fallback. Building-neighbourhood radii use
+  squared distance comparisons instead of square roots.
 - `cdlodMesh.js` morphs a quadtree mesh. The high tier computes slope,
   eight skyline angles and lighting in moving 32 km and 224 km windows.
   `surface.js` reconstructs edges from signed distances in lossless RGBA
@@ -276,12 +322,30 @@ pnpm exec eslint apps/web/lib/flight apps/web/lib/airway.ts apps/web/prototypes/
 python -m pip install pytest playwright
 python -m pytest scripts/tests -q
 python -X utf8 scripts/flight-smoke.py http://127.0.0.1:3001/ --shots out/checks
+python -X utf8 scripts/flight-mobile-smoke.py http://127.0.0.1:3001/ --shots out/checks/mobile
+python -X utf8 scripts/flight-mobile-bench.py http://127.0.0.1:3001/ out/checks/mobile-bench
+node --experimental-default-type=module scripts/flight-landmarks-smoke.mjs out/flight-landmarks
+node --experimental-default-type=module scripts/flight-railway-smoke.mjs out/flight-landmarks
+python -X utf8 scripts/flight-railway-browser-smoke.py http://127.0.0.1:3001/
+python -X utf8 scripts/flight-railway-browser-smoke.py http://127.0.0.1:3001/ --backend webgpu
+python -X utf8 scripts/flight-railway-mobile-smoke.py http://127.0.0.1:3001/
 ```
 
 The full suite has 24 scenarios, using a fresh context per case and restarting
 Chrome after six cases to bound GPU retention. `--cases lowpass highrise avenues`
 checks a low start at the spire at four relief scales, a forced dive towards a
 96 m apartment block and the WebGL 2 planting layer and map.
+The separate mobile check exercises five viewport sizes, two-finger boost,
+joystick cancellation and keyboard access, dialog scrolling, and photo drag,
+pinch, pause and JPEG export. The mobile benchmark runs one emulated viewport
+at a time on the host hardware; it is not a physical-phone measurement.
+The landmark check uses a built standalone directory and tests loaded and
+missing meshes, the station and mall envelopes, OSM proxy replacement and
+atlas categories.
+The railway checks exercise mapped routes, station dwell and departure,
+bridge/tunnel/electrification tags, independently controlled roads and rails,
+map-to-scene synchronization, preview pause, five emulated map sizes, reduced
+motion, and graceful operation when the optional data is absent.
 `--cases summit low` also works against a compact build. `--cases crossing`
 flies all six beacons to Mozdok at ×32 with boost, sampling peak height,
 clearance, daylight, weather, explored area, request concurrency and failed

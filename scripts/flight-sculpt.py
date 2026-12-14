@@ -29,6 +29,10 @@ PALETTE = {
     "balustrade": "8b9b9f", "concrete": "dbd8cb", "granite": "a4a298",
     "bark": "846544", "husk": "604328", "frond": "536634", "fern": "758242", "leaf": "344d26",
     "aluminium": "c0c6c8", "zinc": "969da4", "snow": "e3e5e3", "curtain": "708697",
+    "railwhite": "e7dfc9", "raildark": "263238", "railroof": "98999a",
+    "mallwhite": "dfe2df", "mallframe": "616c70", "mallglass": "466b7b",
+    "mallblue": "365884", "mallaqua": "75aeb8", "mallgreen": "8ca94f",
+    "mallred": "a84654", "mallorange": "e4a857",
 }
 
 
@@ -210,6 +214,159 @@ def palm(m):
         m.part(f"loft({rings},segs=8) | rot(0,90,0)", pigment, (0, 0, 6.62+.51*pitch), rotation=i*137.5)
 
 
+def railway(m):
+    """Sochi station, model origin at the clock tower; local X runs along the station.
+
+    The OSM station components extend approximately X=-94..52, Y=-46..0 m.
+    Local +Y faces the city square; the opposite facade faces the platforms.
+    Measured references give a 55 m spire and a 5 m clock diameter.
+    """
+    m.box((146, 8.2, 15), (-21, -42, 3.5), "stone")
+    m.box((146, 7.5, 15), (-21, -4.25, 3.5), "stone")
+    # The upper cream storeys are separate from the sandstone foundations.
+    for y, depth in ((-42, 8.2), (-4.25, 7.5)):
+        m.box((146, depth, 8.8), (-21, y, 6.2), "railwhite")
+        for z, thick in ((1.85, .44), (10.4, .45), (11.15, .55)):
+            m.box((147, depth+.9, thick), (-21, y, z), "trim")
+        m.roof(-21, y, 11.4, 146.6, depth+.7, 1.5, 2.8, "railroof")
+    for x, width in ((-90, 8), (-59, 7), (-5, 7), (45, 14)):
+        m.box((width, 33.8, 14.8), (x, -23.2, 3.5), "stone")
+        m.box((width, 33.8, 8.8), (x, -23.2, 6.2), "railwhite")
+        m.box((width+.6, 34.3, .46), (x, -23.2, 10.65), "trim")
+        roof = "loft([(0,[(-17,-5),(17,-5),(17,5),(-17,5)]),(1.5,[(-14,-.12),(14,-.12),(14,.12),(-14,.12)])])"
+        m.part(roof+" | rot(0,0,90)", "railroof", (x, -23.2, 11))
+    # Three open courts retain the complex's characteristic aerial silhouette.
+    for x, length in ((-74, 20), (-32, 45), (19, 34)):
+        m.box((length, 28, .18), (x, -23, .2), "ashlar")
+        m.part("cyl(2.8,.22,segs=18,z0=.3)", "granite", (x, -23, 0))
+        m.part("cyl(2.15,.12,segs=18,z0=.54)", "mallglass", (x, -23, 0))
+    # Deep, rhythmic arcades on the city and platform facades.
+    for y, sign in ((-.48, 1), (-46.12, -1)):
+        for k in range(17):
+            x = -87+k*8.15
+            if abs(x) < 8 and sign == 1:
+                continue
+            m.box((4.65, .14, 5.3), (x, y+sign*.09, 5.25), "raildark")
+            m.part("cyl(2.325,.14,segs=20,axis=y)", "raildark", (x, y+sign*.09, 7.9))
+            m.box((.42, .34, 8.65), (x-2.86, y+sign*.15, 5.6), "trim")
+            m.box((5.72, .4, .33), (x, y+sign*.18, 2.5), "ashlar")
+        m.box((146.8, .38, .56), (-21, y+sign*.18, 10.35), "trim")
+        m.box((146.8, .48, .3), (-21, y+sign*.18, 11.25), "ashlar")
+        for k in range(24):
+            m.part("revolve([(.21,0),(.3,.34),(.17,.8),(.09,1.3)],segs=8)",
+                   "trim", (-90+k*6, y+sign*.08, 11.4))
+    # Tall square shaft, the clock faces, lantern, corner finials and spire.
+    m.box((11.2, 11.2, 38), (0, 0, 17), "railwhite")
+    for z, width, height in ((.8, 12, .8), (26.1, 11.7, .35), (36.8, 12, .55), (38, 13, .8)):
+        m.box((width, width, height), (0, 0, z), "trim")
+    for rotation in (0, 90, 180, 270):
+        for z in (5, 12, 19, 25):
+            m.box((.45, .13, 2.2), (0, -5.67, z), "raildark", rotation=rotation)
+        m.part("cyl(2.78,.24,segs=32,axis=y)", "trim", (0, -5.73, 31.7), rotation=rotation)
+        m.part("cyl(2.50,.27,segs=32,axis=y)", "raildark", (0, -5.89, 31.7), rotation=rotation)
+        m.part("cyl(.45,.30,segs=16,axis=y)", "trim", (0, -6.05, 31.7), rotation=rotation)
+        for tick in range(12):
+            theta = tick*math.pi/6
+            m.part("cyl(.115,.18,segs=8,axis=y)", "trim",
+                   (2.05*math.sin(theta), -6.1, 31.7+2.05*math.cos(theta)), rotation=rotation)
+        m.box((.15, .2, 1.45), (0, -6.08, 32.25), "trim", rotation=rotation)
+        m.box((1.05, .2, .15), (.45, -6.08, 31.7), "trim", rotation=rotation)
+        m.part("revolve([(.40,0),(.31,.6),(.2,1.4),(.05,2)],segs=8)",
+               "trim", (5.65, 5.65, 38.3), rotation=rotation)
+    m.part("revolve([(2.95,38.2),(2.95,38.7),(2.45,39.1)],segs=16)", "trim")
+    for i in range(8):
+        a = i*math.tau/8
+        m.part("cyl(.14,4.7,segs=8,z0=39)", "trim", (2.1*math.cos(a), 2.1*math.sin(a), 0))
+    m.part("cone(2.9,2.1,.7,segs=16) | align_z0(43.6)", "trim")
+    m.part("cone(2.1,.2,1.2,segs=16) | align_z0(44.3)", "railroof")
+    m.part("cone(.21,.08,8.9,segs=12) | align_z0(45.5)", "ashlar")
+    m.part("sphere(.48,segs=10)", "gold", (0, 0, 54.45))
+    star = [(round(math.cos(i*math.pi/5)*(1.05 if i%2 == 0 else .44), 4),
+             round(math.sin(i*math.pi/5)*(1.05 if i%2 == 0 else .44), 4)) for i in range(10)]
+    for angle in (0, 90):
+        m.part(f"extrude2d({star},-.09,.09) | rot(90,0,0)", "gold", (0, 0, 54.45), rotation=angle)
+
+
+MALL = (147390863, "moremall", 39.732027, 43.606219)
+
+
+def moremall(m, plan):
+    """OSM outline and contemporary riverfront cladding; no photographic textures."""
+    xy, height = plan
+    points = [(round(x, 2), round(y, 2)) for x, y in xy]
+    m.part(f"extrude2d({points},-10,{height-3.3:.2f})", "mallwhite")
+    m.part(f"extrude2d({[(round(x*.997,2),round(y*.997,2)) for x,y in points]},"
+           f"{height-3.3:.2f},{height-2.9:.2f})", "aluminium")
+    edges = []
+    for p, q in zip(points, points[1:]+points[:1]):
+        dx, dy = q[0]-p[0], q[1]-p[1]
+        length = math.hypot(dx, dy)
+        if length < 10:
+            continue
+        angle = math.degrees(math.atan2(dy, dx))
+        nx, ny = dy/length, -dx/length  # clockwise normal of the CCW outline
+        edges.append((length, p, q, angle, nx, ny))
+        def segment(shape, colour, t, z, offset=.16):
+            x, y = p[0]+dx*t+nx*offset, p[1]+dy*t+ny*offset
+            m.part(f"{shape} | rot(0,0,{angle:.3f})", colour, (round(x,3), round(y,3), z))
+        for z in (2, 9.2, 21.5):
+            segment(f"box({length:.2f},.35,.4)", "mallframe", .5, z)
+        count = max(1, round(length/12))
+        step = length/count
+        for i in range(count):
+            t = (i+.5)/count
+            segment(f"box({step*.81:.2f},.20,7.5)", "mallglass" if i%3==0 else "snow", t, 16.4)
+            segment(f"box(.33,.32,19)", "mallframe", i/count, 11.3)
+            # Graphic triangles echo the red/blue/green facade without
+            # embedding any third-party advertising or brand artwork.
+            colour = ["mallred", "mallblue", "mallgreen", "mallaqua"][(i//3)%4]
+            triangle = [(round(-step*.40,2),0),(round(step*.40,2),0),(0,4.2)]
+            segment(f"extrude2d({triangle},-.06,.06) | rot(90,0,0)", colour, t, 4.7, .22)
+    # Main river-facing edge is the longest surveyed side.
+    length, p, q, angle, nx, ny = max(edges)
+    dx, dy = q[0]-p[0], q[1]-p[1]
+    cx, cy = p[0]+dx*.51+nx*.8, p[1]+dy*.51+ny*.8
+    def atfront(shape, colour, x, z, out=0):
+        a = math.radians(angle)
+        tx, ty = math.cos(a), math.sin(a)
+        m.part(f"{shape} | rot(0,0,{angle:.3f})", colour,
+               (round(cx+tx*x+nx*out,3), round(cy+ty*x+ny*out,3), z))
+    atfront("box(29,.8,17.5)", "raildark", 0, 12.6)
+    atfront("box(23,.18,7)", "mallglass", 0, 6.3, .54)
+    atfront("box(25,.2,.4)", "aluminium", 0, 10.0, .66)
+    for x in (-9,-6,-3,0,3,6,9):
+        atfront("box(.18,.22,6.6)", "aluminium", x, 6.3, .68)
+    # The bright, multi-coloured M emblem uses original simple geometry,
+    # rather than republishing a third-party image or advertising banner.
+    for x, colour, sign in ((-4,"mallorange",1),(-1,"mallgreen",-1),(2,"mallaqua",1)):
+        path=[(x,-.15,0),(x+1.6,-.15,2.5*sign),(x+3.2,-.15,0)]
+        atfront(f"tube({path},r=.30)", colour, 0, 19.2, .95)
+    # Simple geometric Cyrillic lettering, created here rather than copying
+    # a logo or using Sculta's ASCII-only built-in font.
+    glyphs = {
+        "М": [((0,0),(0,2)),((0,2),(.8,.85)),((.8,.85),(1.6,2)),((1.6,2),(1.6,0))],
+        "О": [((0,0),(0,2)),((0,2),(1.5,2)),((1.5,2),(1.5,0)),((1.5,0),(0,0))],
+        "Р": [((0,0),(0,2)),((0,2),(1.4,2)),((1.4,2),(1.4,1)),((1.4,1),(0,1))],
+        "Е": [((0,0),(0,2)),((0,2),(1.4,2)),((0,1),(1.1,1)),((0,0),(1.4,0))],
+        "Л": [((0,0),(.38,2)),((.38,2),(1.5,2)),((1.5,2),(1.5,0))],
+    }
+    for i, char in enumerate("МОРЕМОЛЛ"):
+        for (x1,z1),(x2,z2) in glyphs[char]:
+            path=[(round(-8.1+i*2.15+x1,3),-.15,z1),
+                  (round(-8.1+i*2.15+x2,3),-.15,z2)]
+            atfront(f"tube({path},r=.13)", "mallaqua", 0, 13.2, 1)
+    # Three long glass roof lights, held beneath the published overall height.
+    for y in (-30,-6,18):
+        a = math.radians(74.15)
+        x0, y0 = -y*math.sin(a), y*math.cos(a)
+        roof = "loft([(0,[(-130,-5),(130,-5),(130,5),(-130,5)]),(3.1,[(-126,-2),(126,-2),(126,2),(-126,2)])])"
+        m.part(roof+" | rot(0,0,74.15)", "mallglass", (round(x0,3),round(y0,3),height-3.1))
+        for j in range(18):
+            x = -120+j*14
+            m.part("box(.24,10.5,.18) | rot(0,0,74.15)", "aluminium",
+                   (round(x0+x*math.cos(a),3),round(y0+x*math.sin(a),3),height-1.42))
+
+
 # OSM building ways, centred at the corresponding city.bin anchors. Keep
 # the surveyed rounded corners and the scalloped outline of the Iceberg.
 ARENAS = {
@@ -225,9 +382,9 @@ class Arenas(osmium.SimpleHandler):
         self.plans = {}
 
     def way(self, way):
-        if way.id not in ARENAS:
+        if way.id not in ARENAS and way.id != MALL[0]:
             return
-        name, lng, lat = ARENAS[way.id]
+        name, lng, lat = ARENAS[way.id] if way.id in ARENAS else MALL[1:]
         east = 111320 * math.cos(math.radians(43.7))
         # Sculta is Z up with +Y north; glTF export turns north into -Z.
         xy = [((n.lon-lng)*east, (n.lat-lat)*111132) for n in way.nodes][:-1]
@@ -318,7 +475,8 @@ def bake(name, create):
             mat = doc["materials"][prim["material"]]
             rgb = mat["pbrMetallicRoughness"]["baseColorFactor"][:3]
             light = {"lamp": 255, "gold": 74, "glass": 38, "window": 69,
-                     "tail": 112, "curtain": 128}.get(mat["name"], 0)
+                     "tail": 112, "curtain": 128, "mallglass": 48,
+                     "mallblue": 28, "mallaqua": 28}.get(mat["name"], 0)
             quantised = np.rint(pos*100).astype("<i2")
             # A narrow blade tip can collapse when snapped to centimetres.
             a, b, c = quantised.astype(np.int64)[ix.reshape(-1, 3)].transpose(1, 0, 2)
@@ -342,6 +500,8 @@ if __name__ == "__main__":
     parts = [bake(f.__name__, f) for f in assets]
     for name, _, _ in ARENAS.values():
         parts.append(bake(name, lambda m: arena(m, name, venues.plans[name])))
+    parts.append(bake("railway", railway))
+    parts.append(bake("moremall", lambda m: moremall(m, venues.plans["moremall"])))
     packed = zlib.compress(b"SC01" + b"".join(parts), 9)
     LIBRARY.write_bytes(packed)
     print(len(packed), "bytes")

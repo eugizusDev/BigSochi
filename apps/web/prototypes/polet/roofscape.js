@@ -19,10 +19,10 @@ export function roofscape(scene,map,cube,u) {
     mesh.setMatrixAt(count,matrix);
     mesh.setColorAt(count++,colour.set(paint));
   }
-  function trim({x,z,w,d,top,angle,i,plant,dist}) {
-    const metres=data.getUint8(i+12);
-    const use=map.district?.front(i)??0;
-    const loggias=balconies&&metres>=15&&dist<.62**2&&(use===3||(use<4&&i%56!==0));
+  function trim({x,z,w,d,top,angle,i,plant,dist,shape,home}) {
+    const metres=home?home.floors*3.1:data.getUint8(i+12);
+    const use=home?2:map.district?.front(i)??0;
+    const loggias=balconies&&!home?.frames&&metres>=15&&dist<.62**2&&(use===3||(use<4&&i%56!==0));
     const rim=(a,b,c,e)=>{
       const span=Math.hypot(c-a,e-b);
       if(span<.001) return;
@@ -40,8 +40,8 @@ export function roofscape(scene,map,cube,u) {
         }
       }
     };
-    if(outlines.has(i)) {
-      const points=outlines.read(i);
+    if(shape||outlines.has(i)) {
+      const points=shape??outlines.read(i);
       let a=points.at(-1);
       for(const b of points) {rim(a.x,a.y,b.x,b.y);a=b;}
     } else {
@@ -77,7 +77,12 @@ export function roofscape(scene,map,cube,u) {
     };
     for(const b of buckets.values()) {
       if(!b.block||Math.abs(b.x-eye.x)>2.12||Math.abs(b.z-eye.z)>2.12) continue;
-      for(const p of b.complex) add(p.i,p.x,p.z,p.top,p.plant);
+      for(const p of b.complex) {
+        if(p.podium) continue;
+        if(!p.home) {add(p.i,p.x,p.z,p.top,p.plant);continue;}
+        const dist=(p.x-eye.x)**2+(p.z-eye.z)**2+(p.top-eye.y)**2;
+        if(dist<1.12**2) sites.push({...p,i:p.home.id,angle:-p.home.angle,dist});
+      }
       const a=b.block.instanceMatrix.array;
       for(let j=0;j<b.rows.length;j++) {
         const k=16*j;

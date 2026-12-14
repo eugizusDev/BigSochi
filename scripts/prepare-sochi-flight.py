@@ -100,6 +100,7 @@ def version_app(output: Path) -> None:
     digest = hashlib.sha256((output / "atlas.json").read_bytes())
     digest.update((output / "survey.bin").read_bytes())
     digest.update((output / "scenery.bin").read_bytes())
+    digest.update((output / "railways.json").read_bytes())
     for file in [*files, *sorted(output.glob("material-*.webp"))]:
         digest.update(file.read_bytes())
     version = digest.hexdigest()[:12]
@@ -108,7 +109,7 @@ def version_app(output: Path) -> None:
         if file.name == "index.html" and (output / "district.bin").is_file():
             district = hashlib.sha256((output / "district.bin").read_bytes()).hexdigest()[:12]
             source = source.replace('<html lang="ru">', f'<html lang="ru" data-district="{district}">')
-        source = re.sub(r"""(['"]\.\.?/(?:[\w./-]+\.(?:js|css)|material-[\w-]+\.webp|atlas\.json|survey\.bin|scenery\.bin))(?=['"])""", rf"\1?v={version}", source)
+        source = re.sub(r"""(['"]\.\.?/(?:[\w./-]+\.(?:js|css)|material-[\w-]+\.webp|atlas\.json|railways\.json|survey\.bin|scenery\.bin))(?=['"])""", rf"\1?v={version}", source)
         file.write_text(source, encoding="utf-8", newline="\n")
 
 
@@ -191,7 +192,7 @@ def main() -> None:
     survey = (WEB / "prototypes/polet/survey.json").read_bytes()
     (output / "survey.bin").write_bytes(zlib.compress(survey, 9))
     for file in (WEB / "prototypes/polet").iterdir():
-        if file.suffix in {".js", ".css", ".html"} or file.name in {"atlas.json", "scenery.bin"} or file.match("material-*.webp"):
+        if file.suffix in {".js", ".css", ".html"} or file.name in {"atlas.json", "scenery.bin", "railways.json"} or file.match("material-*.webp"):
             shutil.copyfile(file, output / file.name)
     # One implementation of point interpolation for the map and the flight.
     compile_js = """

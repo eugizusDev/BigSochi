@@ -15,6 +15,7 @@ import { solarHour, weatherAt } from './flight/weather.js';
 import { catalogue, exploration } from './exploration.js';
 import { surveyData } from './survey.js';
 import { compass, holdAction } from './instruments.js';
+import { photoMode } from './photo.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
@@ -75,10 +76,18 @@ function setupInput(game) {
   const shortcuts=new Map([['KeyJ','journal'],['KeyM','editor'],['KeyP','photo'],['KeyR','roll'],['KeyF','figure'],
     ['KeyE','land'],['KeyV','changeView'],['Space','play'],['KeyT','follow'],['KeyN','toggleRadar'],['KeyG','warp']]);
   let origin=null,offset=stick(0,0,1);
-  const joystick=$('stick');
-  const release=()=>{origin=null;offset=stick(0,0,1);joystick.hidden=true;};
+  const joystick=$('stick'),control=$('flightStick'),thumb=control.querySelector('i');
+  const release=()=>{
+    origin=null;offset=stick(0,0,1);joystick.hidden=true;
+    control.classList.remove('active');thumb.style.transform='';
+  };
+  // iOS WebViews may still scroll the document on a drag even when its
+  // canvas uses touch-action. Dialogs retain their own scrolling and inputs.
+  document.addEventListener('touchmove',e=>{
+    if(!$('panel').open&&e.cancelable) e.preventDefault();
+  },{passive:false});
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||$('panel').open) return;
+    if(e.ctrlKey||e.altKey||e.metaKey||$('panel').open||$('photoMode').open) return;
     if(e.code==='BracketLeft'||e.code==='BracketRight') {
       e.preventDefault();
       $('hour').value=(Number($('hour').value)+(e.code==='BracketRight'?.5:23.5))%24;
@@ -96,9 +105,9 @@ function setupInput(game) {
   });
   window.addEventListener('keyup',e=>held.delete(e.code));
   pad.onpointerdown=e=>{
-    if(origin) return;
+    if(origin||e.button!==0) return;
     pad.setPointerCapture(e.pointerId);
-    origin={x:e.clientX,y:e.clientY,id:e.pointerId};
+    origin={x:e.clientX,y:e.clientY,id:e.pointerId,pad};
     joystick.hidden=e.pointerType==='mouse'||game.mode!=='flying';
     joystick.style.transform=`translate(${origin.x}px,${origin.y}px)`;
     joystick.firstChild.style.transform='';
@@ -111,6 +120,55 @@ function setupInput(game) {
     joystick.firstChild.style.transform=`translate(${x/radius}px,${y/radius}px)`;
   };
   pad.onlostpointercapture=e=>{if(e.pointerId===origin?.id) release();};
+  function steer(e) {
+    if(origin?.id!==e.pointerId||origin.pad!==control) return;
+    const x=e.clientX-origin.x,y=e.clientY-origin.y;
+    offset=stick(x,y,origin.radius);
+    const radius=Math.max(1,Math.hypot(x,y)/origin.radius);
+    thumb.style.transform=`translate(${x/radius}px,${y/radius}px)`;
+  }
+  control.onpointerdown=e=>{
+    if(origin||e.button!==0||game.mode!=='flying') return;
+    const box=control.getBoundingClientRect();
+    origin={x:box.left+box.width/2,y:box.top+box.height/2,id:e.pointerId,pad:control,radius:(box.width-40)/2};
+    control.setPointerCapture(e.pointerId);
+    control.classList.add('active');
+    steer(e);
+    e.preventDefault();
+  };
+  control.onpointermove=steer;
+  control.onpointerup=control.onpointercancel=control.onlostpointercapture=e=>{
+    if(e.pointerId===origin?.id) release();
+  };
+  control.oncontextmenu=e=>e.preventDefault();
+  // The four directions are real buttons for keyboard and switch/screen-reader
+  // users, not only a canvas gesture. Hold Enter or Space; a synthetic click
+  // performs a short movement. Touch dragging keeps the analogue Yaraltay input.
+  let pulse;
+  for(const arrow of control.querySelectorAll('[data-steer]')) {
+    const vector={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[arrow.dataset.steer];
+    const press=()=>{
+      if(game.mode!=='flying'||origin) return;
+      clearTimeout(pulse);
+      offset=stick(...vector,1);
+      thumb.style.transform=`translate(${vector[0]*22}px,${vector[1]*22}px)`;
+      control.classList.add('active');
+    };
+    arrow.addEventListener('keydown',e=>{
+      if(!['Enter',' '].includes(e.key)) return;
+      e.preventDefault();e.stopPropagation();
+      if(!e.repeat) press();
+    });
+    arrow.addEventListener('keyup',e=>{
+      if(!['Enter',' '].includes(e.key)) return;
+      e.preventDefault();e.stopPropagation();release();
+    });
+    arrow.addEventListener('blur',()=>{if(!origin) release();});
+    arrow.addEventListener('click',e=>{
+      if(e.detail||game.mode!=='flying') return;
+      press();pulse=setTimeout(release,400);
+    });
+  }
   const button=id=>holdAction($(id),()=>held.add(id),()=>held.delete(id));
   let figureTimer;
   const figure=$('figure');
@@ -126,7 +184,7 @@ function setupInput(game) {
     clearTimeout(figureTimer);figureTimer=null;
   });
   const resets=[button('boost'),button('sight'),trigger];
-  const clear=()=>{held.clear();release();resets.forEach(reset=>reset());};
+  const clear=()=>{clearTimeout(pulse);held.clear();release();resets.forEach(reset=>reset());};
   $('toggleRadar').onclick=()=>{
     $('radar').hidden=!$('radar').hidden;
     $('toggleRadar').setAttribute('aria-pressed',String(!$('radar').hidden));
@@ -514,13 +572,7 @@ function animate(world,state,map) {
     state.dirty=true;
     return world.renderer.domElement;
   };
-  $('photo').onclick=()=>{
-    const link=document.createElement('a');
-    link.download=`sochi-${Date.now()}.jpg`;
-    link.href=state.frame().toDataURL('image/jpeg',.94);
-    link.click();
-    if(state.course.trial?.id==='photo') state.book.photograph(state,world.shot(state.pilot));
-  };
+  photoMode(state,world,reduced);
   let last=0,hud=0,since=0,frames=0,fps=0;
   window.addEventListener('resize',()=>{state.dirty=true;});
   world.renderer.onDeviceLost=()=>{
@@ -538,7 +590,7 @@ function animate(world,state,map) {
       simulate(state,dt);
     }
     if(state.dirty||time-hud>120) {state.updateHUD();hud=time;}
-    world.draw(state,reduced,false,dt);state.dirty=false;
+    world.draw(state,reduced,$('photoMode').open,dt,false);state.dirty=false;
     if(measure) {
       frames++;
       if(time-since>1000) {fps=Math.round(frames*1000/(time-since));since=time;frames=0;}
@@ -555,7 +607,8 @@ function animate(world,state,map) {
         pace:state.pace,misses:state.misses,returning:state.auto&&state.nav.returning,
         hour:state.hour,weather:state.weather,
         area:state.atlas.area.count,visited:state.atlas.found.size,sites:state.atlas.places.length,
-        radius:kmFromSochi(unproject(pilot)),mode:state.mode,beacons:state.index,trip:state.course.id};
+        radius:kmFromSochi(unproject(pilot)),mode:state.mode,beacons:state.index,trip:state.course.id,
+        control:state.controls.input()};
       $('meter').textContent=`${stats.backend} · ${fps} fps · ${stats.resident} тайлов · ${stats.patches} участков`;
     }
   });
@@ -601,6 +654,15 @@ async function boot() {
   $('play').disabled=$('reset').disabled=false;
   $('backend').textContent=`${world.backend} · ${tier==='high'?'Высокое качество':'Экономный режим'}`;
   let skyTime=0,frontTime=0,lastSky=0,startHour=Number($('hour').value);
+  state.railSeconds=startHour*3600;
+  let trainMinute=-1;
+  function trainClock() {
+    const minute=Math.floor(((state.railSeconds/60)%1440+1440)%1440);
+    if(minute!==trainMinute) {
+      trainMinute=minute;
+      $('railClock').textContent=timer(minute);
+    }
+  }
   const labels=new Map([...$('weather').options].map(o=>[o.value,o.textContent]));
   function sky() {
     state.hour=solarHour(startHour,skyTime);
@@ -616,6 +678,8 @@ async function boot() {
   }
   state.tickSky=dt=>{
     state.skyClock+=dt;
+    state.railSeconds+=dt;
+    trainClock();
     if(!$('cycle').checked&&$('weather').value!=='auto') return;
     if($('cycle').checked) skyTime+=dt;
     if($('weather').value==='auto') frontTime+=dt;
@@ -628,6 +692,8 @@ async function boot() {
     if(event?.target===$('hour')) {
       $('cycle').checked=false;
       skyTime=0;startHour=Number($('hour').value);
+      state.railSeconds=startHour*3600;
+      trainClock();
     }
     if(event?.target===$('weather')) frontTime=0;
     const options={...sky(),scale:Number($('scale').value),
@@ -643,7 +709,7 @@ async function boot() {
   $('hour').onchange=()=>updateLink(state.course);
   $('now').onclick=()=>{$('hour').value=sochiHour();configure({target:$('hour')});};
   for(const name of ['weather','cycle','scale','camera','surface',...layerControls]) $(name).onchange=configure;
-  configure();animate(world,state,map);
+  trainClock();configure();animate(world,state,map);
 }
 boot().catch(error=>{
   $('readout').textContent='Не удалось загрузить рельеф. Проверьте подключение и поддержку WebGPU или WebGL 2.';

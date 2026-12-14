@@ -1,10 +1,11 @@
 * { box-sizing: border-box }
 :root { color-scheme: dark; font: 15px/1.45 var(--font-text,system-ui,sans-serif); --ink: #142831; --sun: #ffda91; --glass: #09222ce0 }
-body { margin: 0; color: #fffaf0; background: #09222c; overflow: hidden }
+html,body { height:100%; overflow:hidden; overscroll-behavior:none }
+body { margin: 0; color: #fffaf0; background: #09222c }
 #view, main, main::before { position: fixed; inset: 0 }
-#view { touch-action: none; cursor: grab; background: linear-gradient(#529aba,#15373d) }
+#view { touch-action: none; cursor: grab; background: linear-gradient(#529aba,#15373d); -webkit-touch-callout:none }
 #view:active { cursor: grabbing }
-main { pointer-events:none; --pad:16px; --left:calc(var(--pad) + env(safe-area-inset-left)); --right:calc(var(--pad) + env(safe-area-inset-right)); --bottom:calc(var(--pad) + env(safe-area-inset-bottom)); --top:calc(var(--pad) + env(safe-area-inset-top)); --glass:#071a29b8 }
+main { pointer-events:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; --pad:16px; --left:calc(var(--pad) + env(safe-area-inset-left)); --right:calc(var(--pad) + env(safe-area-inset-right)); --bottom:calc(var(--pad) + env(safe-area-inset-bottom)); --top:calc(var(--pad) + env(safe-area-inset-top)); --glass:#071a29b8 }
 main::before { content:''; background:linear-gradient(#07253438,transparent 27%,transparent 78%,#06283370); z-index:-1 }
 body:not([data-state=flying]) main::before { background:linear-gradient(100deg,#062233a6,transparent 65%),linear-gradient(transparent 65%,#06283391) }
 canvas { display: block; width: 100%; height: 100% }
@@ -40,6 +41,7 @@ nav { position:absolute; bottom:var(--bottom); right:var(--right) }
 #help,#changeView,#aim { position:absolute; bottom:var(--bottom); left:var(--left) }
 #changeView { width:44px; padding:0; left:calc(var(--left) + 52px) }
 #aim { left:calc(var(--left) + 104px) }
+body.free #aim { display:none }
 #land { position:absolute; left:50%; bottom:calc(var(--bottom) + 20px); transform:translateX(-50%); min-height:52px; border:1.5px solid var(--sun); color:var(--sun); font-size:16px; padding:0 28px }
 #land:not(:disabled)::after { content:'(E)' }
 body.perched #changeView { left:calc(50% + 110px); bottom:calc(var(--bottom) + 64px) }
@@ -82,8 +84,26 @@ body.trial[data-state=ready] h1 { font-size:clamp(30px,4.2vw,58px) }
 #discovery { min-width:0; font-size:13px; color:#bcffde; font-weight:650; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 #stick { position:absolute; top:0; left:0; width:144px; height:144px; margin:-72px; border-radius:50%; background:#071e362a; border:1px solid #fff9 }
 #stick i { position:absolute; top:50%; left:50%; width:56px; height:56px; margin:-28px; border-radius:50%; background:#ffda9140; border:1px solid var(--sun) }
+#flightStick { display:none; position:absolute; left:calc(var(--left) + 6px); bottom:calc(var(--bottom) + 90px); width:104px; height:104px; border:1px solid #fff9; border-radius:50%; background:#071a2999; box-shadow:0 4px 20px #071a2944; touch-action:none; pointer-events:auto; -webkit-touch-callout:none }
+#flightStick::before { content:''; position:absolute; inset:16px; border:1px solid #ffffff36; border-radius:50%; pointer-events:none }
+#flightStick button:not([hidden]) { position:absolute; width:44px; height:44px; min-height:44px; padding:0; border:0; background:transparent; color:#fff9; font-size:10px; touch-action:none }
+#flightStick [data-steer=up] { top:0; left:30px }
+#flightStick [data-steer=down] { bottom:0; left:30px }
+#flightStick [data-steer=left] { left:0; top:30px }
+#flightStick [data-steer=right] { right:0; top:30px }
+#flightStick i { position:absolute; left:50%; top:50%; width:40px; height:40px; margin:-20px; border:1px solid var(--sun); border-radius:50%; background:#ffda9180; box-shadow:0 2px 12px #071a2966; pointer-events:none }
+#flightStick.active { border-color:var(--sun); background:#071a29bf }
+#flightStick.active i { background:#ffda91c2; will-change:transform }
+@media(any-pointer:coarse) {
+  body[data-state=flying] #flightStick { display:block }
+}
 .map-tools { display:flex; gap:6px; margin-top:10px }
 .map-tools button { font-size:13px; padding:6px 12px }
+.rail-map { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; margin-top:7px }
+.rail-map button { min-height:44px; padding:6px 13px; font-size:13px }
+.rail-map button[aria-pressed=true] { background:#105861; color:#fff }
+#railMapClock { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums }
+#railMapHint { flex-basis:100%; color:#39585b; font-size:12px; line-height:1.3 }
 #zoomIn,#zoomOut { width:44px; padding:0; font-size:22px; background:#174952; color:#fff }
 #zoomOut { margin-left:auto }
 .chart-style { display:flex; position:absolute; right:74px; top:12px; border-radius:24px; background:#e4e9df }
@@ -128,6 +148,36 @@ dialog button,select { background: #e4e9df; color: var(--ink) }
 dialog label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px }
 dialog select { min-width: 125px }
 dialog hr { border: none; border-top: 1px solid #bdc9bc; margin: 18px 0 }
+#photoMode { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; overflow:hidden; border:0; border-radius:0; background:transparent; color:#fffaf0; box-shadow:none; user-select:none; -webkit-user-select:none }
+#photoMode::backdrop { background:transparent }
+#photoSurface { position:absolute; inset:0; touch-action:none; cursor:grab; -webkit-touch-callout:none }
+#photoSurface:active { cursor:grabbing }
+#photoMode .photo-head { position:absolute; inset:0 0 auto; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 30px calc(12px + env(safe-area-inset-left)); background:linear-gradient(#071a29b3,transparent); pointer-events:none; text-shadow:0 1px 5px #071a29 }
+#photoTitle { display:block; font-size:18px }
+#photoHint { display:block; font-size:12px; max-width:76vw }
+#photoMode button,#photoMode a { pointer-events:auto; background:#071a29d9; color:#fffaf0; border:1px solid #ffffff99; text-decoration:none }
+#photoClose { width:48px; min-height:48px; padding:0; flex-shrink:0; font-size:28px; line-height:1 }
+.photo-tools { position:absolute; left:calc(12px + env(safe-area-inset-left)); bottom:calc(115px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:7px }
+.photo-tools button:not([hidden]) { min-width:46px; height:46px; padding:0 12px }
+#photoOut,#photoIn { font-size:23px }
+#photoZoom { min-width:38px; text-align:center; font-weight:700; text-shadow:0 1px 5px #071a29 }
+#photoMode #photoBird[aria-pressed=true] { background:#ffda91; color:#142831 }
+.photo-bottom { position:absolute; inset:auto 0 0; padding:30px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); background:linear-gradient(transparent,#071a29c7); text-align:center; pointer-events:none }
+#photoStatus { display:block; min-height:1.5em; text-shadow:0 1px 5px #071a29 }
+.photo-actions { display:flex; justify-content:center; align-items:center; gap:12px }
+#photoMode #photoShutter { width:68px; height:68px; min-height:68px; padding:5px; border:3px solid white; border-radius:50%; background:transparent; flex-shrink:0 }
+#photoShutter span { display:block; width:100%; height:100%; border-radius:50%; background:#fffaf0 }
+#photoMode :is(#photoSave,#photoShare) { display:inline-flex; align-items:center; justify-content:center; padding:10px 14px; min-height:44px; border-radius:24px; font-size:13px }
+#photoMode :is(#photoSave,#photoShare)[hidden] { display:none }
+body[data-photo] #view :is(.landmark,#vision),body[data-photo] main { visibility:hidden }
+@media(max-height:500px) {
+  .photo-tools { bottom:calc(12px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:46px 38px 46px; gap:4px }
+  #photoBird { grid-column:1/-1; width:100%; font-size:12px }
+  .photo-bottom { left:auto; width:calc(100% - 158px - env(safe-area-inset-left)); padding-left:0 }
+  .photo-actions { justify-content:flex-end; gap:6px }
+  #photoMode :is(#photoSave,#photoShare) { font-size:12px; padding:8px 10px }
+  .photo-head { padding-bottom:12px }
+}
 #routes button { display:block; text-align:left; width:100%; border-radius:0; border:none; border-top:1px solid #c6cec5; padding:16px; font-size:16px; background:transparent }
 #routes button:hover { background:#e2e8de }
 #routes button.daily { background:#ffda91; border-radius:16px; margin-bottom:12px; border:0 }
@@ -190,6 +240,7 @@ body[data-state=done] #share { background:var(--sun); color:var(--ink); padding:
 .checks label,dialog .cycle { justify-content:flex-start; gap:7px; cursor:pointer; padding:6px 0; margin:0 }
 .checks input,#cycle { accent-color:#105861; width:19px; height:19px; color-scheme:light }
 dialog .cycle { margin:-8px 0 12px }
+.rail-time { margin:0 0 12px; color:#39585b; font-size:12px }
 body:not([data-state]) main button { visibility:hidden }
 #log h3 { margin: 15px 0 0 }
 #log p { margin: 4px 0 }
@@ -219,7 +270,7 @@ body:not([data-state]) main button { visibility:hidden }
   .map-tools button { padding:5px 6px; font-size:clamp(10px,3vw,13px) }
   #zoomIn,#zoomOut { width:clamp(36px,10vw,44px) }
   .map-help { display:none }
-  #pinList { max-height:clamp(90px,calc(93dvh - 75vw - 368px),145px) }
+  #pinList { max-height:clamp(48px,calc(93dvh - 75vw - 440px),145px) }
   .launch-tools { display:flex; align-items:center; gap:10px; margin-top:8px }
   #launch { margin:0; flex:1 }
   #routeLink:not([hidden]) { display:grid; align-items:center; min-height:44px; max-width:48% }
@@ -232,6 +283,11 @@ body:not([data-state]) main button { visibility:hidden }
   body[data-state=done] #planner { display:none }
   :root { font-size: 13px }
   button { padding: 7px 10px }
+}
+@media(max-width:760px) and (min-height:501px) {
+  #atlas:has(#draft:not([hidden]) #pinList li:nth-child(2)) #chart {
+    width:calc(100% - 16px); margin-inline:auto;
+  }
 }
 @media(pointer:coarse),(max-width:760px),(max-height:500px) {
   main { --pad:12px; --mini:104px; --thumb:76px }
@@ -257,9 +313,9 @@ body:not([data-state]) main button { visibility:hidden }
   #boost { width:var(--thumb); height:var(--thumb) }
   #sight[aria-pressed=true] { background:#fffaf0; color:var(--ink) }
   #boost[aria-pressed=true],#figure.held { background:var(--sun); color:var(--ink) }
-  #land { left:var(--left); max-width:calc(100vw - 184px); transform:none; bottom:calc(var(--bottom) + 88px); min-height:48px; font-size:15px; padding:0 16px }
-  #changeView,body.perched #changeView { left:var(--left); bottom:calc(var(--bottom) + 146px) }
-  #aim { bottom:calc(var(--bottom) + 146px); left:calc(var(--left) + 52px); font-size:12px; padding:0 9px }
+  #land { left:var(--left); max-width:calc(100vw - 184px); transform:none; bottom:calc(var(--bottom) + 260px); min-height:48px; font-size:15px; padding:0 16px }
+  #changeView,body.perched #changeView { left:var(--left); bottom:calc(var(--bottom) + 206px) }
+  #aim { bottom:calc(var(--bottom) + 206px); left:calc(var(--left) + 52px); font-size:12px; padding:0 9px }
   #meter:not(:empty) { display:none }
   .trip { left:var(--left); top:calc(var(--top) + 116px); max-width:calc(100% - var(--left) - var(--right)) }
   .label { font-size:10px }
@@ -316,18 +372,20 @@ body:not([data-state]) main button { visibility:hidden }
   .gauges { flex-direction:row; padding:0 0 0 12px; font-size:12px }
   #settings { padding:0 10px; font-size:13px }
   #land { left:auto; right:calc(var(--right) + 156px); bottom:var(--bottom); min-height:44px; font-size:13px; padding:0 10px }
-  #changeView,body.perched #changeView { bottom:calc(var(--bottom) + 56px) }
-  #aim { bottom:calc(var(--bottom) + 108px); left:var(--left); max-width:92px }
+  #changeView,body.perched #changeView { bottom:calc(var(--bottom) + 152px) }
+  #aim { bottom:calc(var(--bottom) + 152px); left:calc(var(--left) + 52px); max-width:92px }
   #notices,main:has(#land:not([hidden])) #notices,body:not([data-state=flying]) #notices { top:auto; left:var(--left); transform:none; bottom:calc(var(--bottom) + 52px); max-width:calc(100vw - 250px); font-size:12px; margin-left:54px }
   #notices > :not(:empty):not([hidden]) { padding:5px 10px }
   #discovery { display:none }
   #notices #scan,#scan strong { font-size:12px }
+  #flightStick { left:calc(var(--left) + 6px); bottom:calc(var(--bottom) + 50px); width:88px; height:88px }
+  #flightStick [data-steer=up],#flightStick [data-steer=down] { left:22px }
+  #flightStick [data-steer=left],#flightStick [data-steer=right] { top:22px }
 }
 @media(max-height:375px),(max-width:370px) and (max-height:640px) {
   nav { gap:7px }
   nav button:not([hidden]) { width:48px; height:48px }
   .commands { margin-top:4px }
-  #aim { bottom:calc(var(--bottom) + 102px) }
 }
 @media(max-height:500px) and (max-width:640px) {
   #reset { width:38px }

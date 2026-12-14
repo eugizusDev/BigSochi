@@ -55,6 +55,19 @@ def test_debump_removes_block_keeps_hill(relief):
     np.testing.assert_array_equal(out[~mask], h[~mask])
 
 
+def test_railway_station_has_a_flat_foundation_and_preserves_surroundings(relief):
+    pad = relief.railway_station_pad()
+    x = round((39.7280116 - relief.WEST) * relief.LON_RATE)
+    y = round((relief.NORTH - 43.5917093) * relief.LAT_RATE)
+    assert pad[y, x] and not pad[y + 20, x + 20]
+    h = np.full((relief.ROWS, relief.COLS), 18.0, dtype=np.float32)
+    h[y, x] = 55.0
+    h[y + 20, x + 20] = 75.0
+    out = relief.level_railway_station(h)
+    assert np.unique(out[pad]).tolist() == [18.0]
+    assert out[y + 20, x + 20] == 75.0
+
+
 def test_offshore_dsm_is_level_but_inland_heights_survive(relief):
     coast = np.array([[0, 0, 128, 200], [0, 0, 0, 130]], dtype=np.uint8)
     ground = np.full((3, 5), 4.5, dtype=np.float32)

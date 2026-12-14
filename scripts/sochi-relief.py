@@ -206,6 +206,95 @@ def footprint_mask(city: Path) -> np.ndarray:
     return binary_dilation(np.asarray(picture) > 0, iterations=1)
 
 
+def railway_station_pad() -> np.ndarray:
+    """Flat ground under the OSM station complex, including bilinear taps.
+
+    Station building:part ways are not normal city.bin houses, so the usual
+    DSM de-bump misses the 55 m clock tower. A two-sample apron makes the
+    terrain agree with the single level foundation even at relief scale x5.
+    """
+    picture = Image.new("L", (COLS, ROWS), 0)
+    draw = ImageDraw.Draw(picture)
+    px_x, px_y = EAST_M_PER_DEG / LON_RATE, NORTH_M_PER_DEG / LAT_RATE
+    x = (39.7280116 - WEST) * LON_RATE
+    y = (NORTH - 43.5917093) * LAT_RATE
+    angle = math.radians(73.1)
+    c, s = math.cos(angle), math.sin(angle)
+    points = []
+    for u, v in ((-95, -7), (53, -7), (53, 47), (-95, 47)):
+        points.append((x + (u*c + v*s)/px_x, y + (-u*s + v*c)/px_y))
+    draw.polygon(points, fill=255)
+    return binary_dilation(np.asarray(picture) > 0, iterations=2)
+
+
+def level_railway_station(heights: np.ndarray) -> np.ndarray:
+    pad = railway_station_pad()
+    # Apply the same DEM preparation to a normal ground estimate; do not
+    # treat the tower's measured roof return as the station foundation.
+    opened = grey_opening(heights, size=(5, 5))
+    level = float(np.median(opened[pad]))
+    return np.where(pad, level, heights)
+
+
+def level_city_sites(fine):
+    """Remove roof returns under named sites and ripples in the bank roads.
+
+    All corrections are local to the footprint/corridor. The river bed is
+    kept and bridges are drawn separately from surveyed bank elevations.
+    """
+    from scipy.ndimage import distance_transform_edt
+    from sochi_residences import MALL, SITES, plans
+    survey = plans()
+
+    def pixel(lon, lat):
+        return (lon-WEST)*LON_RATE, (NORTH-lat)*LAT_RATE
+
+    # Both banks between the mall and Plastunskaya. Fade the correction at
+    # the ends of the window as well as across the carriageway.
+    left, top = map(round, pixel(39.727, 43.618))
+    right, bottom = map(round, pixel(39.740, 43.602))
+    patch = fine[top:bottom, left:right]
+
+    def lines(ways):
+        mask = Image.new("L", (right-left, bottom-top))
+        draw = ImageDraw.Draw(mask)
+        for way in ways:
+            points = [(x-left, y-top) for x, y in (pixel(*p) for p in way)]
+            if len(points) > 1:
+                draw.line(points, fill=255, width=1)
+        return np.asarray(mask) > 0
+
+    river = lines(survey.river)
+    if river.any():
+        roads = lines(survey.roads)
+        bank = distance_transform_edt(~river)
+        edge = np.zeros_like(roads)
+        edge[1:-1, 1:-1] = True
+        weight = (np.clip(1-distance_transform_edt(~roads)/2, 0, 1)
+                  * np.clip((5-bank)/2, 0, 1) * np.minimum(bank, 1)
+                  * np.minimum(distance_transform_edt(edge)/2, 1))
+        smooth = gaussian_filter(grey_opening(patch, size=3), sigma=1.4)
+        patch += weight*(smooth-patch)
+
+    for osm_id in [MALL, *SITES]:
+        ring = survey.rings[osm_id]
+        xy = [pixel(*p) for p in ring]
+        x0, y0 = (math.floor(min(axis))-7 for axis in zip(*xy))
+        x1, y1 = (math.ceil(max(axis))+8 for axis in zip(*xy))
+        patch = fine[y0:y1, x0:x1]
+        picture = Image.new("L", (x1-x0, y1-y0))
+        ImageDraw.Draw(picture).polygon([(x-x0,y-y0) for x,y in xy], fill=255)
+        pad = np.asarray(picture) > 0
+        apron = distance_transform_edt(~pad)
+        # A large flat roof can occupy every sample inside the mall. Infer
+        # its ground from the surrounding apron, never the roof median.
+        opened = grey_opening(patch, size=7 if osm_id == MALL else 3)
+        level = np.median(opened[(apron > 0) & (apron <= 2)])
+        weight = np.clip(2-apron, 0, 1)
+        patch += weight*(level-patch)
+    return fine
+
+
 # --- outputs ----------------------------------------------------------------
 
 def write_tiles(fine: np.ndarray, folder: Path) -> list[list[int]]:
@@ -244,6 +333,8 @@ def build(output: Path, work: Path) -> None:
     fine = mosaic_fine(work / "copernicus")
     mask = footprint_mask(output / "city.bin")
     fine = debump(fine, mask, size_px=5)
+    fine = level_railway_station(fine)
+    fine = level_city_sites(fine)
     if (output / "layers.webp").is_file():
         with Image.open(output / "layers.webp") as layers:
             fine = level_sea(fine, np.asarray(layers.getchannel("R")))

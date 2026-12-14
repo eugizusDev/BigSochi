@@ -2,7 +2,7 @@
 // e.g. 40 m tall at every terrain scale; only its foundation moves.
 type Point = { x: number; z: number };
 type Surface = (x: number, z: number) => number;
-type Block = Point & { c: number; s: number; a: number; b: number; height: number };
+type Block = Point & { c: number; s: number; a: number; b: number; height: number; groundX: number; groundZ: number };
 
 export const LOW_PASS = .055;
 export const WING_MARGIN = .006;
@@ -30,9 +30,10 @@ function entry(block: Block, from: Point, dx: number, dz: number, margin: number
 export function obstacleField(ground: Surface) {
   const cells = new Map<number, Block[]>();
   const index = (x: number) => Math.floor(x / cell);
-  function add(x: number, z: number, width: number, depth: number, angle: number, height: number) {
+  function add(x: number, z: number, width: number, depth: number, angle: number, height: number,
+    groundX = x, groundZ = z) {
     const c = Math.cos(angle), s = Math.sin(angle), a = width / 2, b = depth / 2;
-    const block = { x, z, c, s, a, b, height };
+    const block = { x, z, c, s, a, b, height, groundX, groundZ };
     const w = Math.abs(c) * a + Math.abs(s) * b, d = Math.abs(s) * a + Math.abs(c) * b;
     for (let i = index(x - w); i <= index(x + w); i++) {
       for (let j = index(z - d); j <= index(z + d); j++) {
@@ -66,7 +67,7 @@ export function obstacleField(ground: Surface) {
         const t = entry(block, from, dx, dz, margin);
         if (!Number.isFinite(t)) continue;
         const ahead = Math.max(0, t * (step + preview) - step);
-        roof = Math.max(roof, ground(block.x, block.z) * scale + block.height - ahead * .46);
+        roof = Math.max(roof, ground(block.groundX, block.groundZ) * scale + block.height - ahead * .46);
       }
     }
     return roof;
