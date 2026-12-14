@@ -14,7 +14,9 @@ async function pixels(url, width, height, signal, thumbnail) {
     canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(image,0,0);
-    if(thumbnail) thumbnail.getContext('2d').drawImage(image,0,0,thumbnail.width,thumbnail.height);
+    // The radar reads these pixels back when a tile or a layer changes.
+    // The context's backing store is chosen on the first getContext call.
+    if(thumbnail) thumbnail.getContext('2d',{willReadFrequently:true}).drawImage(image,0,0,thumbnail.width,thumbnail.height);
     return new Uint8Array(ctx.getImageData(0,0,width,height).data.buffer);
   } finally {image.close();}
 }

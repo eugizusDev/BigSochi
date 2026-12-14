@@ -11,6 +11,7 @@ import { gateRadius } from './flight/guidance.js';
 import { gateError, guidance, navigatorAt, travelPace, travelSeconds } from './flight/navigation.js';
 import { sochiHour } from './sky.js';
 import { solarHour, weatherAt } from './flight/weather.js';
+import { catalogue, exploration } from './exploration.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
@@ -179,9 +180,11 @@ function advance(state,map,air,dt,manual) {
   state.motionTime+=dt;
   state.sight=sightStep(state.sight,state.controls.sight(),dt,reduced);
   if(state.perch&&onPerch(state,air,manual,dt,reduced,notify)) {
+    if(state.survey.size===12) state.atlas.sample(state);
     return;
   }
   state.elapsed+=dt;
+  state.atlas.sample(state);
   const input=state.auto&&!state.figure
     ?guidance(p,course.path,state.goal(),state.nav,map.ground,course.height,state.liftMs,manual.boost):manual;
   steer(state,map,integrate(state,map,air,input,dt,notify));
@@ -212,8 +215,9 @@ function simulate(state,dt) {
   }
 }
 
-function createFlight(map,air) {
+function createFlight(map,air,rows) {
   const state={mode:'ready',dirty:true,auto:true,skyClock:0,home:map.point([SOCHI.lonDeg,SOCHI.latDeg]),book:expeditions(map,notify)};
+  state.atlas=exploration(map,rows,state.book,notify);
   const controls=setupInput(state);
   const goal=()=>state.course.stops[state.index];
   function autopilot(enabled) {
@@ -237,7 +241,7 @@ function createFlight(map,air) {
     $('warp').disabled=mode==='done'||!!state.course.trial;
     $('follow').disabled=mode==='done'||state.course.id==='free';
     $('sight').disabled=$('roll').disabled=$('boost').disabled=$('figure').disabled=$('land').disabled=mode!=='flying';
-    if(mode!=='flying') state.sight=0;
+    if(mode!=='flying') {state.sight=0;state.atlas.save();}
   }
   function reset(course,checkpoint=null) {
     const free=course.id==='free';
@@ -247,7 +251,7 @@ function createFlight(map,air) {
     const heading=free?course.heading/deg:angle(start,look);
     const pilot={...start,agl:course.height,speed:tuning.cruiseMs,heading,bank:0};
     Object.assign(state,flightDynamics(),{course,pilot,index,elapsed:checkpoint?.time??0,motionTime:0,score:checkpoint?.score??0,rolled:false,
-      misses:0,auto:true,run:null,result:null,feathers:0});
+      misses:0,auto:true,run:null,result:null,feathers:0,discovery:null});
     setMode('ready');autopilot(!free);
     document.body.classList.toggle('trial',!!course.trial);
     $('aim').textContent=course.focus?'К цели':free?'К Сочи':'К маяку';
@@ -283,7 +287,6 @@ function createFlight(map,air) {
   };
   function updateHUD() {
     air.sample(state);
-    state.book.record(state);
     display(state,map);
   }
   Object.assign(state,{reset,setMode,goal,autopilot,controls,updateHUD,advance:(dt,input)=>advance(state,map,air,dt,input)});
@@ -336,6 +339,9 @@ function display(state,map) {
   const radius=kmFromSochi(unproject(pilot));
   $('radius').hidden=!!state.course.trial||radius<40&&state.auto;
   $('radius').textContent=`${radius.toFixed(1)} км от Сочи · радиус ${RANGE_KM} км`;
+  const find=state.discovery;
+  $('discovery').textContent=find&&!state.course.trial&&state.skyClock-find.time<3
+    ?`В атласе · ${find.count>1?`+${find.count} · `:''}${find.site.name}`:'';
   $('height').textContent=`${Math.round(pilot.agl*1000)} м`;
   $('speed').textContent=`${Math.round(pilot.speed)} м/с`;
   $('lift').textContent=state.liftMs>1?`Поток +${state.liftMs.toFixed(1)} м/с`:'Скорость';
@@ -447,6 +453,11 @@ function panels(state,map,all) {
   const show=editor(map,state,all,panel,open);
   $('journal').onclick=()=>{
     $('log').replaceChildren();
+    const atlas=document.createElement('button');
+    atlas.className='directory';
+    atlas.textContent=`Атлас Кавказа · ${state.atlas.found.size} из ${state.atlas.places.length} · ≈ ${state.atlas.area.count} км²`;
+    atlas.onclick=()=>show(null,true);
+    $('log').append(atlas);
     state.book.journal($('log'),show);
     for(const course of all.filter(c=>c.id!=='plan')) {
       const r=record(course.id);
@@ -505,6 +516,7 @@ function animate(world,state,map) {
         survey:state.survey.size,elapsed:state.elapsed,sight:state.sight,found:state.book.found.size,
         pace:state.pace,misses:state.misses,returning:state.auto&&state.nav.returning,
         hour:state.hour,weather:state.weather,
+        area:state.atlas.area.count,visited:state.atlas.found.size,sites:state.atlas.places.length,
         radius:kmFromSochi(unproject(pilot)),mode:state.mode,beacons:state.index,trip:state.course.id};
       $('meter').textContent=`${stats.backend} · ${fps} fps · ${stats.resident} тайлов · ${stats.patches} участков`;
     }
@@ -512,12 +524,13 @@ function animate(world,state,map) {
 }
 
 async function boot() {
+  const directory=catalogue();
   const map=await terrain(tier),air=createAir(map);
   const config={tier,wire:params.get('wire')==='1',forceWebGL:params.get('backend')==='webgl'};
   const [world,custom]=await Promise.all([landscape($('view'),map,config),plannerCourse(map,notify)]);
   const all=presets.map(([id,title,points])=>courseFrom(map,points.map(([lng,lat,name])=>({lng,lat,name})),id,title));
   if(custom) all.unshift(custom);
-  const state=createFlight(map,air);
+  const state=createFlight(map,air,await directory);
   const trip=params.get('trip');
   let initial=custom??all.find(c=>c.id===trip)??all[0];
   const trial=trials.find(t=>t.id===params.get('trial'));

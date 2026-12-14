@@ -78,16 +78,13 @@ export function expeditions(map,notify) {
     try {localStorage.setItem(key,JSON.stringify(log));}
     catch {notify('Журнал доступен только до закрытия страницы');}
   }
-  function record(state) {
-    const seat=state.perch;
-    if(seat?.phase==='sitting'&&state.survey.size===12&&!log.summits.includes(seat.top.name)) {
-      log.summits.push(seat.top.name);save();
-    }
-    if(state.mode!=='flying'||seat) return;
-    const city=map.cities.find(p=>distance(p,state.pilot)<.82&&!found.has(p.name));
-    if(!city) return;
-    found.add(city.name);log.found.push(city.name);save();
-    if(!state.course.trial&&!state.figure&&!state.auto) notify(`Новое место · ${city.name}`);
+  function discover(name) {
+    if(found.has(name)) return;
+    found.add(name);log.found.push(name);save();
+  }
+  function panorama(name) {
+    if(log.summits.includes(name)) return;
+    log.summits.push(name);save();
   }
   function finish(state,{feathers,words}) {
     const {id}=state.course.trial;
@@ -153,7 +150,7 @@ export function expeditions(map,notify) {
     const feathers=trials.reduce((n,t)=>n+best(t.id),0);
     append('h3',`Испытания · перья: ${feathers}/${trials.length*3}`);
     for(const trial of trials) append('p',`${trial.title} · ${best(trial.id)}/3`);
-    append('h3',`Открытые места · ${log.found.length}/${map.cities.length}`);
+    append('h3',`Основные ориентиры · ${log.found.length}/${map.cities.length}`);
     if(!found.size) append('p','Пролетите в пределах 820 м от места на карте.');
     for(const place of map.cities.filter(p=>found.has(p.name))) {
       const b=document.createElement('button');
@@ -168,5 +165,5 @@ export function expeditions(map,notify) {
     const streak=log.daily?.day>=day-1?log.daily.streak:0;
     return `Сегодня: ${today?log.daily.feathers:0}/3 · серия дней: ${streak} · новое задание в 00:00 по Сочи`;
   }
-  return {record,advance,photograph,journal,describe,best,found,dailyProgress};
+  return {discover,panorama,advance,photograph,journal,describe,best,found,dailyProgress};
 }

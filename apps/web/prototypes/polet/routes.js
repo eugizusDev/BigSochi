@@ -5,6 +5,8 @@ import { insideFlight, kmFromSochi, regionalPath, RANGE_KM } from './flight/rang
 import { SOCHI } from './flight/sun.js';
 import { plot, elevationProfile } from './chart.js';
 import { chartTiles } from './chartTiles.js';
+import { directory } from './directory.js';
+import { normalName } from './exploration.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -160,6 +162,30 @@ export function editor(map,state,all,panel,open) {
   const tiles=chartTiles(map,canvas,render);
   const styleButtons=document.querySelectorAll('[data-map]');
   const home=map.point([SOCHI.lonDeg,SOCHI.latDeg]);
+  let browsing=false;
+  const sites=directory(state,p=>{
+    const zoom=clamp(.1*map.width/distance(state.pilot,p),8,72);
+    view={...p,zoom};draw();
+  },draw,p=>{
+    const [lng,lat]=map.ll(state.pilot);
+    const target={lng:p.lng,lat:p.lat,name:p.name};
+    pins=distance(state.pilot,p)<.12?[target]:[{lng,lat,name:'Положение беркута'},target];
+    browse(false);change();fit();
+  });
+  function browse(active) {
+    browsing=active;
+    $('survey').setAttribute('aria-pressed',String(active));
+    $('survey').textContent=active?'Карта':'Атлас';
+    $('dialog-title').textContent=active?'Атлас Кавказа':'Карта полёта';
+    $('draft').hidden=$('mapHelp').hidden=$('fit').hidden=active;
+    $('directory').hidden=!active;
+    if(active) sites.open();
+    else render();
+  }
+  $('survey').onclick=()=>{
+    if(!browsing) view={...state.pilot,zoom:3};
+    browse(!browsing);
+  };
   const minZoom=map.width/1135;
   const lat=SOCHI.latDeg*Math.PI/180,r=RANGE_KM/6371;
   map.boundary=Array.from({length:360},(_,i)=>{
@@ -169,7 +195,8 @@ export function editor(map,state,all,panel,open) {
     return map.point([SOCHI.lonDeg+delta*180/Math.PI,phi*180/Math.PI]);
   });
   function render() {
-    ({scale,badges}=plot(ctx,map,view,pins,draft,changed?null:state.pilot,changed?-1:state.index,tiles,state.book.found));
+    ({scale,badges}=browsing?plot(ctx,map,view,[],null,state.pilot,-1,tiles,sites.found,sites)
+      :plot(ctx,map,view,pins,draft,changed?null:state.pilot,changed?-1:state.index,tiles,state.book.found));
   }
   function draw() {
     tiles.update(view);
@@ -280,7 +307,8 @@ export function editor(map,state,all,panel,open) {
   };
   canvas.onpointerup=e=>{
     if(e.pointerId!==drag?.id) return;
-    if(!drag.moved && drag.hit<0) {
+    if(!drag.moved&&browsing) sites.pick(...pixel(e),canvas.width/canvas.clientWidth);
+    else if(!drag.moved && drag.hit<0) {
       const [lng,lat]=map.ll(position(...pixel(e)));add({lng,lat});
     }
     drag=null;
@@ -315,10 +343,14 @@ export function editor(map,state,all,panel,open) {
     const number=++request;
     const result=$('matches'),q=$('placeQuery').value.trim();
     result.textContent='Ищем…';
-    const places=map.cities.filter(p=>p.name.toLocaleLowerCase('ru').includes(q.toLocaleLowerCase('ru'))).map(p=>{
+    const term=normalName(q);
+    const places=map.cities.filter(p=>normalName(p.name).includes(term)).map(p=>{
       const [lng,lat]=map.ll(p);
       return {lng,lat,name:p.name};
     });
+    const extra=state.atlas.places.filter(p=>!p.landmark&&p.key.includes(term))
+      .sort((a,b)=>Number(b.key===term)-Number(a.key===term)||distance(a,state.pilot)-distance(b,state.pilot));
+    places.push(...extra.slice(0,6));
     const show=items=>{
       result.replaceChildren();
       for(const p of items.filter(insideFlight).slice(0,6)) {
@@ -337,11 +369,14 @@ export function editor(map,state,all,panel,open) {
       show(results);
     } catch {if(request===number) result.textContent='Поиск временно недоступен.';}
   };
-  function show(place) {
+  function show(place,atlas=false) {
     open('atlas','Карта полёта');
     request++;$('matches').replaceChildren();$('placeQuery').value='';
     draft=state.course;pins=[...draft.pins];changed=false;
+    view={...state.pilot,zoom:3};
+    browse(atlas);
     details();
+    if(atlas) return;
     if(place) {view={...place,zoom:8};draw();}
     else if(state.auto||draft.focus) fit();
     else $('locate').click();

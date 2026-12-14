@@ -108,7 +108,6 @@ function labels(host,map,hud) {
     return el;
   });
   const pos=new T.Vector3();
-  const places=map.cities.map(p=>({id:p.name,name:p.name,...metres(p)}));
   const rivers=map.rivers.map(r=>({name:r.name,points:r.points.map(metres)}));
   const panels=hud.map(box=>box.panel);
   const measure=document.createElement('canvas').getContext('2d');
@@ -132,7 +131,8 @@ function labels(host,map,hud) {
     if(state.motionTime<last||state.motionTime-last>.14) {
       last=state.motionTime;
       const columns=settings.streams?state.columns.map(c=>c.thermal):[];
-      marks=sightMarks(state.book,places,settings.rivers?rivers:[],metres(state.pilot),state.pilot.heading*180/Math.PI,columns)
+      const places=state.atlas.nearby(state.pilot,15).map(p=>({id:p.id,name:p.name,...metres(p)}));
+      marks=sightMarks(state.atlas,places,settings.rivers?rivers:[],metres(state.pilot),state.pilot.heading*180/Math.PI,columns)
         .map(p=>({...p,x:p.x/1000,z:p.z/1000,name:p.name??'Неизведанное место'}));
     }
     return marks;

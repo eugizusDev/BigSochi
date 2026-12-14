@@ -54,6 +54,7 @@ body[data-state=flying] #readout { font-size:15px }
 #meter:not(:empty) { position:absolute; right:var(--pad); bottom:22%; font:12px monospace; background:var(--glass); padding:6px 9px; border-radius:8px }
 #radius { font-size:14px; margin-top:5px; font-variant-numeric:tabular-nums }
 #conditions { font-size:13px; font-variant-numeric:tabular-nums; margin-top:4px; color:#fff1cf }
+#discovery { font-size:13px; color:#bcffde; font-weight:650; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 .map-tools { display:flex; gap:6px; margin-top:10px }
 .map-tools button { font-size:13px; padding:6px 12px }
 #zoomIn,#zoomOut { width:44px; padding:0; font-size:22px; background:#174952; color:#fff }
@@ -61,6 +62,31 @@ body[data-state=flying] #readout { font-size:15px }
 .chart-style { display:flex; position:absolute; right:74px; top:12px; border-radius:24px; background:#e4e9df }
 .chart-style button { background:transparent; font-size:13px; padding:7px 16px }
 .chart-style [aria-pressed=true] { color:#fff; background:#14515a }
+#survey { color:#ffdf9a; background:#17343b; margin-right:4px }
+#survey[aria-pressed=true] { color:#153d44; background:#ffd88a }
+#directory { min-width:0; max-height:min(68dvh,580px); overflow:auto; padding-right:4px; scrollbar-color:#91aba6 transparent }
+#surveyArea { font-size:18px; color:#135b59 }
+#surveyTip,.credit,#siteCount { color:#39585b }
+#siteGroup { width:100%; margin:4px 0 8px; text-overflow:ellipsis; font-size:14px }
+.filters { display:flex; gap:6px; margin-bottom:9px }
+#siteStatus { min-width:0; padding:6px; font-size:13px }
+#siteQuery { flex:1; min-width:0; background:#fff; color:#142831; border:1px solid #bec9c3; border-radius:12px; padding:9px 10px; font:inherit; font-size:16px }
+#selectedSite { background:#dce7dc; padding:10px 12px; margin-bottom:6px; border-radius:12px; overflow-wrap:anywhere }
+#selectedSite small,#siteList small,.credit { display:block; font-size:12px; margin-top:4px; font-weight:450 }
+#siteRoute,#log .directory { color:white; background:#105861; margin:9px 0 0; width:100%; border-radius:12px }
+#siteList { margin-top:5px; max-height:clamp(128px,30dvh,255px); overflow-y:auto }
+#siteList button { width:100%; display:block; text-align:left; background:transparent; border:0; border-top:1px solid #c5d3d0; border-radius:0; padding:10px; overflow-wrap:anywhere }
+#siteList button:hover,#siteList button:focus-visible { background:#e2e8de }
+#siteList button.seen { color:#04694c }
+#siteList button[aria-pressed=true] { background:#ffdf9a; color:#142831 }
+#moreSites { margin-top:6px; font-size:13px; width:100% }
+.credit a { color:#005c56 }
+@media(min-width:761px) and (min-height:501px) {
+  #directory:not([hidden]) { display:flex; flex-direction:column }
+  #directory > * { flex-shrink:0 }
+  #directory:has(#selectedSite:not([hidden])) #surveyTip { display:none }
+  #siteList { flex:1 1 auto; min-height:78px; max-height:none }
+}
 .solar { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; margin-bottom:12px }
 .solar label { grid-column:1/-1; margin:0 }
 #hour { accent-color:#14515a; min-height:40px; width:100%; cursor:pointer }
@@ -148,6 +174,9 @@ body:not([data-state]) main button { visibility:hidden }
   #panel:has(#atlas:not([hidden])) h2 { font-size:26px; margin-bottom:8px }
   .chart-style { position:static; grid-row:1; width:100% }
   .chart-style button { flex:1; padding:4px 8px; font-size:12px }
+  #directory { max-height:none; overflow:visible; padding:0 }
+  #siteGroup { font-size:13px; padding:5px }
+  #siteList { max-height:180px }
   .map-tools { margin-top:6px; gap:3px }
   .map-tools button { padding:5px 6px; font-size:clamp(10px,3vw,13px) }
   #zoomIn,#zoomOut { width:clamp(36px,10vw,44px) }
@@ -236,7 +265,7 @@ body:not([data-state]) main button { visibility:hidden }
   .map-tools button { font-size:clamp(10px,1.65vw,12px); padding:4px }
   #zoomIn,#zoomOut { width:clamp(34px,5vw,44px); font-size:19px }
   .map-help { display:none }
-  #atlas .edit { max-height:calc(96dvh - 74px); overflow:auto; font-size:13px }
+  #atlas .edit,#directory { max-height:calc(96dvh - 74px); overflow:auto; font-size:13px }
   #pinList { max-height:clamp(48px,calc(96dvh - 280px),136px); margin:4px 0 }
   #pinList li { margin-bottom:2px }
   .launch-tools { margin-top:4px }

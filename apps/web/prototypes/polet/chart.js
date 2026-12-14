@@ -147,7 +147,7 @@ function markers(ctx,pins,plot,pilot,index,unit,course) {
   return badges;
 }
 
-function chartLabels(ctx,map,plot,badges,unit,player,route,found,course) {
+function chartLabels(ctx,map,plot,badges,unit,player,route,found,course,sites) {
   const {x,y,w,h}=plot;
   const busy=[...badges.map(p=>({...p,rx:13*unit,ry:13*unit})),
     {x:62*unit,y:h-21*unit,rx:62*unit,ry:21*unit}];
@@ -164,13 +164,13 @@ function chartLabels(ctx,map,plot,badges,unit,player,route,found,course) {
     const far=Math.hypot(dx+rx,dy+ry);
     return course.zone.some(r=>r>0&&near<=r*plot.scale&&far>=r*plot.scale);
   };
-  const places=map.cities.filter(p=>p!==course?.focus)
-    .map(p=>({x:x(p),y:y(p),name:p.name,discovered:found.has(p.name)}));
+  const places=(sites??map.cities).filter(p=>p!==course?.focus)
+    .map(p=>({x:x(p),y:y(p),name:p.name,site:sites&&p,selected:p.selected,discovered:found.has(p.id??p.name)}));
   if(course?.focus) {
     const goal=course.focus;
     places.unshift({x:x(goal),y:y(goal),name:goal.name,goal:true});
   }
-  if(map.style.rivers&&w/plot.scale<32) {
+  if(!sites&&map.style.rivers&&w/plot.scale<32) {
     for(const river of map.rivers) {
       let candidate,nearest=w+h,count=0;
       for(const q of river.points) {
@@ -188,8 +188,8 @@ function chartLabels(ctx,map,plot,badges,unit,player,route,found,course) {
   for(const p of [...badges,...places,...plot.heights]) {
     if(!p.name||p.x<6||p.y<6||p.x>w-6||p.y>h-6) continue;
     const pin=p.i!==undefined;
-    const gap=p.goal?Math.max(11*unit,course.zone[0]*plot.scale+5*unit):(pin?17:8)*unit;
-    if(!pin&&!p.goal&&(badges.some(b=>b.name===p.name)||occupied(p.x,p.y,5*unit,5*unit))) continue;
+    const gap=p.goal?Math.max(11*unit,course.zone[0]*plot.scale+5*unit):(p.selected?21:pin?17:8)*unit;
+    if(!pin&&!p.goal&&!p.selected&&(badges.some(b=>b.name===p.name)||occupied(p.x,p.y,5*unit,5*unit))) continue;
     const rx=ctx.measureText(p.name).width/2+3*unit,ry=9*unit;
     const choices=p.h?[[0,0]]:[[rx+gap,0],[-rx-gap,0],[0,-ry-gap],[0,ry+gap]];
     if(pin||p.goal) for(const sx of [-1,1]) for(const sy of [-1,1]) choices.push([sx*(rx+gap*.83),sy*(ry+gap*.83)]);
@@ -203,18 +203,26 @@ function chartLabels(ctx,map,plot,badges,unit,player,route,found,course) {
       const a=p.x+dx,b=p.y+dy;
       if(a<rx||a>w-rx||b<ry||b>h-ry||occupied(a,b,rx,ry)) continue;
       if(crosses(route,a,b,rx+3*unit,ry+3*unit)||rim(a,b,rx+2*unit,ry+2*unit)) continue;
-      if(!pin&&!p.goal&&!p.river&&!p.h) circle(ctx,p.x,p.y,3.4*unit,p.discovered?'#adf5c2':'#fffbea',unit);
+      if(!pin&&!p.goal&&!p.river&&!p.h&&!p.selected) circle(ctx,p.x,p.y,3.4*unit,p.discovered?'#adf5c2':'#fffbea',unit);
       ctx.lineWidth=3.4*unit;ctx.strokeStyle='#0a2634de';ctx.strokeText(p.name,a,b+4*unit);
-      ctx.fillStyle=pin||p.goal?'#ffe8ac':p.river?'#91ebff':p.discovered?'#c4ffd2':'#fffbea';ctx.fillText(p.name,a,b+4*unit);
-      busy.push({x:a,y:b,rx,ry});
+      ctx.fillStyle=pin||p.goal||p.selected?'#ffe8ac':p.river?'#91ebff':p.discovered?'#c4ffd2':'#fffbea';ctx.fillText(p.name,a,b+4*unit);
+      const box={x:a,y:b,rx,ry};
+      if(p.site) p.site.label=box;
+      busy.push(box);
       break;
     }
   }
 }
 
-export function plot(ctx,map,view,pins,course,pilot,index,tiles,found) {
+export function plot(ctx,map,view,pins,course,pilot,index,tiles,found,directory) {
   const frame=background(ctx,map,view,tiles),{x,y,w,h,scale}=frame;
   const unit=tiles?w/ctx.canvas.clientWidth:1;
+  const sites=directory?.layer(ctx,frame,unit);
+  if(sites?.[0]?.selected) {
+    const {px,py}=sites[0];
+    const underPilot=pilot&&Math.hypot(px-x(pilot),py-y(pilot))<13*unit;
+    circle(ctx,px,py,(underPilot?16:7)*unit,gold,2*unit);
+  }
   const line=[];
   ctx.lineJoin='round';ctx.lineCap='round';
   if(course?.focus) {
@@ -247,7 +255,7 @@ export function plot(ctx,map,view,pins,course,pilot,index,tiles,found) {
   const points=pins.map(p=>map.point([p.lng,p.lat,p.name]));
   const badges=tiles?markers(ctx,points,frame,pilot,index,unit,course):[];
   if(tiles) {
-    if(document.getElementById('labels').checked) chartLabels(ctx,map,frame,badges,unit,pilot,line,found,course);
+    if(sites||document.getElementById('labels').checked) chartLabels(ctx,map,frame,badges,unit,pilot,line,found,course,sites);
     distanceBar(ctx,frame,unit);
   } else {
     points.forEach((p,i)=>circle(ctx,x(p),y(p),8,i<=index?'#c3eead':gold,3));

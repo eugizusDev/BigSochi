@@ -39,6 +39,7 @@
       <div id="readout" role="status">Загружаем рельеф Большого Сочи…</div>
       <div id="radius" hidden></div>
       <div id="conditions"></div>
+      <div id="discovery" role="status"></div>
       <a id="planner" href="/plan">В планировщик &rarr;</a>
       <button id="share">Поделиться</button>
     </section>
@@ -93,9 +94,9 @@
           <button id="zoomOut" aria-label="Отдалить">−</button>
           <button id="zoomIn" aria-label="Приблизить">+</button>
         </div>
-        <p class="map-help">Одна точка — свободный полёт, две и больше — маршрут. Тяните за буквы, чтобы переставить точки.</p>
+        <p class="map-help" id="mapHelp">Одна точка — свободный полёт, две и больше — маршрут. Тяните за буквы, чтобы переставить точки.</p>
       </div>
-      <div class="edit">
+      <div class="edit" id="draft">
         <form id="placeForm"><input type="search" id="placeQuery" required minlength="2" maxlength="60" placeholder="Ахун, Эльбрус…" aria-label="Поиск места"><button>Найти</button></form>
         <div id="matches" aria-live="polite"></div>
         <div class="edit-tools"><button id="clear">Очистить</button><button id="reverse">Развернуть</button></div>
@@ -110,7 +111,27 @@
           <a id="routeLink" href="/plan">Открыть в планировщике</a>
         </div>
       </div>
+      <div id="directory" hidden>
+        <strong id="surveyArea"></strong>
+        <p id="surveyTip"></p>
+        <select id="siteGroup" aria-label="Категория атласа"></select>
+        <div class="filters">
+          <input type="search" id="siteQuery" maxlength="68" placeholder="Поиск" aria-label="Поиск в атласе">
+          <select id="siteStatus" aria-label="Открытые места">
+            <option value="all">Все места</option><option value="found">Открытые</option><option value="new">Найти</option>
+          </select>
+        </div>
+        <div id="selectedSite" hidden>
+          <b id="siteTitle"></b><small id="siteMeta"></small>
+          <button id="siteRoute">Маршрут сюда</button>
+        </div>
+        <small id="siteCount" role="status"></small>
+        <div id="siteList"></div>
+        <button id="moreSites">Показать ещё</button>
+        <small class="credit">Данные: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/">Geofabrik</a> · <a href="./atlas.json">ODbL</a></small>
+      </div>
       <div class="chart-style" role="group" aria-label="Подложка карты">
+        <button id="survey" aria-pressed="false">Атлас</button>
         <button data-map="satellite">Спутник</button><button data-map="schematic">Схема</button><button data-map="terrain">Рельеф</button>
       </div>
     </section>
@@ -161,6 +182,7 @@
       <p>В «Вылетах» есть шесть испытаний за перья. <b>Z / X</b> — плавный поворот влево или вправо. Для круга вокруг «Фишта» держите Z или немного сдвиньте палец влево. Оставайтесь в золотой зоне мини-карты. Для «Утра в порту» подлетите к Морскому вокзалу и нажмите «Фото». За место в кадре, утренний свет и ясное небо можно получить три пера.</p>
       <p>Получайте хотя бы одно перо в вылете дня, чтобы продолжить серию. После финиша отправьте другу ссылку с результатом. В свободном полёте нажмите «Пауза» → «Поделиться», чтобы показать вид с текущей позиции.</p>
       <p>Удерживайте <b>Q</b> или «Взор», чтобы увидеть восходящие потоки, реки и расстояния до интересных мест. Подлетите на 820 м, чтобы открыть место. Найденные ориентиры можно показать на карте из журнала. <b>N</b> прячет мини-карту.</p>
+      <p>В «Карте» выберите «Атлас». Полёт открывает территорию в радиусе 3 км, «Взор» — 6 км. Полная панорама с вершины раскрывает 12 км вокруг. Зелёным отмечены найденные места. Выберите город, достопримечательность или объект инфраструктуры, чтобы проложить маршрут от беркута. Вернуться к редактору можно кнопкой «Карта».</p>
       <p>После каждого маяка в готовом маршруте сохраняются очки, время и положение кольца. В «Вылетах» и журнале можно продолжить путь с этого места.</p>
       <p><b>M</b> — редактор до 10 точек, <b>J</b> — журнал, <b>P</b> — сохранить кадр, <b>T</b> — автопилот. Поворот или изменение высоты возвращает ручное управление. При промахе включите автопилот для повторного захода. Прогресс и рекорды хранятся в этом браузере.</p>
       <p><b>G</b> или кнопка «×1» — перемотка для дальних перелётов: ×8, ×32 и обычный темп. Перед кольцом время плавно замедляется. Поворот, изменение высоты или фигура выключают перемотку. В испытаниях доступен только обычный темп. Секундомер показывает полётное время.</p>
