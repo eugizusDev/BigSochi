@@ -21,7 +21,7 @@ export function sharedUniforms(map,tier) {
   grain.generateMipmaps=true;grain.needsUpdate=true;
   const u={grain,extent:vec2(map.width,map.depth),clock:uniform(0),scale:uniform(1),
     roads:uniform(1),rivers:uniform(1),buildings:uniform(1),satellite:uniform(1),shadows:uniform(1),
-    lamps:uniform(0),stars:uniform(0),fog:uniform(0),sight:uniform(0),cover:uniform(0),rain:uniform(0),
+    lamps:uniform(0),stars:uniform(0),fog:uniform(0),sight:uniform(0),cover:uniform(0),rain:uniform(0),drift:uniform(0),
     weightsA:uniform(new T.Vector4()),weightsB:uniform(new T.Vector4())};
   for(const name of ['keyLight','sunDirection','sun','sky','zenith','horizon','glow']) {
     u[name]=uniform(new T.Vector3());
@@ -112,18 +112,20 @@ export function createSky(u) {
 export function rainfall(scene,u) {
   const {vec4,hash,instanceIndex,positionGeometry,cameraProjectionMatrix,varying}=T.TSL;
   const geometry=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2,2));
-  geometry.instanceCount=550;
+  geometry.instanceCount=1600;
   const id=instanceIndex.toFloat(),random=i=>hash(id.add(i*997));
   const t=random(1).add(u.clock.mul(random(2).mul(.6).add(.74))).fract();
-  const x=random(3).sub(.5).mul(3.3).add(t.sub(.5).mul(.32));
+  const x=random(3).sub(.5).mul(3.3);
   const y=t.mul(-1.6).add(.8),z=random(4).mul(.042).add(.014);
   const uv=positionGeometry.xy;
-  const tip=uv.y.mul(random(5).mul(.019).add(.012));
-  const pt=vec3(x.add(uv.x.mul(.0011)).sub(tip.mul(.2)),y.add(tip),-1).mul(z);
+  const tip=uv.y.mul(random(5).mul(.009).add(.004));
+  const width=random(6).mul(.00036).add(.00038);
+  const pt=vec3(x.add(uv.x.mul(width)).sub(y.add(tip).mul(u.drift)),y.add(tip),-1).mul(z);
   const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,fog:false});
   mat.vertexNode=cameraProjectionMatrix.mul(vec4(pt,1));
   mat.colorNode=u.horizon.mul(1.5);
-  mat.opacityNode=varying(uv.y.mul(.5).add(.5)).mul(u.rain).mul(.41);
+  const along=varying(uv.y);
+  mat.opacityNode=smoothstep(-1,-.46,along).mul(smoothstep(-.46,1,along).oneMinus()).mul(u.rain).mul(.38);
   const rain=new T.Mesh(geometry,mat);
   rain.frustumCulled=false;rain.renderOrder=27;
   scene.add(rain);

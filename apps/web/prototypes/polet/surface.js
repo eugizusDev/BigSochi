@@ -82,7 +82,17 @@ function landColour(u,s) {
   const asphalt=pavement.mul(grain.r.mul(.39).add(1));
   const road=mix(vec3(.65,.48,.29),asphalt,u.satellite);
   const roads=mix(rivers,road,layers.g.mul(u.roads).mul(.96));
-  const lights=layers.g.mul(u.roads).add(town.mul(.55)).mul(u.lamps).mul(grain.b.add(.5));
+  // A single road texel in the overview spans tens of metres.
+  // Resolve pools of light in world space instead of lighting that entire
+  // strip. Fade to their average before individual lamps start to shimmer.
+  const lights=float(0).toVar();
+  If(u.lamps.greaterThan(0),()=>{
+    const cells=texture(u.grain,positionWorld.xz.div(1.15)).level(0).b;
+    const pools=smoothstep(.94,.997,cells);
+    const glow=mix(pools.mul(.68).add(.025),.067,smoothstep(4,13,s.d));
+    const streets=layers.g.mul(u.roads).mul(tree.mul(.72).oneMinus());
+    lights.assign(streets.add(town.mul(.54)).mul(u.lamps).mul(glow));
+  });
   const shadow=built.mul(u.shadows).mul(.57).oneMinus();
   return roads.mul(shadow).mul(lighting(u,n,s.relief,s.d)).add(vec3(1,.46,.115).mul(lights));
 }

@@ -337,6 +337,10 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     sky.position.copy(camera.position);
     u.clock.value=time;
     rain.visible=!reduced&&u.rain.value>.02;
+    if(rain.visible) {
+      const {windX,windZ}=settings.weather;
+      u.drift.value=.018*(windX*Math.cos(pilot.heading)+windZ*Math.sin(pilot.heading));
+    }
     u.sight.value=photo?0:state.sight;
     count=patches.update(camera,photo);
     trees.update(camera,settings,settled,actor!==pilot||state.mode!=='flying');
