@@ -84,13 +84,26 @@ function background(ctx,map,view,tiles) {
   if(tiles) {
     drawStreets(ctx,map,view,scale);
     drawBuildings(ctx,map,view,scale);
-    ctx.save();ctx.beginPath();
-    for(const p of map.boundary) ctx.lineTo(x(p),y(p));
-    ctx.closePath();
-    ctx.lineWidth=3;ctx.strokeStyle='#ffe1a0';ctx.setLineDash([10,7]);ctx.stroke();
-    ctx.rect(0,0,w,h);ctx.fillStyle='#091e31a6';ctx.fill('evenodd');ctx.restore();
   }
   return {x,y,scale,w,h,heights};
+}
+
+function flightBoundary(ctx,map,frame,directory,unit) {
+  const {x,y,w,h}=frame;
+  ctx.save();ctx.beginPath();
+  for(const p of map.boundary) ctx.lineTo(x(p),y(p));
+  ctx.closePath();
+  // Clip the square survey grid to the actual 400 km disc. Keep the dashed
+  // edge above the mask, with a separate shade for unreachable territory.
+  let sites;
+  if(directory) {
+    ctx.save();ctx.clip();
+    sites=directory.layer(ctx,frame,unit);
+    ctx.restore();
+  }
+  ctx.lineWidth=3;ctx.strokeStyle='#ffe1a0';ctx.setLineDash([10,7]);ctx.stroke();
+  ctx.rect(0,0,w,h);ctx.fillStyle=directory?'#041521da':'#091e31a6';ctx.fill('evenodd');ctx.restore();
+  return sites;
 }
 
 function distanceBar(ctx,{scale,h},unit) {
@@ -217,7 +230,7 @@ function chartLabels(ctx,map,plot,badges,unit,player,route,found,course,sites) {
 export function plot(ctx,map,view,pins,course,pilot,index,tiles,found,directory) {
   const frame=background(ctx,map,view,tiles),{x,y,w,h,scale}=frame;
   const unit=tiles?w/ctx.canvas.clientWidth:1;
-  const sites=directory?.layer(ctx,frame,unit);
+  const sites=tiles?flightBoundary(ctx,map,frame,directory,unit):undefined;
   if(sites?.[0]?.selected) {
     const {px,py}=sites[0];
     const underPilot=pilot&&Math.hypot(px-x(pilot),py-y(pilot))<13*unit;
