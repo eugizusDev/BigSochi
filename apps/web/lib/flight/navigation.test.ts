@@ -20,6 +20,12 @@ describe('physical route guidance', () => {
     expect(travelSeconds(withStop, 8)).toBeLessThan(course.seconds);
   });
 
+  it('keeps neighbouring rings at normal speed while leaving one and approaching the next', () => {
+    const first = { stops: [goal], length: 2, seconds: 2 / .14 };
+    const pair = { stops: [goal, { x: 0, z: -.4, at: 2.4 }], length: 2.4, seconds: 2.4 / .14 };
+    expect(travelSeconds(pair, 32) - travelSeconds(first, 32)).toBeCloseTo(.4 / .14);
+  });
+
   it('uses the inbound leg even when the path turns at the gate', () => {
     expect(inbound([...path, { x: 1, z: 0, at: 3 }], 0, 1)).toEqual({ nx: 0, nz: -1 });
     expect(inbound(path, 1, 1)).toBeNull();

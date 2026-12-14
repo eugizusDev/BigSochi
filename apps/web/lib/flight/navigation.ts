@@ -14,16 +14,20 @@ const finalKm = .2, rampPerKm = 24;
 export const travelPace = (pace: number, distanceKm: number) =>
   clamp((distanceKm - finalKm) * rampPerKm, 1, pace);
 
-// Each leg slows down independently. Integrating 1/pace over the linear ramp
-// keeps even a short hop from being advertised as instantaneous at x32.
+// Integrate 1/pace over the linear ramp. Between rings the acceleration and
+// braking zones meet halfway on short legs, without a full-speed section.
+function approachKm(d: number, pace: number) {
+  const cruise = Math.max(0, d - finalKm - pace / rampPerKm) / pace;
+  const ramp = Math.log(travelPace(pace, d)) / rampPerKm;
+  return cruise + ramp + Math.min(d, finalKm + 1 / rampPerKm);
+}
+
 export function travelSeconds(course: { stops: Vertex[]; length: number; seconds: number }, pace: number) {
   if (pace === 1) return course.seconds;
   let start = 0, equivalentKm = 0;
   for (const stop of course.stops) {
     const d = stop.at - start;
-    const cruise = Math.max(0, d - finalKm - pace / rampPerKm) / pace;
-    const ramp = Math.log(travelPace(pace, d)) / rampPerKm;
-    equivalentKm += cruise + ramp + Math.min(d, finalKm + 1 / rampPerKm);
+    equivalentKm += start === 0 ? approachKm(d, pace) : 2 * approachKm(d / 2, pace);
     start = stop.at;
   }
   return course.seconds * equivalentKm / course.length;

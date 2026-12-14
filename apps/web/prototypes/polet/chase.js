@@ -7,7 +7,7 @@ import { metres } from './sochiAir.js';
 import { gateRadius, skylinePitch } from './flight/guidance.js';
 
 const rad=Math.PI/180;
-const {lerp,clamp}=T.MathUtils;
+const {lerp,clamp,smoothstep}=T.MathUtils;
 
 // On the northern slopes the next beacon can be kilometres above the valley
 // floor. Sample a widening corridor, allowing progressively more skyline at
@@ -27,15 +27,16 @@ function corridor(map,eye,heading,scale,auto) {
 
 function approachGate(state,map,eye,heading,scale) {
   const goal=state.goal();
-  if(!goal||!state.auto||state.perch) return null;
+  if(!goal||state.perch||state.figure) return null;
   const dx=goal.x-eye.x/1000,dz=goal.z-eye.z/1000;
   const ahead=dx*Math.sin(heading)-dz*Math.cos(heading);
-  if(ahead<=.42) return null;
+  if(ahead<=.03) return null;
   const h=state.course.height;
-  const top=map.ground(goal.x,goal.z)*scale+h+gateRadius(h)*1.13;
-  const facing=ahead/Math.hypot(dx,dz);
-  const weight=clamp((ahead-.42)/.73,0,1)*clamp(facing*4-2.8,0,1);
-  return {top,ahead,weight};
+  const center=map.ground(goal.x,goal.z)*scale+h;
+  const facing=clamp(4*ahead/Math.hypot(dx,dz)-2.8,0,1);
+  const weight=state.auto?clamp((ahead-.42)/.73,0,1)*facing:0;
+  const focus=facing*smoothstep(ahead,.03,.16)*(1-smoothstep(ahead,2.8,6));
+  return {center,top:center+gateRadius(h)*1.13,ahead,weight,focus};
 }
 
 // Keep Yaraltay's 450 m boom, 900 m aim point, and banking. Scale only the
@@ -78,7 +79,18 @@ export function followCamera(camera,map) {
       desired=corridor(map,eye,heading,scale,state.auto);
       // Lift the boom into the approach, rather than pitching up until the
       // valley disappears below the frame. Never displace the first person eye.
-      if(gate) desired=lerp(desired,Math.max(desired,1000*(gate.top-.23*gate.ahead)),gate.weight);
+      if(gate) {
+        desired=lerp(desired,Math.max(desired,1000*(gate.top-.23*gate.ahead)),gate.weight);
+        // A ridge beyond a valley gate must not lift the boom several kilometres
+        // above it. Keep the actual chase rig and terrain clearance as the floor.
+        const ceiling=Math.max(eye.y,1000*(gate.center+.2*gate.ahead));
+        desired=lerp(desired,Math.min(desired,ceiling),gate.focus);
+      }
+      const last=state.course.stops[state.index-1];
+      if(last&&state.auto&&settings.route) {
+        const beyond=Math.hypot(p.x-last.x,p.z-last.z);
+        desired=lerp(eye.y,desired,smoothstep(beyond,0,.32));
+      }
       const rise=desired-eye.y;
       aim=lerp(aim,-.072,clamp(rise/1050,0,1));
     }
@@ -89,7 +101,7 @@ export function followCamera(camera,map) {
     // At eye level the gate and the approach slope need more vertical
     // coverage than the chase boom. Widen smoothly on steep climbs only.
     const ascent=gate&&!reduced&&mode==='eye'?Math.atan2(gate.top-altitudeM/1000,gate.ahead):0;
-    const open=ascent>0?clamp((ascent-.22)/.48,0,1)*gate.weight:0;
+    const open=ascent>0&&state.auto?clamp((ascent-.22)/.48,0,1)*Math.max(gate.weight,gate.focus):0;
     const wide=Math.tan(camera.fov*rad*.5)/Math.tan(30*rad);
     const zoom=Math.min(1-rush*(mode==='eye'?.16:.105),lerp(1,Math.min(wide,1),open));
     if(camera.zoom!==zoom) {
@@ -109,6 +121,13 @@ export function followCamera(camera,map) {
       // Release gently as we pass through the ring and bank into the next leg.
       const angle=Math.atan2(gate.top-y/1000,gate.ahead)-fov*.31;
       aim=lerp(aim,Math.max(aim,angle),gate.weight);
+    }
+    if(gate?.focus&&state.auto) {
+      // When the rim grows larger than the frame, follow the opening instead.
+      // Manual flight still uses the pilot's own pitch.
+      const center=Math.atan2(gate.center-y/1000,gate.ahead);
+      const lower=mode==='eye'?.06:-.04;
+      aim=lerp(aim,clamp(aim,center-fov*.18,center+fov*lower),gate.focus);
     }
     pitch=lerp(pitch??aim,clamp(aim,-.95,mode==='eye'?1.1:.52),smooth(aim>pitch?7:5));
     yaw=(yaw??heading)+Math.atan2(Math.sin(heading-(yaw??heading)),Math.cos(heading-(yaw??heading)))*smooth(9);

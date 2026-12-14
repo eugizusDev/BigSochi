@@ -192,7 +192,8 @@ function advance(state,map,air,dt,manual) {
 }
 
 // Time compression runs the same physics and swept gate tests, even on a
-// slow frame. Ease down near the opening so the approach remains visible.
+// slow frame. Ease in and out on both sides of each ring: snapping straight
+// to x32 on a hit can advance the camera by a whole turn in one frame.
 function simulate(state,dt) {
   const manual=state.controls.input();
   if(manual.turn||manual.climb) {
@@ -206,8 +207,9 @@ function simulate(state,dt) {
     }
   }
   while(dt>0&&state.mode==='flying') {
-    const goal=state.goal();
-    const pace=goal?travelPace(state.pace,distance(state.pilot,goal)):state.pace;
+    const goal=state.goal(),last=state.course.stops[state.index-1];
+    const near=last?distance(state.pilot,last):Infinity;
+    const pace=goal?travelPace(state.pace,Math.min(near,distance(state.pilot,goal))):state.pace;
     const step=Math.min(.025,dt*pace);
     state.advance(step,manual);
     dt-=step/pace;
