@@ -7,6 +7,9 @@ import { chartPixels, chartStyle, paintChart } from './chartPaint.js';
 import { cityIndex } from './footprints.js';
 import { quayIndex } from './harbour.js';
 import { streetIndex } from './streets.js';
+import { obstacleField } from './flight/clearance.js';
+import { districtIndex } from './district.js';
+import { scenery } from './scenery.js';
 
 const clamp = T.MathUtils.clamp;
 const startup=document.documentElement.dataset.startup;
@@ -120,22 +123,27 @@ async function surveys(low) {
 
 export async function terrain(tier) {
   const low=tier==='low';
-  const [{grid,heights,local},imagery,mask,buildings,footprints,outer]=await Promise.all([
+  const version=document.documentElement.dataset.district;
+  const [{grid,heights,local},imagery,mask,buildings,footprints,outer,parcels,models]=await Promise.all([
     readTerrain('./',binary).then(async({grid,heights})=>({grid,heights,local:await localSurvey(heights,grid)})),
     texture('./caucasus.jpg',low,true),texture('./layers.webp',low),
     binary('./city.bin').catch(()=>null),low?null:binary('./footprints.bin').catch(()=>null),
     surveys(low),
+    version&&!low?binary(`./district.bin?v=${version}`).catch(()=>null):null,
+    scenery(),
   ]);
   const {region,photo,streets,satellite,mosaic,paths}=outer;
   const ways=streetIndex(paths);
   const overview=regionalAtlas(region,mosaic);
   const {widthKm:width,depthKm:depth}=sceneSize();
   const point=([lng,lat,name])=>({...project(lng,lat),name});
-  const city=cityIndex(buildings,footprints,point);
+  const ground=groundSampler(local,region);
+  const obstacles=obstacleField(ground);
+  const district=districtIndex(parcels,buildings);
+  const city=cityIndex(buildings,footprints,point,obstacles,district,models);
   const quays=quayIndex(streets?.meta.quays??[],point);
   const rivers=(streets?.meta.rivers??[]).map(r=>({name:r.name,points:r.points.map(point)}));
   const ll=p=>{const {lng,lat}=unproject(p);return [lng,lat];};
-  const ground=groundSampler(local,region);
   const inside=p=>insideFlight(unproject(p));
   const core=atlas(imagery.image,mask.image,grid,heights);
   const survey=(x,z)=>localWeight(x,z)>.5?local:region;
@@ -148,6 +156,6 @@ export async function terrain(tier) {
     style=next;key=id;
     overview.paint(style);core.paint(style);
   }
-  return {local,region,photo,streets,satellite,overview,mosaic,width,depth,ll,point,ground,inside,imagery,mask,city,rivers,quays,ways,
-    cities:cities.map(point),cover,detailedAt,paint,raster:core.raster,get style(){return style;}};
+  return {local,region,photo,streets,satellite,overview,mosaic,width,depth,ll,point,ground,obstacles,inside,imagery,mask,city,rivers,quays,ways,district,
+    cities:cities.map(point),models,cover,detailedAt,paint,raster:core.raster,get style(){return style;}};
 }

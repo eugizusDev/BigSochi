@@ -1,9 +1,14 @@
 import * as T from './three.webgpu.min.js';
+import { flightFloor } from './sochiAir.js';
+import { safeHeight } from './flight/clearance.js';
 import { Line2 } from './Line2.js';
 import { LineGeometry } from './LineGeometry.js';
 import { cityBlocks, cityShadows } from './buildings.js';
 import { forest } from './forest.js';
 import { roadWindow } from './streets.js';
+import { bridgeDecks } from './bridges.js';
+import { parcelWindow } from './district.js';
+import { landscapeMaterials } from './materials.js';
 import { streams } from './streams.js';
 import { eagleStage, followCamera, poseFor } from './chase.js';
 import { createRelief } from './relief.js';
@@ -291,12 +296,15 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
   camera.coordinateSystem=lens.coordinateSystem=renderer.coordinateSystem;
   lens.updateProjectionMatrix();
   const u=sharedUniforms(map,tier),sky=createSky(u);
+  Object.assign(u,await landscapeMaterials(!low));
   const relief=createRelief(renderer,map,tier);
   const elevation=elevationNode(relief,u.extent);
   const light=createLightPasses(renderer,elevation,tier,u);
   const lights=[lighting(scene),lighting(foreground)];
   const shadows=low?null:cityShadows(scene,renderer,map,u,lights[0].sun);
   relief.roads=low?null:roadWindow(renderer,map.ways);
+  const bridges=relief.roads?bridgeDecks(scene,map,u):null;
+  relief.parcels=parcelWindow(map.district);
   const surface=createSurface(map,u,light,wire,relief);
   const patches=createTerrainMesh(map,surface,elevation,u.scale,tier);
   // Let opaque roofs and trees fill depth before the terrain's much more
@@ -332,6 +340,15 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     const {pilot}=state;
     const time=reduced?0:state.skyClock;
     relief.update(pilot,dt);
+    // A cold start or a change of exaggeration can raise a nearby roof even
+    // while stationary. Never move a bird anchored to the landing rig.
+    if(!state.perch) {
+      const floor=safeHeight(pilot,pilot,map.ground,map.obstacles,settings.scale,flightFloor(state.course,pilot));
+      if(pilot.agl<floor) {
+        pilot.agl=floor;
+        if(state.mode!=='flying') state.updateHUD();
+      }
+    }
     const stats=relief.stats();
     if(!stats.pending&&!relief.dirty) settled=stats.revision;
     const relighting=light.dirty;
@@ -341,6 +358,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     const anchor=eagle.locate(state.perch,settings.scale);
     follow(state,settings,reduced,figure,anchor,trip.bounds.value.w);
     relief.roads?.update(camera.position);
+    relief.parcels?.update(camera.position);
     sky.position.copy(camera.position);
     u.clock.value=time;
     rain.visible=!reduced&&u.rain.value>.02;
@@ -349,12 +367,13 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
       u.drift.value=.018*(windX*Math.cos(pilot.heading)+windZ*Math.sin(pilot.heading));
     }
     u.sight.value=photo?0:state.sight;
-    scene.fog.density=(.039+.17*u.fog.value)*(1-.5*u.sight.value);
+    scene.fog.density=(.078+.17*u.fog.value)*(1-.5*u.sight.value);
     count=patches.update(camera,photo);
     trees.update(camera,settings,settled,actor!==pilot||state.mode!=='flying',anchor);
     streamsVisible=particles(state,camera,settings,reduced||photo,renderer.domElement.height);
     actor=pilot;
     objects=city(pilot,settings.scale,settings.buildings,settled,camera.position);
+    objects.bridgeSpans=bridges?.(camera.position,settings.scale,settings.roads,settled)??0;
     shadows?.(pilot,settings,settled);
     const path=guide(state,settings,photo,settled);
     if(!photo) landmarks(camera,state,settings,path);
@@ -365,8 +384,8 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
   return {draw,configure,relight,renderer,adaptResolution,backend,
     shot:pilot=>({hour:settings.hour,weather:settings.weather,buildings:settings.buildings,
       seesM:p=>visibleTower(camera,map,settings,pilot,p)}),
-    stats:()=>({...relief.stats(),...objects,backend,tier,model:eagle.model,anchor:eagle.anchor(),forest:trees.gpu?'indirect':'instanced',
-      trees:trees.visible,streams:streamsVisible,streets:relief.roads?.segments??0,patches:count,ratio:renderer.getPixelRatio()*(composite.scale??1),
+    stats:()=>({...relief.stats(),...objects,backend,tier,sculptures:Object.keys(map.models),model:eagle.model,anchor:eagle.anchor(),forest:trees.gpu?'indirect':'instanced',
+      trees:trees.visible,...trees.counts,streams:streamsVisible,streets:relief.roads?.segments??0,parcels:map.district?.total??0,patches:count,ratio:renderer.getPixelRatio()*(composite.scale??1),
       outputRatio:renderer.getPixelRatio(),
       aa:taa?'temporal':low?'none':'msaa',settled:!relief.dirty&&!light.dirty&&!composite.dirty}),
     get dirty(){return relief.dirty||light.dirty||!!composite.dirty;}};

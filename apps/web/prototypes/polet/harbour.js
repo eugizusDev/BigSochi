@@ -3,14 +3,14 @@ import { landmarkBuilder } from './soaring.js';
 
 // Keep surveyed polygons. Where OSM supplies only a centreline, widen it in
 // metres, with a bounded mitre so tight turns cannot produce a long spike.
-function perimeter(points,pier) {
+function perimeter(points,pier,marina) {
   if(points.length>3&&points[0].equals(points.at(-1))) return points.slice(0,-1);
   const normal=(a,b)=>new T.Vector2(a.y-b.y,b.x-a.x).normalize();
   const left=[],right=[];
   for(const [i,p] of points.entries()) {
     const a=normal(points[i-1]??p,p),b=normal(p,points[i+1]??p);
     const n=a.clone().add(b).normalize();
-    n.multiplyScalar((pier?.002:.003)/Math.max(.5,n.dot(i?a:b)));
+    n.multiplyScalar((marina?.0012:pier?.002:.003)/Math.max(.5,n.dot(i?a:b)));
     left.push(p.clone().add(n));right.push(p.clone().sub(n));
   }
   return left.concat(right.reverse());
@@ -18,6 +18,7 @@ function perimeter(points,pier) {
 
 export function quayIndex(ways,project) {
   const groups=new Map();
+  const station=project([39.718525,43.580799]);
   for(const way of ways) {
     const points=way.points.map(ll=>{
       const {x,z}=project(ll);
@@ -25,8 +26,13 @@ export function quayIndex(ways,project) {
     });
     const i=Math.floor(points[0].x/3),j=Math.floor(points[0].y/3),key=`${i},${j}`;
     if(!groups.has(key)) groups.set(key,{x:3*i+1.5,z:3*j+1.5,structures:[]});
-    const shape=perimeter(points,way.pier);
-    groups.get(key).structures.push({shape,pier:way.pier});
+    const marina=way.pier&&Math.hypot(points[0].x-station.x,points[0].y-station.z)<.26;
+    const shape=perimeter(points,way.pier,marina);
+    // The four long floating pontoons run towards the terminal. Retain the
+    // original lines separately from the deck polygon to seat the hulls.
+    const span=points.at(-1).clone().sub(points[0]);
+    const berths=marina&&span.x>.083&&span.y<-.04&&span.y>-.095?points:null;
+    groups.get(key).structures.push({shape,pier:way.pier,berths,finger:marina&&!berths?points:null});
   }
   return [...groups.values()];
 }
@@ -55,9 +61,9 @@ export function drawQuays(ctx,map,view,scale) {
 // lowest bank sample so the harbour stays level even on an exaggerated DSM.
 function decks(group,ground,scale) {
   const b=landmarkBuilder();
-  for(const {shape,pier} of group.structures) {
+  for(const {shape,pier,finger,berths} of group.structures) {
     const base=Math.min(...shape.map(p=>ground(p.x,p.y)))*1000*scale;
-    const level=base+(pier?2.45:1.75);
+    const level=base+((finger||berths) ? .96 : pier ? 2.45 : 1.75);
     const point=(p,y)=>[(p.x-group.x)*1000,y,(p.y-group.z)*1000];
     const deck=shape.map(p=>point(p,level));
     const paint=pier?[.45,.36,.25]:[.255,.27,.25];

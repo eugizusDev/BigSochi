@@ -20,7 +20,7 @@ export function sharedUniforms(map,tier) {
   grain.anisotropy=1;
   grain.generateMipmaps=true;grain.needsUpdate=true;
   const u={grain,extent:vec2(map.width,map.depth),clock:uniform(0),scale:uniform(1),
-    roads:uniform(1),rivers:uniform(1),buildings:uniform(1),satellite:uniform(1),shadows:uniform(1),
+    roads:uniform(1),rivers:uniform(1),buildings:uniform(1),trees:uniform(1),satellite:uniform(1),shadows:uniform(1),
     lamps:uniform(0),stars:uniform(0),fog:uniform(0),sight:uniform(0),cover:uniform(0),rain:uniform(0),drift:uniform(0),
     weightsA:uniform(new T.Vector4()),weightsB:uniform(new T.Vector4())};
   for(const name of ['keyLight','sunDirection','sun','sky','zenith','horizon','glow']) {
@@ -43,7 +43,7 @@ export function applySky(u,renderer,lights,options) {
   u.sky.value.lerp(u.horizon.value,cloud*.32).multiplyScalar(1-.22*rain);
   u.zenith.value.lerp(u.horizon.value,cloud*.72).multiplyScalar(1-.42*rain);
   u.horizon.value.multiplyScalar(1-.33*rain);
-  u.roads.value=+roads;u.rivers.value=+rivers;u.buildings.value=+options.buildings;
+  u.roads.value=+roads;u.rivers.value=+rivers;u.buildings.value=+options.buildings;u.trees.value=+options.trees;
   u.satellite.value={schematic:.37,terrain:.09,satellite:.88}[surface];
   u.scale.value=scale;u.shadows.value=+relief;
   const angle=(Math.atan2(s.keyLight.z,s.keyLight.x)*4/Math.PI+8)%8;

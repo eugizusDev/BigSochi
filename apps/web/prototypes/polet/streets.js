@@ -7,7 +7,7 @@ const {attribute,vec2,vec4,positionGeometry,uniform,varying,smoothstep,texture}=
 // paths or GPU instances only for the neighbourhood being viewed.
 export function streetIndex(buffer) {
   if(!buffer) return null;
-  const data=new DataView(buffer),cells=new Map();
+  const data=new DataView(buffer),cells=new Map(),bridges=[];
   for(let i=0;i<data.byteLength;) {
     if(i+12>data.byteLength) return null;
     let x=data.getInt32(i,true),z=data.getInt32(i+4,true);
@@ -17,12 +17,26 @@ export function streetIndex(buffer) {
     if(!cells.has(key)) cells.set(key,{rows:[],left:x,right:x,top:z,bottom:z});
     const cell=cells.get(key);
     cell.rows.push(i);
+    const flags=data.getUint8(i+11);
+    const bridge=flags&4?{width:data.getUint8(i+10)/10,flags,length:0,points:[]}:null;
     for(let j=i+12;;j+=4) {
       cell.left=Math.min(x,cell.left);cell.right=Math.max(x,cell.right);
       cell.top=Math.min(z,cell.top);cell.bottom=Math.max(z,cell.bottom);
+      if(bridge) {
+        const prev=bridge.points.at(-1),a=x/10000,b=z/10000;
+        const distance=prev?Math.hypot(a-prev.x,b-prev.z):0;
+        const steps=Math.max(1,Math.ceil(distance/.022));
+        for(let k=1;k<=steps;k++) {
+          const t=k/steps;
+          bridge.points.push({x:prev?prev.x+(a-prev.x)*t:a,z:prev?prev.z+(b-prev.z)*t:b,
+            at:bridge.length+distance*t});
+        }
+        bridge.length+=distance;
+      }
       if(j===end) break;
       x+=data.getInt16(j,true);z+=data.getInt16(j+2,true);
     }
+    if(bridge&&bridge.length>.012) bridges.push(bridge);
     i=end;
   }
   function visit(cell,start,step) {
@@ -39,14 +53,14 @@ export function streetIndex(buffer) {
   const visible=(x,z,w,h)=>[...cells.values()].filter(c=>
     c.left<=(x+w)*10000+200&&c.right>=(x-w)*10000-200&&
     c.top<=(z+h)*10000+200&&c.bottom>=(z-h)*10000-200);
-  return cells.size?{visit,visible}:null;
+  return cells.size?{visit,visible,bridges}:null;
 }
 
 function paths(cell,network) {
   const groups=new Map();
   let path;
   network.visit(cell,(x,z,width,flags)=>{
-    const key=width*100+flags;
+    const key=Math.round(width*10)*256+flags;
     if(!groups.has(key)) groups.set(key,{width,flags,line:new Path2D()});
     path=groups.get(key).line;
     path.moveTo(x,z);
@@ -76,7 +90,7 @@ export function drawStreets(ctx,map,view,scale) {
   ctx.restore();
 }
 
-// Bake a moving 1.5 m/texel street plan at most once per 768 m of flight.
+// Bake a moving 1 m/texel street plan at most once per 768 m of flight.
 // One instanced quad per segment; max blending rounds joins and keeps a
 // junction free of internal kerbs. The terrain itself receives the paint,
 // so it never floats over a slope or fights with its depth buffer.
@@ -104,12 +118,20 @@ function strokeMaterial(center,webgpu) {
   const paint=varying(info.yzw);
   const cap=local.x.sub(local.x.clamp(0,local.z));
   const edge=vec2(cap,local.y).length().sub(local.w);
-  const body=smoothstep(-.8,.8,edge).oneMinus();
-  const walk=paint.z;
-  const kerb=smoothstep(.35,1.9,edge).oneMinus();
-  const stripe=smoothstep(.04,1.12,local.y.abs()).oneMinus().mul(paint.y);
+  const body=smoothstep(-.58,.58,edge).oneMinus();
+  const walk=paint.z.max(0),track=paint.z.negate().max(0);
+  const kerb=smoothstep(.23,1.65,edge).oneMinus();
+  const lanes=paint.y.abs().max(1);
+  const laneWidth=local.w.mul(2).div(lanes);
+  const lane=local.y.add(local.w).div(laneWidth);
+  const offset=lane.sub(lane.round().clamp(1,lanes.sub(1).max(1))).abs().mul(laneWidth);
+  const stripe=smoothstep(.05,.77,offset).oneMinus().mul(lanes.greaterThan(1).select(1,0));
+  const shoulder=smoothstep(0,.69,edge.add(.54).abs()).oneMinus().mul(smoothstep(2.9,4.2,local.w));
   const dash=local.x.add(paint.x).div(10).fract().sub(.5).abs();
-  const ink=stripe.mul(smoothstep(.13,.25,dash).oneMinus()).mul(smoothstep(0,.65,cap.abs()).oneMinus());
+  const divider=smoothstep(.06,.68,local.y.abs()).oneMinus().mul(paint.y.greaterThanEqual(4).select(1,0));
+  const apron=smoothstep(.18,.31,dash).mul(.81).add(.13);
+  const ink=stripe.mul(smoothstep(.115,.23,dash).oneMinus()).max(shoulder.mul(T.TSL.mix(.53,apron,track))).max(divider)
+    .mul(smoothstep(0,.6,cap.abs()).oneMinus());
   mat.fragmentNode=vec4(body.mul(walk.oneMinus()),kerb.mul(walk.oneMinus()),ink,body.mul(walk));
   return mat;
 }
@@ -118,7 +140,9 @@ function roadMesh(cell,network,material) {
   const ends=[],paint=[];
   let x,z,half,phase,marked,walk;
   network.visit(cell,(a,b,width,flags)=>{
-    x=a;z=b;half=width/2;phase=0;marked=(flags&2)/2;walk=flags&1;
+    x=a;z=b;half=width/2;phase=0;walk=flags&128?-1:flags&1;
+    const lanes=(flags>>3&7)||((flags&2)?2:0);
+    marked=flags&64?-lanes:lanes;
   },(a,b)=>{
     ends.push(x,z,a,b);
     paint.push(half,phase,marked,walk);
@@ -137,7 +161,7 @@ function roadMesh(cell,network,material) {
 export function roadWindow(renderer,network) {
   if(!network) return null;
   const center=uniform(new T.Vector2()),scene=new T.Scene(),camera=new T.OrthographicCamera();
-  const target=new T.RenderTarget(2048,2048,{depthBuffer:false});
+  const target=new T.RenderTarget(3072,3072,{depthBuffer:false});
   const mat=strokeMaterial(center,renderer.backend.isWebGPUBackend),previous=new T.Color();
   let key,segments;
   function update(p) {

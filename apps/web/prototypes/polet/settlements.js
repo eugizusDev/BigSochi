@@ -21,7 +21,8 @@ function offsets(grid,radius) {
 
 export function settlements(scene,map,geometry,material,tier) {
   const low=tier==='low',limit=low?2800:12000,radius=low?2.45:5.1;
-  const mesh=new T.InstancedMesh(geometry,material,limit);
+  const front=new T.InstancedBufferAttribute(new Float32Array(limit*4),4);
+  const mesh=new T.InstancedMesh(geometry.clone().setAttribute('front',front),material,limit);
   mesh.frustumCulled=false;mesh.visible=false;
   mesh.castShadow=!low;
   scene.add(mesh);
@@ -45,6 +46,7 @@ export function settlements(scene,map,geometry,material,tier) {
       const h=.005+rand(6)**3*(dense?.047:.009),foot=.009*scale;
       matrix.makeRotationY(angle).scale(size.set(w,h+foot,d)).setPosition(px,y*scale+(h-foot)*.5,pz);
       mesh.setMatrixAt(count,matrix);
+      front.setXYZW(count,w*1000,d*1000,(y*scale+h)*1000,rand(8)*(dense?.85:.41));
       mesh.setColorAt(count++,colour.set(paints[Math.floor(rand(7)*paints.length)]));
     }
   }
@@ -62,7 +64,7 @@ export function settlements(scene,map,geometry,material,tier) {
         if(count===limit) break;
       }
       mesh.count=count;
-      mesh.instanceMatrix.needsUpdate=true;
+      front.needsUpdate=mesh.instanceMatrix.needsUpdate=true;
       if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
     }
     mesh.visible=count>0;

@@ -102,22 +102,36 @@ export function groundSampler(local,region) {
 function createRing(renderer,survey,ring) {
   const {grid,meta,field,path}=survey;
   const size=field?grid.tile:meta.size,side=ring*size;
-  const atlas=raster(new Uint8Array(side*side*4),side,side);
+  // Only the GPU ever reads this atlas. The slot table keeps unfilled cells
+  // invisible; uploading a blank CPU mirror used to cost 117 MiB on high.
+  // Use data-texture coordinates on both backends. RenderTarget textures
+  // automatically invert Y in WebGL, while the copied tile rows do not.
+  const atlas=raster(null,side,side);
+  atlas.source.dataReady=false;
   const stencil=!!(field&&grid.blendSamples),dim=stencil?ring*3:ring;
-  const slots=raster(new Uint8Array(dim*dim*4),dim,dim,stencil);
+  // Only height stencils need filtered addressing. Keeping the three tiny
+  // colour-ring tables in uniform buffers frees three fragment texture slots
+  // on adapters with the WebGPU minimum of 16 sampled textures.
+  const slots=field?raster(new Uint8Array(dim*dim*4),dim,dim,stencil):null;
+  const records=field?null:Array.from({length:dim*dim},()=>new T.Vector4());
   const focus=T.TSL.uniform(new T.Vector2());
   const radius=(ring/2-.5)*grid.tile*Math.min(grid.dx,grid.dz);
   if(survey.overlays) survey.window={center:focus.value,radius};
   const members=new Map();
   const staging=raster(new Uint8Array(size*size*4),size,size);
   if(!field&&path!=='streets') atlas.colorSpace=staging.colorSpace=T.SRGBColorSpace;
-  const bytes=slots.image.data;
+  const bytes=slots?.image.data;
   let center,revision=0,changed=false;
 
   function uploadWeights() {
-    bytes.fill(0);
+    if(bytes) bytes.fill(0);
+    else for(const row of records) row.set(0,0,0,0);
     for(const {tx,ty,slot,status,weight} of members.values()) {
       if(status!=='resident') continue;
+      if(records) {
+        records[slot].set(tx+1,ty+1,weight,0);
+        continue;
+      }
       if(!stencil) {
         bytes.set([tx+1,ty+1,Math.round(weight*255),0],slot*4);
         continue;
@@ -129,7 +143,7 @@ function createRing(renderer,survey,ring) {
         bytes.set([tx+1,ty+1,Math.round(weights[i]*255),0],index*4);
       }
     }
-    slots.needsUpdate=true;
+    if(slots) slots.needsUpdate=true;
     changed=false;
   }
 
@@ -195,7 +209,7 @@ function createRing(renderer,survey,ring) {
     if(changed||changing) uploadWeights();
     return changing;
   }
-  return {grid,base:survey.base,atlas,slots,ring,size,focus,radius,members,move,fade,load,
+  return {grid,base:survey.base,atlas,slots,records:records&&T.TSL.uniformArray(records),ring,size,focus,radius,members,move,fade,load,
     waterAlpha:!!meta.waterAlpha,get revision(){return revision;}};
 }
 

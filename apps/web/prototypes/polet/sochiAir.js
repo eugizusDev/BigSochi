@@ -5,7 +5,8 @@ import {
   ledge, perchStep, settle, summits, turnOnPerch,
 } from './soaring.js';
 import { solarPosition } from './flight/sun.js';
-import { kmFromSochi, RANGE_KM, unproject } from './flight/range.js';
+import { kmFromSochi, localWeight, RANGE_KM, unproject } from './flight/range.js';
+import { freeFloor } from './flight/clearance.js';
 
 const deg=180/Math.PI;
 export const metres=p=>({x:p.x*1000,z:p.z*1000});
@@ -60,9 +61,14 @@ export function createAir(map) {
     // The coastal DSM includes small bumps on flat urban roofs and stadiums.
     if(rock&&rock.groundM>=65) targets.push(rock);
     const site=landingSite(p,altitude(map,state.pilot),targets);
-    state.site=site&&map.inside(km(site))?site:null;
+    const spot=site&&km(site);
+    state.site=spot&&map.inside(spot)&&map.obstacles.top(spot,spot,1,.018)===-Infinity?site:null;
   }
-  return {set,sample,heightAt,liftAt:air.liftAt};
+  return {set,sample,heightAt,liftAt:air.liftAt,obstacles:map.obstacles};
+}
+
+export function flightFloor(course,p) {
+  return course.id==='free'&&!course.trial?freeFloor(localWeight(p.x,p.z)):tuning.clearanceM/1000;
 }
 
 export function flightDynamics() {
@@ -105,6 +111,10 @@ export function integrate(state,map,air,input,dt,notify) {
   const before={lngLat:map.ll(p),altitudeM:ground+p.agl*1000,headingDeg:p.heading*deg,
     speedMs:p.speed,bankDeg:p.bank*tuning.maxBankDeg};
   state.smoothM=smoothGround(state.smoothM??ground,ground,dt);
+  state.floor=flightFloor(state.course,p);
+  // The pinned integrator adds its fixed clearance to its floor input.
+  // Offset just that input, never the DEM used by thermals, AGL or scoring.
+  const deck=state.smoothM+state.floor*1000-tuning.clearanceM;
   const lift=air.liftAt(metres(p),before.altitudeM,ground);
   state.liftMs+=(lift-state.liftMs)*Math.min(1,dt*2);
   state.trick=null;
@@ -112,18 +122,18 @@ export function integrate(state,map,air,input,dt,notify) {
   let next;
   if(state.figure) {
     const move=figureStep(state.figure,dt);
-    next=flyFigure(before,move,dt,state.smoothM);
+    next=flyFigure(before,move,dt,deck);
     state.figure=finished(move.figure)?null:move.figure;
     if(!state.figure) completeFigure(state,move.figure.kind,notify);
     state.aero=glide;state.wave=wave;
   } else {
     if(Math.abs(input.turn)>.2) state.side=Math.sign(input.turn);
-    const stop=p.agl*1000<=tuning.clearanceM+4&&input.climb<0;
+    const stop=p.agl<=state.floor+.004&&input.climb<0;
     const aero=aeroStep(state.aero,stop?{...input,climb:0}:input,p.speed,dt);
     state.aero=aero.aero;
-    next=applyAero(fly(before,aero.input,dt,state.smoothM),aero,dt,state.smoothM);
+    next=applyAero(fly(before,aero.input,dt,deck),aero,dt,deck);
   }
-  next=applyLift(next,state.liftMs,dt,state.smoothM);
+  next=applyLift(next,state.liftMs,dt,deck);
   p.speed=next.speedMs;
   if(!state.auto&&!state.figure&&!state.trick) {
     const result=detectWave(state.wave,next.altitudeM,dt);
@@ -163,7 +173,9 @@ export function onPerch(state,air,input,dt,reduced,notify) {
   if(!seat||seat.phase==='leaving') return false;
   if(seat.phase==='settling') {
     const {at,headingDeg}=approachPose(state.spline,seat.t);
-    Object.assign(p,km(at),{heading:headingDeg/deg,agl:Math.max(0,at.y-air.heightAt(at))/1000,
+    const pos=km(at),ground=air.heightAt(at)/1000;
+    const clearance=air.obstacles.top(p,pos,state.scale)+.009-ground*state.scale;
+    Object.assign(p,pos,{heading:headingDeg/deg,agl:Math.max(0,at.y/1000-ground,clearance),
       speed:tuning.cruiseMs*Math.max(0,1-seat.t/3.2)});
     state.bodyDeg=headingDeg;
     seat.yawDeg=headingDeg;
