@@ -1,6 +1,6 @@
 import { circuit, dance, dive, goals, lowPass, scorePhoto, soar, trialRules } from './soaring.js';
 import { freeFlight } from './routes.js';
-import { metres, weatherAt } from './sochiAir.js';
+import { metres } from './sochiAir.js';
 import { awardDay, sochiDay } from './flight/daily.js';
 
 // Keep the rules and feather thresholds from the flight engine, but choose
@@ -119,7 +119,7 @@ export function expeditions(map,notify) {
     if(!buildings) {notify('Включите «Здания» в «Слоях», чтобы увидеть Морской вокзал.');return;}
     const rule={kind:'photo',placeId:trial.place,nearM:zone[1]*1000,weather:'clear',
       hours:{from:8,to:11,words:'утро'}};
-    const result=scorePhoto({mission:{rule}},{hour,weather:weatherAt(weather),seesM},
+    const result=scorePhoto({mission:{rule}},{hour,weather,seesM},
       {places:new Map([[trial.place,focus]])});
     if(result) finish(state,result);
     else notify('Вокзал вне кадра или далеко. Подлетите ближе и нажмите «Фото».');

@@ -8,6 +8,7 @@ import { courseFrom, editor, freeFlight, layers, mini, plannerCourse, plannerLin
 import { SOCHI, solarPosition } from './flight/sun.js';
 import { kmFromSochi, unproject, RANGE_KM } from './flight/range.js';
 import { sochiHour } from './sky.js';
+import { solarHour, weatherAt } from './flight/weather.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
@@ -45,9 +46,11 @@ function updateLink(course) {
   for(const name of ['camera','weather','surface','scale']) {
     const select=$(name);
     const initial=[...select.options].find(o=>o.defaultSelected)??select.options[0];
-    if(select.value!==initial.value) query.set(name,select.value);
+    const fallback=name==='weather'&&course.trial?'clear':initial.value;
+    if(select.value!==fallback) query.set(name,select.value);
   }
-  if(params.has('hour')||$('hour').value!==$('hour').defaultValue) query.set('hour',$('hour').value);
+  if(params.has('hour')||!$('cycle').checked||$('hour').value!==$('hour').defaultValue) query.set('hour',$('hour').value);
+  if($('cycle').checked&&(query.has('hour')||course.trial)) query.set('cycle','1');
   const hidden=layerControls.filter(id=>!$(id).checked);
   if($('radar').hidden) hidden.push('radar');
   if(hidden.length) query.set('hide',hidden.join(','));
@@ -201,7 +204,7 @@ function advance(state,map,air,dt) {
 }
 
 function createFlight(map,air) {
-  const state={mode:'ready',dirty:true,auto:true,home:map.point([SOCHI.lonDeg,SOCHI.latDeg]),book:expeditions(map,notify)};
+  const state={mode:'ready',dirty:true,auto:true,skyClock:0,home:map.point([SOCHI.lonDeg,SOCHI.latDeg]),book:expeditions(map,notify)};
   const controls=setupInput(state);
   const goal=()=>state.course.stops[state.index];
   function autopilot(enabled) {
@@ -220,6 +223,9 @@ function createFlight(map,air) {
     $('follow').setAttribute('aria-pressed',String(enabled));
   }
   function setMode(mode) {
+    // Flush the fraction of a lighting tick before freezing the sky. Otherwise
+    // changing a layer on pause applies a different time from the visible one.
+    if(state.mode==='flying'&&mode!=='flying') state.tickSky(0);
     state.mode=mode;document.body.dataset.state=mode;
     state.dirty=true;controls.clear();
     $('play').textContent={ready:'Начать полёт',flying:'Пауза',paused:'Продолжить',done:'Ещё раз'}[mode];
@@ -368,6 +374,7 @@ function panels(state,map,all) {
     if(next==='auto') url.searchParams.delete('tier');
     else url.searchParams.set('tier',next);
     url.searchParams.set('hour',$('hour').value);
+    if($('cycle').checked) url.searchParams.set('cycle','1');
     location.replace(url);
   };
   function continueButton(course) {
@@ -400,13 +407,11 @@ function panels(state,map,all) {
       note.textContent=daily?state.book.dailyProgress():trial.task;b.append(note);
       b.onclick=()=>{
         state.reset(trialCourse(map,trial));
-        if(daily||trial.id==='photo') {
-          $('hour').value=trial.id==='photo'?9:13;
-          $('weather').value='clear';
-          if(trial.id==='photo') $('buildings').checked=true;
-          $('hour').dispatchEvent(new Event('input'));
-          updateLink(state.course);
-        }
+        $('hour').value=trial.id==='photo'?9:13;
+        $('weather').value='clear';
+        if(trial.id==='photo') $('buildings').checked=true;
+        $('hour').dispatchEvent(new Event('input'));
+        updateLink(state.course);
         panel.close();
       };
       return b;
@@ -469,6 +474,7 @@ function animate(world,state,map) {
     if(state.mode!=='flying'&&!state.dirty&&!world.dirty) return;
     if(state.mode==='flying') {
       world.adaptResolution(dt);
+      state.tickSky(dt);
       const steps=Math.ceil(dt/.025);
       for(let i=0;i<steps&&state.mode==='flying';i++) state.advance(dt/steps);
     }
@@ -484,6 +490,7 @@ function animate(world,state,map) {
         perch:state.perch?.phase,site:state.site?.name,figure:state.figure?.kind,score:state.score,auto:state.auto,
         trial:state.course.trial?.id,run:state.run,view:$('camera').value,columns:state.columns.length,
         survey:state.survey.size,elapsed:state.elapsed,sight:state.sight,found:state.book.found.size,
+        hour:state.hour,weather:state.weather,
         radius:kmFromSochi(unproject(pilot)),mode:state.mode,beacons:state.index,trip:state.course.id};
       $('meter').textContent=`${stats.backend} · ${fps} fps · ${stats.resident} тайлов · ${stats.patches} участков`;
     }
@@ -516,6 +523,8 @@ async function boot() {
   const now=sochiHour();
   $('hour').defaultValue=solarPosition(new Date(),now).elevationDeg<0?13:now;
   $('hour').value=numberParam('hour',initial.trial?.id==='photo'?9:$('hour').defaultValue);
+  $('cycle').checked=params.has('cycle')?params.get('cycle')==='1':!params.has('hour')&&!initial.trial;
+  if(initial.trial) $('weather').value='clear';
   for(const id of ['scale','weather','camera']) {
     if([...$(id).options].some(o=>o.value===params.get(id))) $(id).value=params.get(id);
   }
@@ -525,20 +534,47 @@ async function boot() {
   panels(state,map,all);
   $('play').disabled=$('reset').disabled=false;
   $('backend').textContent=`${world.backend} · ${tier==='high'?'Высокое качество':'Экономный режим'}`;
+  let skyTime=0,frontTime=0,lastSky=0,startHour=Number($('hour').value);
+  const labels=new Map([...$('weather').options].map(o=>[o.value,o.textContent]));
+  function sky() {
+    state.hour=solarHour(startHour,skyTime);
+    state.weather=weatherAt($('weather').value,frontTime);
+    const clock=timer(Math.floor(state.hour*60));
+    $('time').textContent=clock;
+    $('conditions').textContent=`${clock} · ${labels.get(state.weather.preset)}`;
+    if($('cycle').checked) $('hour').value=state.hour;
+    const sample={hour:state.hour,weather:state.weather};
+    air.set(sample);
+    return sample;
+  }
+  state.tickSky=dt=>{
+    state.skyClock+=dt;
+    if(!$('cycle').checked&&$('weather').value!=='auto') return;
+    if($('cycle').checked) skyTime+=dt;
+    if($('weather').value==='auto') frontTime+=dt;
+    lastSky+=dt;
+    if(dt&&lastSky<.25) return;
+    lastSky=0;
+    world.relight(sky());
+  };
   function configure(event) {
-    const options={hour:Number($('hour').value),weather:$('weather').value,scale:Number($('scale').value),
+    if(event?.target===$('hour')) {
+      $('cycle').checked=false;
+      skyTime=0;startHour=Number($('hour').value);
+    }
+    if(event?.target===$('weather')) frontTime=0;
+    const options={...sky(),scale:Number($('scale').value),
       camera:$('camera').value,bird:$('camera').value!=='eye',surface:$('surface').value};
-    $('time').textContent=timer(Math.round(options.hour*60));
     for(const name of layerControls) options[name]=$(name).checked;
-    world.configure(options);air.set(options);
+    world.configure(options);
     plannerLink($('planner'),state.course);
     if(event?.type!=='input') updateLink(state.course);
     state.dirty=true;
   }
   $('hour').oninput=configure;
   $('hour').onchange=()=>updateLink(state.course);
-  $('now').onclick=()=>{$('hour').value=sochiHour();configure();};
-  for(const name of ['weather','scale','camera','surface',...layerControls]) $(name).onchange=configure;
+  $('now').onclick=()=>{$('hour').value=sochiHour();configure({target:$('hour')});};
+  for(const name of ['weather','cycle','scale','camera','surface',...layerControls]) $(name).onchange=configure;
   configure();animate(world,state,map);
 }
 boot().catch(error=>{

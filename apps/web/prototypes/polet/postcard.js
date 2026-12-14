@@ -6,6 +6,8 @@ const $=id=>document.getElementById(id);
 function invite(state) {
   const {course,pilot,feathers}=state;
   const url=invitation(new URL(location.href),Number($('hour').value),feathers);
+  url.searchParams.delete('cycle');
+  if(!course.trial||state.weather.preset!=='clear') url.searchParams.set('weather',state.weather.preset);
   if(course.id==='free'&&!course.trial) {
     // Share this viewpoint rather than the location where the free flight began.
     const {lng,lat}=unproject(pilot);

@@ -38,6 +38,7 @@
       <h1 id="mission"><span id="title">Крылья <em>Сочи</em></span><span id="destination" hidden></span></h1>
       <div id="readout" role="status">Загружаем рельеф Большого Сочи…</div>
       <div id="radius" hidden></div>
+      <div id="conditions"></div>
       <a id="planner" href="/plan">В планировщик &rarr;</a>
       <button id="share">Поделиться</button>
     </section>
@@ -129,10 +130,11 @@
       <label>Качество <select id="quality"><option value="auto">Авто</option><option value="high">Высокое</option><option value="low">Экономное</option></select></label>
       <div class="solar">
         <label for="hour">Время в Сочи <output id="time" for="hour"></output></label>
-        <input id="hour" type="range" min="0" max="24" step="0.25">
+        <input id="hour" type="range" min="0" max="24" step="any">
         <button id="now">Сейчас</button>
       </div>
-      <label>Погода <select id="weather"><option value="clear">Ясно</option><option value="mist">Дымка</option><option value="fog">Туман</option></select></label>
+      <label class="cycle"><input id="cycle" type="checkbox" checked>Смена суток за 24 минуты</label>
+      <label>Погода <select id="weather"><option value="auto">Переменная</option><option value="clear">Ясно</option><option value="clouds">Облачно</option><option value="rain">Дождь</option><option value="mist">Дымка</option><option value="fog">Туман</option></select></label>
       <label>Высота рельефа <select id="scale"><option value="1">×1</option><option value="1.7" selected>×1,7</option><option value="3">×3</option><option value="5">×5</option></select></label>
       <label>Камера <select id="camera"><option value="bird">За беркутом</option><option value="eye">От первого лица</option><option value="wide">Панорама</option></select></label>
       <div class="checks">
@@ -160,6 +162,7 @@
       <p>Удерживайте <b>Q</b> или «Взор», чтобы увидеть восходящие потоки, реки и расстояния до интересных мест. Подлетите на 820 м, чтобы открыть место. Найденные ориентиры можно показать на карте из журнала. <b>N</b> прячет мини-карту.</p>
       <p>После каждого маяка в готовом маршруте сохраняются очки, время и положение кольца. В «Вылетах» и журнале можно продолжить путь с этого места.</p>
       <p><b>M</b> — редактор до 10 точек, <b>J</b> — журнал, <b>P</b> — сохранить кадр, <b>T</b> — автопилот. Чтобы лететь свободно, поверните или отключите автопилот. Прогресс и рекорды хранятся в этом браузере.</p>
+      <p>В «Слоях» выберите переменную погоду или зафиксируйте нужную. Облака, ветер и свет меняют восходящие потоки. За минуту полёта проходит час в Сочи, даже при перемотке. Ползунок времени и «Сейчас» останавливают смену суток. На паузе небо замирает.</p>
       <p>«Вылеты» → «Свободный полёт» убирает маяки. Для старта в любой точке откройте «Карта» → «400 км» → «Очистить», отметьте место и нажмите «Взлететь здесь». Дальние маршруты строятся по воздуху в радиусе 400 км от Сочи. Удерживайте ускорение для перелётов. Клавиши <b>[</b> и <b>]</b> меняют время на полчаса.</p>
       <a href="/blog?topic=С+воздуха">Путеводители для полётов</a>
       <hr>

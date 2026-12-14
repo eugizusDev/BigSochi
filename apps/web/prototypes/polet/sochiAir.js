@@ -13,11 +13,6 @@ const km=p=>({x:p.x/1000,z:p.z/1000});
 const altitude=(map,p)=>1000*(map.ground(p.x,p.z)+p.agl);
 const peaks=new Set(['Большой Ахун','Ачишхо','Каменный Столб','Фишт','Орлиные скалы','Эльбрус','Шхара','Ушба']);
 
-export function weatherAt(sky) {
-  const cover={clear:.08,mist:.65,fog:1}[sky];
-  return {cover,fog:{clear:0,mist:.35,fog:1}[sky],rain:sky==='fog'?.85:0,windX:4,windZ:-7};
-}
-
 // Sample bare convex ground on a world-locked lattice. In particular a city
 // label, lake or moving tile edge should never be the source of a thermal.
 function thermalsAround(p,heightAt,map) {
@@ -46,7 +41,7 @@ export function createAir(map) {
   const air=atmosphere({heightAt,thermals:()=>thermals});
   function set({hour,weather:sky}) {
     sun=solarPosition(new Date(),hour).direction;
-    weather=weatherAt(sky);
+    weather=sky;
     air.update(sun,0,weather);
   }
   function sample(state) {

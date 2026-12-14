@@ -2,6 +2,7 @@ import * as T from './three.webgpu.min.js';
 import { coreWeight } from './reliefPasses.js';
 import { overlay } from './surface.js';
 import { canopyMaterial, distantCrowns } from './canopy.js';
+import { atmosphere } from './sky.js';
 
 const {Fn,If,uniform,vec2,vec3,vec4,uint,hash,storage,instancedArray,atomicStore,atomicAdd,atomicLoad,
   positionGeometry,normalGeometry,instanceIndex,varying,texture,mix,smoothstep,dot}=T.TSL;
@@ -59,7 +60,10 @@ function foliage(map,u,p,sample,{streets,satellite,roads},d) {
     fine=>vec3(smoothstep(.16,.26,fine.r),smoothstep(.22,.42,fine.gb))
       .max(smoothstep(.066,.24,fine.a.oneMinus())));
   const green=colour.g.sub(colour.r.mul(.9));
-  const canopy=smoothstep(.009,.044,green).mul(smoothstep(.15,.32,colour.g).oneMinus());
+  // Shaded mountain woods also have a weak absolute green signal. Recover
+  // these stands above the coastal belt without filling streets or clearings.
+  const hill=smoothstep(.28,.92,sample.x);
+  const canopy=smoothstep(.009,mix(.044,.026,hill),green).mul(smoothstep(.15,.32,colour.g).oneMinus());
   const clear=mask.r.max(mask.g).max(mask.b);
   const street=roads?roads.sample(p).g.mul(smoothstep(.68,1.14,d).oneMinus()):0;
   const local=canopy.mul(smoothstep(.035,.18,clear.max(street)).oneMinus());
@@ -74,7 +78,7 @@ function foliage(map,u,p,sample,{streets,satellite,roads},d) {
 // directly into the next indexed draw. No readback in the animation loop.
 function indirectGrove(scene,renderer,map,light,u,far,relief) {
   const geometry=far?distantCrowns():crowns();
-  const side=far?300:288,cell=far?.021:.0085,limit=far?36000:26500;
+  const side=328,cell=far?.019:.0075,limit=far?42800:34000;
   const argumentsBuffer=new T.IndirectStorageBufferAttribute(new Uint32Array([geometry.index.count,0,0,0,0]),5);
   geometry.setIndirect(argumentsBuffer);
   geometry.instanceCount=limit;
@@ -110,14 +114,21 @@ function indirectGrove(scene,renderer,map,light,u,far,relief) {
           const n=vec3(tilt.x,1,tilt.y).normalize();
           const lit=dot(n,u.keyLight).saturate().mul(smoothstep(-.05,.05,u.keyLight.y.asin().sub(hill.horizon)));
           places.element(index).assign(vec4(base,h));
-          const fir=smoothstep(.76,1.75,sample.x.add(random(6).sub(.5).mul(.72)));
+          const fir=smoothstep(.69,1.48,sample.x.add(random(6).sub(.5).mul(.72)));
           looks.element(index).assign(vec4(random(5),fir,lit,random(7)));
         });
       });
     });
   })().compute(side*side);
   const cap=Fn(()=>{atomicStore(count,atomicLoad(count).min(uint(limit)));})().compute(1);
-  const mesh=new T.Mesh(geometry,treeMaterial(u,places,looks,far));
+  const material=treeMaterial(u,places,looks,far);
+  // Use the terrain's height-dependent air column. A generic depth fog
+  // otherwise leaves high-contrast dots floating above misty valleys.
+  const {positionWorld,cameraPosition}=T.TSL;
+  const ray=positionWorld.sub(cameraPosition);
+  material.fog=false;
+  material.colorNode=atmosphere(u,material.colorNode,positionWorld,ray.normalize(),ray.length());
+  const mesh=new T.Mesh(geometry,material);
   mesh.frustumCulled=false;scene.add(mesh);
   const direction=new T.Vector3();
   return {mesh,update(camera) {
@@ -132,7 +143,7 @@ function indirectGrove(scene,renderer,map,light,u,far,relief) {
 
 // The fallback uses a smaller, camera-local set of the same stable cells.
 function smallGrove(scene,map) {
-  const mesh=new T.InstancedMesh(new T.BufferGeometry().copy(crowns()),new T.MeshLambertMaterial(),7500);
+  const mesh=new T.InstancedMesh(new T.BufferGeometry().copy(crowns()),new T.MeshLambertMaterial(),9100);
   mesh.frustumCulled=false;
   const matrix=new T.Matrix4(),colour=new T.Color(),size=new T.Vector3();
   scene.add(mesh);
@@ -143,10 +154,10 @@ function smallGrove(scene,map) {
     if(next===key) return;
     key=next;
     let count=0;
-    for(let i=cx*10-48;i<cx*10+48;i++) for(let j=cz*10-48;j<cz*10+48;j++) {
+    for(let i=cx*11-53;i<cx*11+53;i++) for(let j=cz*11-53;j<cz*11+53;j++) {
       const seed=Math.imul(i,169883)^Math.imul(j,71921);
       const a=((seed>>>1)%1009)/1009,b=((seed>>>11)%509)/509;
-      const x=(i+a)*.02,z=(j+b)*.02;
+      const x=(i+a)/55,z=(j+b)/55;
       if(Math.hypot(x-cx/5,z-cz/5)>.96||(map.cover(x,z)?.trees??0)<=a) continue;
       const y=map.ground(x,z);
       if(y<.006||y>2.08) continue;

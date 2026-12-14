@@ -10,7 +10,7 @@ import { createRelief } from './relief.js';
 import { elevationNode, createLightPasses } from './reliefPasses.js';
 import { createTerrainMesh } from './cdlodMesh.js';
 import { createSurface } from './surface.js';
-import { applySky, createSky, sharedUniforms } from './sky.js';
+import { applySky, createSky, rainfall, sharedUniforms } from './sky.js';
 import { sightMarks, visibleLabels } from './soaring.js';
 import { metres } from './sochiAir.js';
 import { temporal } from './temporal.js';
@@ -250,8 +250,9 @@ function resolution(renderer,host,camera,eagle,low,composite) {
     renderer.setPixelRatio(maxRatio);
     renderer.setSize(w,h,false);
     eagle.resize(w,h,camera);
-    composite.setScale?.(1);
-    frames=duration=headroom=step=0;
+    step=composite.setScale&&w*h*maxRatio**2>1700000?2:0;
+    composite.setScale?.(steps[step]);
+    frames=duration=headroom=0;
   }
   resize();
   window.addEventListener('resize',resize);
@@ -302,21 +303,29 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
   const city=cityBlocks(scene,map,u,tier),guide=guidance(scene,map,hud.map(box=>box.bounds));
   const trees=forest(scene,renderer,map,light,u,tier,relief);
   const particles=streams(scene,u);
+  const rain=rainfall(scene,u);
   const landmarks=labels(host,map,hud),follow=followCamera(camera,map);
   const eagle=await eagleStage(foreground,lens,lights[1],u);
   const taa=!low&&renderer.backend.isWebGPUBackend;
   const composite=taa?temporal(renderer,u.sight):compositor(renderer,low);
   const adaptResolution=resolution(renderer,host,camera,eagle,low,composite);
   let settings,count=0,settled=0,actor,objects,streamsVisible;
+  scene.fog=new T.FogExp2();
+  function relight(sky) {
+    // Keep settings identity stable: daylight must not reset temporal history.
+    Object.assign(settings,sky);
+    applySky(u,renderer,lights,settings);
+    scene.fog.color.fromArray(u.sky.value.toArray());
+    scene.fog.density=.039+.17*u.fog.value;
+  }
   function configure(options) {
     settings=options;
-    applySky(u,renderer,lights,options);
-    scene.fog=new T.FogExp2(new T.Color().fromArray(u.sky.value.toArray()),.035+.15*u.fog.value);
+    relight(options);
     map.paint(settings);
   }
   function draw(state,reduced,photo=false,dt=0) {
     const {pilot}=state;
-    const time=reduced?0:state.motionTime;
+    const time=reduced?0:state.skyClock;
     relief.update(pilot,dt);
     const stats=relief.stats();
     if(!stats.pending&&!relief.dirty) settled=stats.revision;
@@ -328,6 +337,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     relief.roads?.update(camera.position);
     sky.position.copy(camera.position);
     u.clock.value=time;
+    rain.visible=!reduced&&u.rain.value>.02;
     u.sight.value=photo?0:state.sight;
     count=patches.update(camera,photo);
     trees.update(camera,settings,settled,actor!==pilot||state.mode!=='flying');
@@ -341,7 +351,7 @@ export async function landscape(host,map,{tier,wire,forceWebGL}) {
     composite.draw(scene,camera,foreground,lens,state,settings,photo);
   }
   const backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2';
-  return {draw,configure,renderer,adaptResolution,backend,
+  return {draw,configure,relight,renderer,adaptResolution,backend,
     shot:pilot=>({hour:settings.hour,weather:settings.weather,buildings:settings.buildings,
       seesM:p=>visibleTower(camera,map,settings,pilot,p)}),
     stats:()=>({...relief.stats(),...objects,backend,tier,model:eagle.model,forest:trees.gpu?'indirect':'instanced',

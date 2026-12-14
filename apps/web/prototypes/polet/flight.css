@@ -52,6 +52,7 @@ body[data-state=flying] #readout { font-size:15px }
 #event:empty { display: none }
 #meter:not(:empty) { position:absolute; right:var(--pad); bottom:22%; font:12px monospace; background:var(--glass); padding:6px 9px; border-radius:8px }
 #radius { font-size:14px; margin-top:5px; font-variant-numeric:tabular-nums }
+#conditions { font-size:13px; font-variant-numeric:tabular-nums; margin-top:4px; color:#fff1cf }
 .map-tools { display:flex; gap:6px; margin-top:10px }
 .map-tools button { font-size:13px; padding:6px 12px }
 #zoomIn,#zoomOut { width:44px; padding:0; font-size:22px; background:#174952; color:#fff }
@@ -118,8 +119,9 @@ body[data-state=done] #share { background:var(--sun); color:var(--ink); padding:
 #routeLink { text-align:center; font-weight:650; padding:6px 0 }
 #routeLink:not([hidden]) { display:block }
 .checks { display:grid; grid-template-columns:repeat(2,1fr); gap:8px }
-.checks label { justify-content:flex-start; gap:7px; cursor:pointer; padding:6px 0; margin:0 }
-.checks input { accent-color:#105861; width:19px; height:19px; color-scheme:light }
+.checks label,dialog .cycle { justify-content:flex-start; gap:7px; cursor:pointer; padding:6px 0; margin:0 }
+.checks input,#cycle { accent-color:#105861; width:19px; height:19px; color-scheme:light }
+dialog .cycle { margin:-8px 0 12px }
 body:not([data-state]) main button { visibility:hidden }
 @media(max-width:1240px) {
   .source { bottom:calc(27px + env(safe-area-inset-bottom)); font-size:9px }
@@ -190,7 +192,7 @@ body:not([data-state]) main button { visibility:hidden }
   .tricks { width:100%; justify-content:center }
   #event { top:56% }
   body[data-state=flying] #readout { font-size:13px }
-  #radius { font-size:11px }
+  #radius,#conditions { font-size:11px }
 }
 @media(max-width:370px) {
   nav button, .tricks button, .commands button { font-size: 11px }

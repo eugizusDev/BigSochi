@@ -27,9 +27,11 @@ export function cityShadows(scene,renderer,map,u,sun) {
   shadow.camera.updateProjectionMatrix();
   u.cityShadow=T.TSL.shadow(sun);
   let version=-1,previous;
+  const direction=new T.Vector3();
   return (pos,settings,revision)=>{
     const center=sun.target.position;
-    if(previous===settings&&version===revision&&Math.hypot(center.x-pos.x,center.z-pos.z)<.48) return;
+    if(previous===settings&&version===revision&&Math.hypot(center.x-pos.x,center.z-pos.z)<.48&&direction.distanceTo(u.keyLight.value)<.007) return;
+    direction.copy(u.keyLight.value);
     version=revision;previous=settings;
     center.set(pos.x,map.ground(pos.x,pos.z)*settings.scale,pos.z);
     sun.position.copy(center).addScaledVector(u.keyLight.value,8);
