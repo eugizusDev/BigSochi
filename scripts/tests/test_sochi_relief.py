@@ -55,6 +55,17 @@ def test_debump_removes_block_keeps_hill(relief):
     np.testing.assert_array_equal(out[~mask], h[~mask])
 
 
+def test_offshore_dsm_is_level_but_inland_heights_survive(relief):
+    coast = np.array([[0, 0, 128, 200], [0, 0, 0, 130]], dtype=np.uint8)
+    ground = np.full((3, 5), 4.5, dtype=np.float32)
+    ground[1, 2] = 900
+    result = relief.level_sea(ground, coast)
+    assert result.dtype == ground.dtype
+    assert result[1, 2] == 900
+    assert result[0, 2] == result[0, 4] == result[2, 4] == 0
+    np.testing.assert_array_equal(result[:, :2], ground[:, :2])
+
+
 def test_tile_view_pads_edge(relief):
     h = np.arange(300 * 300, dtype=np.float32).reshape(300, 300)
     tile = relief.tile_view(h, 1, 1, tile=256)

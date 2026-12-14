@@ -74,6 +74,19 @@ def debump(heights: np.ndarray, mask: np.ndarray, size_px: int) -> np.ndarray:
     return np.where(mask, opened, heights)
 
 
+def level_sea(heights: np.ndarray, coast: np.ndarray) -> np.ndarray:
+    """Remove offshore DSM bumps under quays before deriving either DEM level.
+
+    Match pixel() in sochi-layers.py. Only its red sea channel is passed in:
+    neither an inland lake nor a river should be cut down to Black Sea level.
+    """
+    rows, cols = heights.shape
+    h, w = coast.shape
+    x = np.rint(np.linspace(0, w, cols)).astype(int).clip(0, w-1)
+    y = np.rint(np.linspace(0, h, rows)).astype(int).clip(0, h-1)
+    return np.where(coast[np.ix_(y, x)] > 0, 0, heights)
+
+
 def tile_view(heights: np.ndarray, tx: int, ty: int, tile: int = TILE) -> np.ndarray:
     block = heights[ty * tile:(ty + 1) * tile, tx * tile:(tx + 1) * tile]
     pad = ((0, tile - block.shape[0]), (0, tile - block.shape[1]))
@@ -231,6 +244,9 @@ def build(output: Path, work: Path) -> None:
     fine = mosaic_fine(work / "copernicus")
     mask = footprint_mask(output / "city.bin")
     fine = debump(fine, mask, size_px=5)
+    if (output / "layers.webp").is_file():
+        with Image.open(output / "layers.webp") as layers:
+            fine = level_sea(fine, np.asarray(layers.getchannel("R")))
     output.mkdir(parents=True, exist_ok=True)
     kept = write_tiles(fine, output / "relief")
     coarse = write_coarse(fine, output)
