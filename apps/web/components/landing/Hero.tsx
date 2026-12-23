@@ -53,6 +53,7 @@ export function Hero({ totalPois, gemPois, maxElevationM }: Props) {
           <MagneticLink href="/routes" className="lp-btn lp-btn--secondary">
             Готовые маршруты
           </MagneticLink>
+          <a className="lp-btn lp-btn--secondary" href="/polet/">Полёт с беркутом</a>
         </Reveal>
       </div>
 

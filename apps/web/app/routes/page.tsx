@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { computeStarterRoutes } from '../../lib/computeStarterRoutes';
+import { packTrack } from '../../lib/routePlate';
 import { RouteBrowser, type BrowserRoute } from '../../components/routes/RouteBrowser';
 
 export const metadata: Metadata = {
@@ -23,32 +24,17 @@ export default async function RoutesPage() {
   const computed = await computeStarterRoutes();
   const routes: BrowserRoute[] = computed.map((r) => ({
     starter: r.starter,
-    route: r.kind === 'ok' ? r.route : null,
+    route: r.kind === 'ok' ? packTrack(r.route) : null,
   }));
   const unavailable = computed.filter((r) => r.kind === 'unavailable').length;
 
   return (
     <main className="page page--routes">
-      {/* Indexable prose: h1 + intro are rendered by the server component so
-          search engines get real text, not a JS-only shell. */}
-      <header className="routes-head">
-        <p className="hero__eyebrow">Маршруты</p>
-        <h1 className="routes-head__title">Куда отправиться в Большом Сочи</h1>
-        <p className="routes-head__lead">
-          Подборка пеших, велосипедных и автомобильных маршрутов - от горных троп
-          Красной Поляны до прибрежных парков Адлера. Параметры каждого маршрута
-          (дистанция, время, набор высоты) рассчитаны движком с учётом рельефа.
-          Выберите маршрут - и откройте его в планировщике, чтобы добавить свои точки.
-        </p>
-      </header>
-
       {unavailable > 0 && (
         // Said out loud rather than quietly rendering fewer numbers: a card
         // silently missing its stats reads as a route with no stats.
         <p className="routes-head__notice" role="status">
-          У {unavailable} маршрутов не удалось рассчитать параметры - движок был
-          недоступен. Названия и описания на месте, цифры появятся после обновления
-          страницы.
+          Для части маршрутов ({unavailable}) расчёт временно недоступен.
         </p>
       )}
 

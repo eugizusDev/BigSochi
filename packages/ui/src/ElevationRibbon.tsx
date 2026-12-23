@@ -1,19 +1,24 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ElevationSample } from '@bigsochi/domain';
-import { gradientStops } from './elevation';
+import { gradientStops, telemetryAtProgress } from './elevation';
 
 const VIEW_W = 1000;
 const PAD_TOP = 10;
 const PAD_BOTTOM = 4;
 const KEY_STEP = 0.02;
+const PLAY_DURATION_MS = 12_000;
 
 export type ElevationRibbonProps = {
   readonly profile: readonly ElevationSample[];
   readonly height?: number;
   // Emits the scrubbed position (0..1) or null when the pointer leaves.
   readonly onScrub?: (progress: number | null) => void;
+  // Optional controlled playback & external cursor (e.g. peak seek).
+  readonly playing?: boolean;
+  readonly onPlayingChange?: (playing: boolean) => void;
+  readonly externalProgress?: number | null;
 };
 
 type Shape = {
@@ -68,12 +73,69 @@ function sampleAt(profile: readonly ElevationSample[], progress: number): Elevat
   return profile[lo] ?? null;
 }
 
-export function ElevationRibbon({ profile, height = 96, onScrub }: ElevationRibbonProps) {
+const TICKS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
+
+export function ElevationRibbon({
+  profile,
+  height = 96,
+  onScrub,
+  playing: controlledPlaying,
+  onPlayingChange,
+  externalProgress,
+}: ElevationRibbonProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
+  const [internalPlaying, setInternalPlaying] = useState(false);
+
+  const playing = controlledPlaying ?? internalPlaying;
+  const setPlaying = useCallback(
+    (next: boolean) => {
+      if (controlledPlaying === undefined) setInternalPlaying(next);
+      onPlayingChange?.(next);
+    },
+    [controlledPlaying, onPlayingChange],
+  );
 
   const shape = useMemo(() => buildShape(profile, height), [profile, height]);
   const stops = useMemo(() => gradientStops(profile), [profile]);
+
+  const effectiveCursor = externalProgress !== undefined ? externalProgress : cursor;
+  const cursorRef = useRef<number | null>(effectiveCursor);
+  cursorRef.current = effectiveCursor;
+
+  useEffect(() => {
+    if (!playing || !onScrub) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setPlaying(false);
+      return;
+    }
+    const resumeFrom =
+      cursorRef.current !== null && cursorRef.current < 0.99 ? cursorRef.current : 0;
+    const start = performance.now() - resumeFrom * PLAY_DURATION_MS;
+    let raf = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - start) / PLAY_DURATION_MS));
+      setCursor(p);
+      onScrub(p);
+      if (p < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        setPlaying(false);
+      }
+    };
+    const onVis = () => {
+      if (document.hidden) setPlaying(false);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    raf = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [playing, onScrub, setPlaying]);
 
   const move = useCallback(
     (progress: number) => {
@@ -90,15 +152,17 @@ export function ElevationRibbon({ profile, height = 96, onScrub }: ElevationRibb
       if (!rect || rect.width === 0) {
         return;
       }
+      if (playing) setPlaying(false);
       move((e.clientX - rect.left) / rect.width);
     },
-    [move],
+    [move, playing, setPlaying],
   );
 
   const handleLeave = useCallback(() => {
+    if (playing) return;
     setCursor(null);
     onScrub?.(null);
-  }, [onScrub]);
+  }, [onScrub, playing]);
 
   const handleKey = useCallback(
     (e: React.KeyboardEvent<SVGSVGElement>) => {
@@ -106,34 +170,74 @@ export function ElevationRibbon({ profile, height = 96, onScrub }: ElevationRibb
         return;
       }
       e.preventDefault();
-      const base = cursor ?? 0;
+      if (playing) setPlaying(false);
+      const base = effectiveCursor ?? 0;
       move(base + (e.key === 'ArrowRight' ? KEY_STEP : -KEY_STEP));
     },
-    [cursor, move],
+    [effectiveCursor, move, playing, setPlaying],
   );
 
   if (!shape) {
     return null;
   }
 
-  const active = cursor === null ? null : sampleAt(profile, cursor);
-  const cursorX = cursor === null ? 0 : cursor * VIEW_W;
+  const active =
+    effectiveCursor === null
+      ? null
+      : (telemetryAtProgress(profile, effectiveCursor) ?? sampleAt(profile, effectiveCursor));
+  const activeSlope = active && 'slopePct' in active ? active.slopePct : undefined;
+  const cursorX = effectiveCursor === null ? 0 : effectiveCursor * VIEW_W;
   const label = `Профиль высот: от ${Math.round(shape.minEle)} до ${Math.round(shape.maxEle)} метров`;
 
   return (
     <figure className="ribbon">
       <figcaption className="ribbon__head">
-        <span className="ribbon__title">Профиль высот</span>
+        <span className="ribbon__lead">
+          {onScrub && (
+            <button
+              type="button"
+              className={`ribbon__play${playing ? ' ribbon__play--on' : ''}`}
+              aria-pressed={playing}
+              aria-label={playing ? 'Остановить просмотр маршрута' : 'Пройти по маршруту'}
+              title={playing ? 'Пауза' : 'Пройти по маршруту'}
+              onClick={() => setPlaying(!playing)}
+            >
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                {playing ? (
+                  <path d="M3 2h3.5v12H3zm6.5 0H13v12H9.5z" />
+                ) : (
+                  <path d="M3.5 2v12L14 8z" />
+                )}
+              </svg>
+            </button>
+          )}
+          <span className="ribbon__title">Профиль высот</span>
+        </span>
         <span className="ribbon__readout" aria-live="polite">
           {active ? (
             <>
               <strong>{Math.round(active.elevationM)} м</strong>
+              {activeSlope !== undefined && Math.abs(activeSlope) >= 1 && (
+                <>
+                  <span className="ribbon__sep">·</span>
+                  <span className="ribbon__slope">
+                    {activeSlope > 0 ? '+' : ''}
+                    {Math.round(activeSlope)}%
+                  </span>
+                </>
+              )}
               <span className="ribbon__sep">/</span>
-              {(active.distanceM / 1000).toFixed(1)} км
+              {(active.distanceM / 1000).toFixed(1).replace('.', ',')} км
             </>
           ) : (
             <span className="ribbon__muted">
-              {Math.round(shape.minEle)}-{Math.round(shape.maxEle)} м
+              {Math.round(shape.minEle)}–{Math.round(shape.maxEle)} м
             </span>
           )}
         </span>
@@ -161,6 +265,21 @@ export function ElevationRibbon({ profile, height = 96, onScrub }: ElevationRibb
           </linearGradient>
         </defs>
 
+        <g className="ribbon__ticks" aria-hidden="true">
+          {TICKS.map((x) => (
+            <line
+              key={x}
+              x1={x}
+              y1={height - 6}
+              x2={x}
+              y2={height}
+              stroke="currentColor"
+              strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </g>
+
         <path d={shape.areaPath} fill="url(#ribbon-grad)" fillOpacity={0.28} />
         <path
           d={shape.linePath}
@@ -172,7 +291,7 @@ export function ElevationRibbon({ profile, height = 96, onScrub }: ElevationRibb
           vectorEffect="non-scaling-stroke"
         />
 
-        {cursor !== null && (
+        {effectiveCursor !== null && (
           <g>
             <line
               x1={cursorX}
@@ -180,9 +299,9 @@ export function ElevationRibbon({ profile, height = 96, onScrub }: ElevationRibb
               x2={cursorX}
               y2={height}
               stroke="currentColor"
-              strokeWidth={1}
+              strokeWidth={1.25}
               vectorEffect="non-scaling-stroke"
-              opacity={0.5}
+              opacity={0.65}
             />
           </g>
         )}

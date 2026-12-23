@@ -67,9 +67,9 @@ describe('overviewColor', () => {
 });
 
 describe('formatting', () => {
-  it('renders distance with one decimal', () => {
-    expect(formatDistanceKm(26711)).toBe('26.7');
-    expect(formatDistanceKm(4400)).toBe('4.4');
+  it('renders distance with a Russian decimal separator', () => {
+    expect(formatDistanceKm(26711)).toBe('26,7');
+    expect(formatDistanceKm(4400)).toBe('4,4');
   });
 
   // Pinned deliberately. toFixed rounds the stored double, and 0.95 is held as
@@ -77,7 +77,7 @@ describe('formatting', () => {
   // give. That is acceptable at 100 m granularity - this test exists so the
   // next reader does not "fix" it into a rounding helper nobody needs.
   it('rounds on the binary value, not the decimal half', () => {
-    expect(formatDistanceKm(950)).toBe('0.9');
+    expect(formatDistanceKm(950)).toBe('0,9');
   });
 
   it('drops the hour part under an hour and the minute part on a round hour', () => {

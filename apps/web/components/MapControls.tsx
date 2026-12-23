@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BASEMAPS, type BasemapId } from '@bigsochi/domain';
+import { BASEMAPS, isBasemapOfflineCapable, type BasemapId } from '@bigsochi/domain';
 import { MOTION } from '@bigsochi/ui';
+import { BasemapIcon } from './BasemapIcon';
 
 type TileStatus =
   | { kind: 'unknown' }
@@ -12,29 +13,28 @@ type TileStatus =
   | { kind: 'ready'; bytes: number }
   | { kind: 'error'; message: string };
 
-const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
+const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1).replace('.', ',');
 
 export type MapControlsProps = {
   readonly basemap: BasemapId;
   readonly onBasemapChange: (id: BasemapId) => void;
   readonly tilesUrl: string;
+  readonly online: boolean;
+  readonly children?: ReactNode;
 };
 
-export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsProps) {
+export function MapControls({
+  basemap,
+  onBasemapChange,
+  tilesUrl,
+  online,
+  children,
+}: MapControlsProps) {
   const [status, setStatus] = useState<TileStatus>({ kind: 'unknown' });
-  const [online, setOnline] = useState(true);
 
   useEffect(() => {
-    setOnline(navigator.onLine);
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
+    if (!online && !isBasemapOfflineCapable(basemap)) onBasemapChange('schematic');
+  }, [online, basemap, onBasemapChange]);
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) {
@@ -58,10 +58,14 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
       }
     };
     navigator.serviceWorker.addEventListener('message', onMessage);
-    navigator.serviceWorker.ready.then((reg) => {
-      reg.active?.postMessage({ type: 'tiles:status', url: tilesUrl });
-    });
-    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+    const check = () =>
+      navigator.serviceWorker.controller?.postMessage({ type: 'tiles:status', url: tilesUrl });
+    navigator.serviceWorker.addEventListener('controllerchange', check);
+    check();
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', check);
+      navigator.serviceWorker.removeEventListener('message', onMessage);
+    };
   }, [tilesUrl]);
 
   const download = useCallback(async () => {
@@ -70,7 +74,18 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
     }
     setStatus({ kind: 'downloading', received: 0, total: 0 });
     const reg = await navigator.serviceWorker.ready;
-    reg.active?.postMessage({ type: 'tiles:download', url: tilesUrl });
+    // Include lazy chunks mounted after SSR, especially the WebGL renderer.
+    const assets = performance
+      .getEntriesByType('resource')
+      .map((entry) => new URL(entry.name))
+      .filter(
+        (url) =>
+          url.origin === location.origin &&
+          url.pathname.startsWith('/_next/static/') &&
+          url.pathname.endsWith('.js'),
+      )
+      .map((url) => url.pathname);
+    reg.active?.postMessage({ type: 'tiles:download', url: tilesUrl, assets });
   }, [tilesUrl]);
 
   const clear = useCallback(async () => {
@@ -106,7 +121,10 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
                   transition={MOTION.spring.micro}
                 />
               )}
-              <span className="layerbtn__label">{b.label}</span>
+              <span className="layerbtn__label">
+                <BasemapIcon id={b.id} />
+                <span>{b.label}</span>
+              </span>
             </button>
           );
         })}
@@ -125,7 +143,8 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
               <span className="offline__bar" aria-hidden="true">
                 <motion.span
                   className="offline__fill"
-                  animate={{ width: `${pct}%` }}
+                  style={{ width: '100%', transformOrigin: 'left' }}
+                  animate={{ scaleX: pct / 100 }}
                   transition={{ duration: 0.2 }}
                 />
               </span>
@@ -140,7 +159,9 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
               exit={{ opacity: 0 }}
             >
               <span className="offline__dot" aria-hidden="true" />
-              <span className="offline__text">Офлайн-карта {mb(status.bytes)} МБ</span>
+              <span className="offline__text" role="status">
+                {online ? 'Офлайн-карта' : 'Без сети ·'} {mb(status.bytes)}&nbsp;МБ
+              </span>
               <button type="button" className="offline__clear" onClick={clear}>
                 Удалить
               </button>
@@ -161,7 +182,9 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
             <motion.button
               key="idle"
               type="button"
-              className="offline"
+              className="offline offline--idle"
+              aria-label="Скачать карту офлайн"
+              title="Скачать схему Сочи и обзор 400 км для работы без сети"
               onClick={download}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -169,14 +192,27 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
               whileHover={{ y: -1 }}
               transition={MOTION.spring.micro}
             >
-              Скачать карту офлайн
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+              </svg>
+              <span>Скачать карту офлайн</span>
             </motion.button>
           )}
         </AnimatePresence>
       </div>
 
       <AnimatePresence>
-        {!online && (
+        {!online && status.kind !== 'ready' && (
           <motion.p
             className="mapctl__offline-note"
             role="status"
@@ -184,10 +220,11 @@ export function MapControls({ basemap, onBasemapChange, tilesUrl }: MapControlsP
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
           >
-            Нет сети - доступна только схема
+            Нет сети. Доступна только схема.
           </motion.p>
         )}
       </AnimatePresence>
+      {children}
     </div>
   );
 }

@@ -5,8 +5,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -17,24 +15,19 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useTransform,
-  type MotionStyle,
   type PanInfo,
 } from 'motion/react';
 import { MOTION } from '@bigsochi/ui';
 
 // Two-mode floating panel over a full-viewport map.
 //
-//  - Desktop (>=780 px): a floating glass card top-left of the map. Springs in
-//    on mount, lifts on hover, and carries a specular highlight that tracks the
-//    cursor - the cue that sells "this is a physical pane of glass" rather than
-//    "this is a blurred div".
+//  - Desktop: a stable floating panel at the top left of the map.
 //
 //  - Mobile: a bottom-sheet with three snap points (PEEK / HALF / FULL). Drag
 //    it; on release, spring to the nearest snap biased by velocity - the physics
 //    an iOS native sheet uses. Everything else on the sheet is DERIVED from the
 //    same `y` motion value, so the whole surface reacts as one object:
 //      * backdrop dim fades in as the sheet rises (map recedes, panel takes over)
-//      * the specular band slides across the glass as it moves
 //      * the grip widens and the snap dots track the live position
 //    Deriving rather than separately animating is the difference between a
 //    surface that feels physical and three tweens that drift out of sync.
@@ -47,13 +40,19 @@ import { MOTION } from '@bigsochi/ui';
 // dropped after review: the wrapper broke nested <AnimatePresence> exits inside
 // callers and shifted index-based keys on conditional children.
 
-type Props = { children: ReactNode };
+type Props = { children: ReactNode; overview?: boolean };
 
 const SNAP_PEEK_VH = 88;
-const SNAP_HALF_VH = 45;
+export const plannerPeekTop = (height: number) => height * SNAP_PEEK_VH / 100;
 const SNAP_FULL_PX = 16;
 
 const MOBILE_MQ = '(max-width: 780px)';
+
+// On a landscape phone, leave room above the sheet for both controls and
+// the route. The camera must fit to this same edge when the device rotates.
+export function plannerSheetTop(height: number): number {
+  return Math.min(height * 0.7, Math.max(292, height * 0.45));
+}
 
 // Viewport-height math, SSR-safe. Only called from effects; 800 is a plausible
 // desktop fallback for the SSR branch, immediately corrected on hydration.
@@ -62,19 +61,11 @@ const vh = (v: number): number =>
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-// Lazy initial: run the media query on mount so first paint on a phone renders
-// the sheet, not the desktop card that gets thrown away one frame later.
-// typeof-check guards SSR where `window` and `matchMedia` are undefined.
-function initialIsMobile(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia(MOBILE_MQ).matches;
-}
-
-export function PlannerPanel({ children }: Props) {
+// The first client render must match SSR, even on a phone. After hydration
+// the media query swaps the card for a draggable bottom sheet.
+export function PlannerPanel({ children, overview }: Props) {
   const reducedMotion = useReducedMotion();
-  const [isMobile, setIsMobile] = useState<boolean>(initialIsMobile);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_MQ);
@@ -86,7 +77,7 @@ export function PlannerPanel({ children }: Props) {
 
   if (isMobile) {
     return (
-      <MobileSheet reducedMotion={Boolean(reducedMotion)}>{children}</MobileSheet>
+      <MobileSheet overview={overview} reducedMotion={Boolean(reducedMotion)}>{children}</MobileSheet>
     );
   }
   return (
@@ -97,42 +88,14 @@ export function PlannerPanel({ children }: Props) {
 // --- Desktop: floating glass card ------------------------------------------
 
 function DesktopCard({ children, reducedMotion }: { children: ReactNode; reducedMotion: boolean }) {
-  // Cursor-tracked specular. Stored as motion values so moving the mouse never
-  // triggers a React render - the highlight is written straight to the
-  // compositor through CSS custom properties.
-  const mx = useMotionValue(50);
-  const my = useMotionValue(0);
-  const cardRef = useRef<HTMLElement | null>(null);
-
-  const specularX = useTransform(mx, (v) => `${v}%`);
-  const specularY = useTransform(my, (v) => `${v}%`);
-
-  function onPointerMove(e: ReactPointerEvent<HTMLElement>): void {
-    if (reducedMotion) {
-      return;
-    }
-    const el = cardRef.current;
-    if (!el) {
-      return;
-    }
-    const r = el.getBoundingClientRect();
-    mx.set(((e.clientX - r.left) / r.width) * 100);
-    my.set(((e.clientY - r.top) / r.height) * 100);
-  }
-
   return (
     <motion.aside
-      ref={cardRef}
       className="glass-panel glass-panel--desktop"
-      style={{ '--spec-x': specularX, '--spec-y': specularY } as CSSProperties}
-      onPointerMove={onPointerMove}
-      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.98 }}
-      animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-      whileHover={reducedMotion ? undefined : { y: -2 }}
-      transition={reducedMotion ? { duration: 0.15 } : MOTION.spring.layout}
+      initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: MOTION.duration.normal, ease: MOTION.ease.out }}
       aria-label="Конструктор маршрута"
     >
-      <span className="glass-panel__specular" aria-hidden="true" />
       {children}
     </motion.aside>
   );
@@ -147,8 +110,8 @@ const SNAP_ORDER: readonly SnapKey[] = ['full', 'half', 'peek'];
 
 function computeSnaps(): Snaps {
   return {
-    peek: vh(SNAP_PEEK_VH),
-    half: vh(SNAP_HALF_VH),
+    peek: plannerPeekTop(vh(100)),
+    half: plannerSheetTop(vh(100)),
     full: SNAP_FULL_PX,
   };
 }
@@ -183,10 +146,12 @@ function nearestSnap(snaps: Snaps, value: number, fallback: SnapKey): SnapKey {
   return best;
 }
 
-function MobileSheet({ children, reducedMotion }: { children: ReactNode; reducedMotion: boolean }) {
+function MobileSheet({ children, reducedMotion, overview }: Props & { reducedMotion: boolean }) {
   const controls = useDragControls();
   const y = useMotionValue(0);
-  const [snap, setSnap] = useState<SnapKey>('half');
+  const [snap, setSnap] = useState<SnapKey>(overview ? 'peek' : 'half');
+  const previousSnap = useRef<SnapKey>('half');
+  const previousOverview = useRef(overview);
   // Snaps in STATE, not ref: dragConstraints and dragElastic need to re-render
   // when snap positions change (e.g. iOS URL bar show/hide). A ref would freeze
   // constraints at first render and let a post-resize drag overshoot the
@@ -213,8 +178,6 @@ function MobileSheet({ children, reducedMotion }: { children: ReactNode; reduced
 
   // Map recedes behind the glass as the sheet claims the screen.
   const dimOpacity = useTransform(progress, (p) => p * 0.42);
-  // Light sliding across the pane as it travels.
-  const specularPos = useTransform(progress, (p) => `${28 + p * 44}%`);
   // The grip grows into a wider bar as the sheet expands - a physical cue that
   // it is open and that there is still travel left.
   const gripWidth = useTransform(progress, (p) => `${44 + p * 12}px`);
@@ -223,7 +186,7 @@ function MobileSheet({ children, reducedMotion }: { children: ReactNode; reduced
   // Live snap tracking for the indicator dots. A render per frame would be
   // wasteful, so state only changes when the NEAREST snap changes - a few times
   // per gesture rather than 60x/second.
-  const [liveSnap, setLiveSnap] = useState<SnapKey>('half');
+  const [liveSnap, setLiveSnap] = useState<SnapKey>(snap);
   useMotionValueEvent(y, 'change', (v) => {
     const next = nearestSnap(snapsRef.current, v, 'half');
     setLiveSnap((prev) => (prev === next ? prev : next));
@@ -235,7 +198,6 @@ function MobileSheet({ children, reducedMotion }: { children: ReactNode; reduced
       setSnaps(next);
       y.set(next[snap]);
     };
-    recompute();
     window.addEventListener('resize', recompute);
     return () => window.removeEventListener('resize', recompute);
   }, [snap, y]);
@@ -261,20 +223,25 @@ function MobileSheet({ children, reducedMotion }: { children: ReactNode; reduced
   // Mount-only entrance. Deps intentionally omitted: this must fire exactly
   // once regardless of later snap/reducedMotion changes.
   //
-  // Reads snapsRef, not the `snaps` state: this effect runs after the resize
-  // effect above has already recomputed for the real viewport, so the state
-  // captured in this closure can be one measurement behind (iOS collapsing its
-  // URL bar between the parent's first render and this commit is enough).
-  // The ref is always the latest measurement.
+  // The resize handler must not run on changes of snap: it would jump straight
+  // to the destination just as the sheet starts its spring.
   useEffect(() => {
-    const half = snapsRef.current.half;
+    const target = snapsRef.current[snap];
     if (reducedMotion) {
-      y.set(half);
+      y.set(target);
       return;
     }
     y.set(window.innerHeight);
-    animate(y, half, MOTION.spring.sheet);
+    const entrance = animate(y, target, MOTION.spring.sheet);
+    return () => entrance.stop();
   }, []);
+
+  useEffect(() => {
+    if (previousOverview.current === overview) return;
+    previousOverview.current = overview;
+    if (overview) previousSnap.current = snap;
+    snapTo(overview ? 'peek' : previousSnap.current);
+  }, [overview]);
 
   return (
     <>
@@ -285,10 +252,7 @@ function MobileSheet({ children, reducedMotion }: { children: ReactNode; reduced
 
       <motion.aside
         className="glass-panel glass-panel--sheet"
-        // MotionStyle, not CSSProperties: `y` is a MotionValue here, which
-        // CSSProperties does not model. The cast is only for the custom
-        // property, which no style type covers.
-        style={{ y, '--spec-y': specularPos } as MotionStyle}
+        style={{ y }}
         drag="y"
         dragControls={controls}
         dragListener={false}
@@ -300,8 +264,6 @@ function MobileSheet({ children, reducedMotion }: { children: ReactNode; reduced
         // claiming modality would lie to a screen reader about what is reachable.
         aria-label="Конструктор маршрута"
       >
-        <span className="glass-panel__specular" aria-hidden="true" />
-
         {/* Handle is the ONLY drag initiator. touchAction: 'none' is scoped here
             so the sheet's own scroll and the map underneath (at PEEK) still get
             their touch events. Dragging by content would trap the user:

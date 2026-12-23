@@ -84,7 +84,7 @@ export function DevelopmentExplorer({
     }
     setHoveredId(target.id);
     const node = listRef.current?.querySelector(`[data-development-id="${target.id}"]`);
-    node?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    node?.scrollIntoView({ block: 'center' });
   };
 
   const resetFilters = () => {
@@ -99,8 +99,8 @@ export function DevelopmentExplorer({
     <div className="dev-explorer">
       <aside className="dev-explorer__panel" aria-label="Каталог новостроек">
         <header className="dev-explorer__head">
-          <p className="hero__eyebrow">Застройщики</p>
-          <h1 className="dev-explorer__title">Новостройки Большого Сочи</h1>
+          <p className="brand-tag">Карта жилья</p>
+          <h1 className="dev-explorer__title brand-title">Новостройки <em>Большого Сочи</em></h1>
           {catalogAvailable ? (
             <p className="dev-explorer__lead">
               {filtered.length} из {developments.length} объектов
@@ -182,7 +182,7 @@ export function DevelopmentExplorer({
         ) : (
           <ul className="dev-explorer__list" role="list" ref={listRef}>
             {filtered.map((d) => (
-              <li key={d.id} data-development-id={d.id}>
+              <li key={d.id} data-development-id={d.id} id={d.slug}>
                 <DevelopmentCard
                   development={d}
                   isActive={hoveredId === d.id}

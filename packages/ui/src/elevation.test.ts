@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { elevationColor, gradientStops, revealGradient, routeGradient } from './elevation';
+import {
+  elevationColor,
+  gradientStops,
+  revealGradient,
+  routeGradient,
+  telemetryAtProgress,
+} from './elevation';
 
 const profile = (pairs: [number, number][]) =>
   pairs.map(([progress, elevationM], i) => ({ distanceM: i * 100, elevationM, progress }));
@@ -87,5 +93,26 @@ describe('routeGradient', () => {
     );
     expect(expr[0]).toBe('interpolate');
     expect(expr[2]).toEqual(['line-progress']);
+  });
+});
+
+describe('telemetryAtProgress', () => {
+  it('returns null for an empty profile', () => {
+    expect(telemetryAtProgress([], 0.5)).toBeNull();
+  });
+
+  it('interpolates elevation, distance, and slope across a climb', () => {
+    const sample = telemetryAtProgress(
+      profile([
+        [0, 100],
+        [0.5, 110],
+        [1, 120],
+      ]),
+      0.5,
+    );
+    expect(sample).not.toBeNull();
+    expect(sample?.elevationM).toBeCloseTo(110, 5);
+    expect(sample?.distanceM).toBeCloseTo(100, 5);
+    expect(sample?.slopePct).toBeCloseTo(10, 5);
   });
 });

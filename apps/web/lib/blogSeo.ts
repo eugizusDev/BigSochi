@@ -29,6 +29,16 @@ const DEFAULT_KEYWORDS: readonly string[] = [
 ];
 
 const BY_SLUG: Readonly<Record<string, BlogSeo>> = {
+  'sochi-s-vysoty-berkuta': { section: 'С воздуха', keywords: ['полёт орла', 'беркут', 'Ахун', 'Красная Поляна', 'игра'] },
+  'akhun-i-agura-s-vozduha': { section: 'С воздуха', keywords: ['Орлиные скалы', 'Агурские водопады', 'Ахун', 'полёт'] },
+  'mzymta-iz-doliny-k-vershinam': { section: 'С воздуха', keywords: ['Мзымта', 'Роза Хутор', 'Каменный Столб', 'полёт'] },
+  'dozhd-v-sochi-dva-muzeya': { section: 'Город', keywords: ['Музей истории Сочи', 'дождь', 'Островский', 'центр'] },
+  'matsesta-ot-reki-k-chayu': { section: 'Маршруты', keywords: ['Мацеста', 'чайные плантации', 'морской вокзал'] },
+  'dva-sada-sochi': { section: 'Город', keywords: ['Дендрарий', 'Дерево дружбы', 'сады Сочи'] },
+  'dagomys-progulka-u-vody': { section: 'Побережье', keywords: ['Дагомыс', 'пляж', 'электричка', 'без машины'] },
+  'lazarevskoe-volkonskiy-dolmen': { section: 'Природа', keywords: ['Лазаревское', 'Свирское ущелье', 'Волконский дольмен'] },
+  'adler-i-sirius-ptitsy': { section: 'Побережье', keywords: ['птицы', 'Адлер', 'Сириус', 'орнитологический парк'] },
+  'hosta-roshcha-i-peshchera': { section: 'Природа', keywords: ['Хоста', 'Тисо-самшитовая роща', 'Воронцовские пещеры'] },
   'odnodnevnyy-marshrut-po-sochi-na-mashine': {
     section: 'Маршруты',
     keywords: [

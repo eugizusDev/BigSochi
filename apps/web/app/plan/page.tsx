@@ -29,6 +29,7 @@ export default async function PlanPage() {
 
   return (
     <main className="page page--planner">
+      <h1 className="sr-only">Карта и планировщик маршрутов Большого Сочи</h1>
       <RouteExplorer
         pois={pois}
         tilesUrl={tilesUrl}

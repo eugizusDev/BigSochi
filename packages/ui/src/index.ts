@@ -19,7 +19,14 @@ export { WaypointList, type WaypointListProps } from './WaypointList';
 export { PlaceSearch, type PlaceSearchProps } from './PlaceSearch';
 export { HighlightSuggestions, type HighlightSuggestionsProps } from './HighlightSuggestions';
 export { buildBasemapStyle } from './basemapStyle';
-export { elevationColor, routeGradient, gradientStops } from './elevation';
+export {
+  elevationColor,
+  routeGradient,
+  gradientStops,
+  telemetryAtProgress,
+  type PointTelemetry,
+} from './elevation';
+export type { PlaybackTelemetry } from './trackPlayback';
 export { poiTone, CATEGORY_LABEL, type PoiTone } from './poiVisual';
 export { CATEGORY_ICON_PATH, POI_CATEGORIES } from './categoryIcons';
 export { MAP_CONTENT_REGISTRY, ALL_REGISTRY_CATEGORIES, type MapContentEntry } from './mapContent';

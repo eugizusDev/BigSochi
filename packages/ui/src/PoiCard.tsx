@@ -22,6 +22,7 @@ export type PoiCardProps = {
   readonly featured?: boolean;
   readonly onHover?: (poiId: string | null) => void;
   readonly onSelect?: (poiId: string) => void;
+  readonly href?: string;
   // When present, rendered as chips linking to the route detail. Empty or
   // undefined = no routes row. Kept separate from `poi` because a card that
   // lives inside the map (highlight suggestions) does not resolve linked
@@ -48,7 +49,7 @@ const formatFact = (key: string, value: string | number | boolean): string | nul
   if (key === 'area_ha') {
     return `${label} ${value} га`;
   }
-  return value >= 1000 ? `${label} ${(value / 1000).toFixed(1)} км` : `${label} ${value} м`;
+  return value >= 1000 ? `${label} ${(value / 1000).toFixed(1).replace('.', ',')} км` : `${label} ${value} м`;
 };
 
 export function PoiCard({
@@ -56,6 +57,7 @@ export function PoiCard({
   featured = false,
   onHover,
   onSelect,
+  href,
   linkedRoutes,
 }: PoiCardProps) {
   const tone = poiTone(poi.category);
@@ -68,7 +70,7 @@ export function PoiCard({
   return (
     <motion.article
       variants={listItem}
-      whileHover={{ y: -4 }}
+      whileHover={href ? undefined : { y: -4 }}
       transition={MOTION.spring.micro}
       className={`poi-card poi-card--${tone}${featured ? ' poi-card--featured' : ''}${cover ? ' poi-card--with-cover' : ''}`}
       onMouseEnter={() => onHover?.(poi.id)}
@@ -76,9 +78,13 @@ export function PoiCard({
       onFocus={() => onHover?.(poi.id)}
       onBlur={() => onHover?.(null)}
     >
-      <button type="button" className="poi-card__hit" onClick={() => onSelect?.(poi.id)}>
-        <span className="sr-only">Показать {poi.name} на карте</span>
-      </button>
+      {href ? (
+        <a href={href} className="poi-card__hit" aria-label={`Показать ${poi.name} на карте`} />
+      ) : onSelect && (
+        <button type="button" className="poi-card__hit" onClick={() => onSelect(poi.id)}>
+          <span className="sr-only">Показать {poi.name} на карте</span>
+        </button>
+      )}
 
       {cover && (
         // Explicit dimensions per web/performance.md - the browser reserves the
@@ -113,6 +119,7 @@ export function PoiCard({
         </header>
 
         <h3 className="poi-card__name">{poi.name}</h3>
+        {href && <span className="point-link" aria-hidden="true">На карте ↗</span>}
 
         {poi.description !== null && <p className="poi-card__desc">{poi.description}</p>}
 
@@ -135,7 +142,7 @@ export function PoiCard({
                       instead of next/link to keep this UI package framework-
                       agnostic - the consumer app owns routing. Full-reload is
                       fine for a leaf navigation to a route detail page. */}
-                  <a className="poi-card__route-chip" href={`/routes/${r.slug}`}>
+                  <a className="poi-card__route-chip" href={`/routes#route-${r.slug}`}>
                     {r.title}
                   </a>
                 </li>

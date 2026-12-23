@@ -1,6 +1,6 @@
 import type maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
-import type { LineString } from 'geojson';
+import type { ComputedRoute } from '@bigsochi/domain';
 
 // Draws MANY routes at once - the komoot/discover mechanic, where the map shows
 // every candidate in the area and the list on the side is just an index into it.
@@ -9,7 +9,7 @@ import type { LineString } from 'geojson';
 // CityMap (`route-line` / `route-casing`). That layer carries an elevation
 // gradient over `line-progress`, which requires `lineMetrics: true` and a
 // per-feature paint expression MapLibre can only evaluate for one line at a
-// time. An overview of fifteen routes needs the opposite trade: flat per-feature
+// time. An overview of the catalogue needs the opposite trade: flat per-feature
 // colour, no gradient, one source, one draw.
 //
 // Layer id prefix stays `route-` to honour the naming contract in
@@ -18,44 +18,40 @@ import type { LineString } from 'geojson';
 export const OVERVIEW_SOURCE = 'route-overview';
 export const OVERVIEW_CASING_LAYER = 'route-overview-casing';
 export const OVERVIEW_LINE_LAYER = 'route-overview-line';
+export const OVERVIEW_ACTIVE_GLOW_LAYER = 'route-overview-active-glow';
 export const OVERVIEW_ACTIVE_CASING_LAYER = 'route-overview-active-casing';
 export const OVERVIEW_ACTIVE_LINE_LAYER = 'route-overview-active-line';
 
 export type OverviewRoute = {
   readonly id: string;
-  readonly geometry: LineString;
+  readonly geometry: ComputedRoute['geometry'];
   readonly color: string;
   readonly isActive: boolean;
 };
 
+export type OverviewTheme = 'light' | 'dark';
+
 // Inactive routes are context, not content: they must read as "there is more
-// here" without competing with the selection. Measured against the schematic
-// basemap at z10 (where the whole region fits), 0.45 was too faint to trace and
-// the map looked like it held one route; 0.7 keeps them clearly present while
-// the active route still wins on width and full opacity.
-const DIM_OPACITY = 0.7;
-const DIM_WIDTH: maplibregl.ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  8,
-  2,
-  12,
-  3,
-  16,
-  4.5,
-];
-const ACTIVE_WIDTH: maplibregl.ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  8,
-  3,
-  12,
-  4.5,
-  16,
-  7,
-];
+// here" without competing with the selection.
+const DIM_OPACITY_LIGHT = 0.7;
+const DIM_OPACITY_DARK = 0.56;
+
+// MapLibre requires zoom to be the input of the outermost expression.
+// Add the outline at the stops so both strokes scale in lockstep.
+function lineWidth(active: boolean, outline = 0): maplibregl.ExpressionSpecification {
+  const [low, mid, high] = active ? ([3, 4.5, 7] as const) : ([1.8, 2.8, 4.2] as const);
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    8,
+    low + outline,
+    12,
+    mid + outline,
+    16,
+    high + outline,
+  ];
+}
 
 function toFeatureCollection(routes: readonly OverviewRoute[]): GeoJSON.FeatureCollection {
   return {
@@ -63,14 +59,43 @@ function toFeatureCollection(routes: readonly OverviewRoute[]): GeoJSON.FeatureC
     features: routes.map((r) => ({
       type: 'Feature' as const,
       id: r.id,
-      properties: { id: r.id, color: r.color, active: r.isActive },
+      properties: { id: r.id, color: r.color },
       geometry: r.geometry,
     })),
   };
 }
 
-export function ensureOverviewLayers(map: maplibregl.Map): void {
+export function applyOverviewTheme(map: maplibregl.Map, theme: OverviewTheme): void {
+  const dark = theme === 'dark';
+  if (map.getLayer(OVERVIEW_CASING_LAYER)) {
+    map.setPaintProperty(OVERVIEW_CASING_LAYER, 'line-color', dark ? '#060a0d' : '#fffaf0');
+    map.setPaintProperty(OVERVIEW_CASING_LAYER, 'line-opacity', dark ? 0.65 : DIM_OPACITY_LIGHT);
+  }
+  if (map.getLayer(OVERVIEW_LINE_LAYER)) {
+    map.setPaintProperty(
+      OVERVIEW_LINE_LAYER,
+      'line-opacity',
+      dark ? DIM_OPACITY_DARK : DIM_OPACITY_LIGHT,
+    );
+  }
+  if (map.getLayer(OVERVIEW_ACTIVE_GLOW_LAYER)) {
+    map.setPaintProperty(OVERVIEW_ACTIVE_GLOW_LAYER, 'line-opacity', dark ? 0.34 : 0);
+  }
+  if (map.getLayer(OVERVIEW_ACTIVE_CASING_LAYER)) {
+    map.setPaintProperty(OVERVIEW_ACTIVE_CASING_LAYER, 'line-color', dark ? '#060a0d' : '#ffda91');
+  }
+  if (map.getLayer(OVERVIEW_ACTIVE_LINE_LAYER)) {
+    map.setPaintProperty(
+      OVERVIEW_ACTIVE_LINE_LAYER,
+      'line-color',
+      dark ? '#fffaf0' : ['get', 'color'],
+    );
+  }
+}
+
+export function ensureOverviewLayers(map: maplibregl.Map, theme: OverviewTheme = 'light'): void {
   if (map.getSource(OVERVIEW_SOURCE)) {
+    applyOverviewTheme(map, theme);
     return;
   }
   map.addSource(OVERVIEW_SOURCE, {
@@ -78,65 +103,103 @@ export function ensureOverviewLayers(map: maplibregl.Map): void {
     data: { type: 'FeatureCollection', features: [] },
   });
 
-  // Four layers rather than two so the active route is always painted last.
-  // A single layer pair cannot express "this one on top": MapLibre draws
-  // features in source order, and re-sorting the source on every selection
-  // would re-upload the whole geometry buffer just to change z-order.
+  // Five layers rather than two so the active route is always painted last
+  // with an optional dark-mode luminance aura underneath.
   map.addLayer({
     id: OVERVIEW_CASING_LAYER,
     type: 'line',
     source: OVERVIEW_SOURCE,
-    filter: ['!', ['get', 'active']],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: {
-      'line-color': '#ffffff',
-      'line-opacity': DIM_OPACITY,
-      'line-width': ['+', DIM_WIDTH, 2.5],
+      'line-color': '#fffaf0',
+      'line-opacity': DIM_OPACITY_LIGHT,
+      'line-width': lineWidth(false, 2.5),
     },
   });
   map.addLayer({
     id: OVERVIEW_LINE_LAYER,
     type: 'line',
     source: OVERVIEW_SOURCE,
-    filter: ['!', ['get', 'active']],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: {
       'line-color': ['get', 'color'],
-      'line-opacity': DIM_OPACITY,
-      'line-width': DIM_WIDTH,
+      'line-opacity': DIM_OPACITY_LIGHT,
+      'line-width': lineWidth(false),
+    },
+  });
+  map.addLayer({
+    id: OVERVIEW_ACTIVE_GLOW_LAYER,
+    type: 'line',
+    source: OVERVIEW_SOURCE,
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: {
+      'line-color': '#ffda91',
+      'line-blur': 6,
+      'line-opacity': 0,
+      'line-width': lineWidth(true, 8),
     },
   });
   map.addLayer({
     id: OVERVIEW_ACTIVE_CASING_LAYER,
     type: 'line',
     source: OVERVIEW_SOURCE,
-    filter: ['get', 'active'],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: {
-      'line-color': '#ffffff',
-      'line-width': ['+', ACTIVE_WIDTH, 3],
+      'line-color': '#ffda91',
+      'line-width': lineWidth(true, 3),
     },
   });
   map.addLayer({
     id: OVERVIEW_ACTIVE_LINE_LAYER,
     type: 'line',
     source: OVERVIEW_SOURCE,
-    filter: ['get', 'active'],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: {
       'line-color': ['get', 'color'],
-      'line-width': ACTIVE_WIDTH,
+      'line-width': lineWidth(true),
     },
   });
+  applyOverviewTheme(map, theme);
 }
+
+const drawn = new WeakMap<GeoJSONSource, readonly OverviewRoute[]>();
 
 export function setOverviewRoutes(
   map: maplibregl.Map,
   routes: readonly OverviewRoute[],
+  theme: OverviewTheme = 'light',
 ): void {
-  ensureOverviewLayers(map);
+  ensureOverviewLayers(map, theme);
   const source = map.getSource(OVERVIEW_SOURCE) as GeoJSONSource | undefined;
-  source?.setData(toFeatureCollection(routes));
+  if (!source) return;
+  const previous = drawn.get(source);
+  if (
+    previous?.length !== routes.length ||
+    routes.some(
+      ({ geometry, id, color }, i) =>
+        previous[i]?.geometry !== geometry ||
+        previous[i]?.id !== id ||
+        previous[i]?.color !== color,
+    )
+  ) {
+    source.setData(toFeatureCollection(routes));
+  }
+  // Hover changes filters only. Sending all vertices back to the tile worker
+  // on every row boundary causes the highlighted line to lag behind the pointer.
+  const active = routes.find((route) => route.isActive)?.id ?? '';
+  if (!previous || active !== (previous.find((route) => route.isActive)?.id ?? '')) {
+    for (const layer of [OVERVIEW_LINE_LAYER, OVERVIEW_CASING_LAYER]) {
+      map.setFilter(layer, ['!=', ['get', 'id'], active]);
+    }
+    for (const layer of [
+      OVERVIEW_ACTIVE_GLOW_LAYER,
+      OVERVIEW_ACTIVE_LINE_LAYER,
+      OVERVIEW_ACTIVE_CASING_LAYER,
+    ]) {
+      map.setFilter(layer, ['==', ['get', 'id'], active]);
+    }
+  }
+  drawn.set(source, routes);
 }
 
 // True once the source exists, after which setOverviewRoutes is safe to call at
@@ -152,10 +215,7 @@ export function hasOverviewLayers(map: maplibregl.Map): boolean {
   return Boolean(map.getSource(OVERVIEW_SOURCE));
 }
 
-export const OVERVIEW_CLICK_LAYERS = [
-  OVERVIEW_ACTIVE_LINE_LAYER,
-  OVERVIEW_LINE_LAYER,
-] as const;
+export const OVERVIEW_CLICK_LAYERS = [OVERVIEW_ACTIVE_LINE_LAYER, OVERVIEW_LINE_LAYER] as const;
 
 // A 2-3 px line is a hard click target. MapLibre queries the exact rendered
 // pixels, so hitting a route means hitting the stroke - fine with a mouse on a
@@ -163,10 +223,7 @@ export const OVERVIEW_CLICK_LAYERS = [
 // gives the line a forgiving hit area without drawing an invisible fat line.
 const HIT_SLOP_PX = 8;
 
-export function overviewRouteAt(
-  map: maplibregl.Map,
-  point: maplibregl.Point,
-): string | null {
+export function overviewRouteAt(map: maplibregl.Map, point: maplibregl.Point): string | null {
   const layers = OVERVIEW_CLICK_LAYERS.filter((l) => map.getLayer(l));
   if (layers.length === 0) {
     return null;

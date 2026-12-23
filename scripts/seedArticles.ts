@@ -3,22 +3,22 @@
 // edit updates the row in place rather than colliding with the unique index.
 //
 // Run:  pnpm --filter @bigsochi/db exec tsx ../../scripts/seedArticles.ts
-// Env:  DATABASE_URL (defaults to the local compose credentials)
+// Env:  DATABASE_URL for the editorial database
 //
 // The articles are versioned as TypeScript, not as SQL, for one reason: the
 // `Section` discriminated union is checked at compile time, so a malformed
 // section is a build error rather than a row that renders as a blank block.
 
-import postgres from 'postgres';
+import { createClient } from '../packages/db/src/client';
 import type { Article } from '../apps/web/content/articles';
 import { articlesA } from '../apps/web/content/seed/articlesA';
 import { articlesB } from '../apps/web/content/seed/articlesB';
 import { articlesC } from '../apps/web/content/seed/articlesC';
+import { fieldGuides } from '../apps/web/content/seed/fieldGuides';
 
-const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgres://bigsochi:bigsochi@localhost:5432/bigsochi';
-
-const all: readonly Article[] = [...articlesA, ...articlesB, ...articlesC];
+const all: readonly Article[] = process.argv.includes('--guides-only')
+  ? fieldGuides
+  : [...articlesA, ...articlesB, ...articlesC, ...fieldGuides];
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -49,7 +49,9 @@ function validate(articles: readonly Article[]): void {
 async function main(): Promise<void> {
   validate(all);
 
-  const sql = postgres(DATABASE_URL, { max: 1 });
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL is required to seed articles');
+  const sql = createClient(url);
   let inserted = 0;
   let updated = 0;
 

@@ -9,7 +9,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
-    }
+    },
+    "./motionTokens": "./src/motionTokens.ts",
+    "./poiVisual": "./src/poiVisual.ts",
+    "./PoiCard": "./src/PoiCard.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

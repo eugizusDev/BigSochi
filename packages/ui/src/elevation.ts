@@ -133,13 +133,69 @@ export function revealGradient(
   return toExpression(visible);
 }
 
-// Casing (white underlay) reveal, leading the colored line by a small margin.
-export function casingRevealGradient(p: number): GradientExpression {
+// Casing (contrast underlay) reveal, leading the colored line by a small margin.
+export function casingRevealGradient(p: number, color = '#ffffff'): GradientExpression {
   return revealGradient(
     [
-      [0, '#ffffff'],
-      [1, '#ffffff'],
+      [0, color],
+      [1, color],
     ],
     p,
   );
+}
+
+export type PointTelemetry = {
+  readonly elevationM: number;
+  readonly distanceM: number;
+  readonly slopePct: number;
+};
+
+/**
+ * Sample elevation, cumulative distance, and smoothed instantaneous grade (%)
+ * at a normalized progress (0..1) along an elevation profile.
+ */
+export function telemetryAtProgress(
+  profile: readonly ElevationSample[],
+  progress: number,
+): PointTelemetry | null {
+  if (profile.length === 0) {
+    return null;
+  }
+  const p = Math.min(Math.max(progress, 0), 1);
+  let lo = 0;
+  let hi = profile.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((profile[mid] as ElevationSample).progress < p) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  const cur = profile[lo] as ElevationSample;
+  const prev = profile[Math.max(0, lo - 1)] as ElevationSample;
+  const spanP = cur.progress - prev.progress;
+  const ratio = spanP > 1e-9 ? Math.min(1, Math.max(0, (p - prev.progress) / spanP)) : 0;
+  const elevationM = prev.elevationM + ratio * (cur.elevationM - prev.elevationM);
+  const distanceM = prev.distanceM + ratio * (cur.distanceM - prev.distanceM);
+
+  // Measure slope across at least ~80m window so GPS/DEM micro-steps do not jitter.
+  let leftIdx = lo;
+  while (leftIdx > 0 && distanceM - (profile[leftIdx] as ElevationSample).distanceM < 45) {
+    leftIdx--;
+  }
+  let rightIdx = lo;
+  while (
+    rightIdx < profile.length - 1 &&
+    (profile[rightIdx] as ElevationSample).distanceM - distanceM < 45
+  ) {
+    rightIdx++;
+  }
+  const left = profile[leftIdx] as ElevationSample;
+  const right = profile[rightIdx] as ElevationSample;
+  const dx = right.distanceM - left.distanceM;
+  const rawSlope = dx >= 5 ? ((right.elevationM - left.elevationM) / dx) * 100 : 0;
+  const slopePct = Math.max(-45, Math.min(45, rawSlope));
+
+  return { elevationM, distanceM, slopePct };
 }

@@ -4,15 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { MOTION } from '@bigsochi/ui';
+import { MOTION } from '@bigsochi/ui/motionTokens';
+import { Brand } from './Brand';
 
 const NAV = [
   { href: '/routes', label: 'Маршруты' },
-  { href: '/plan', label: 'Планировщик' },
   { href: '/places', label: 'Места' },
-  { href: '/developments', label: 'Новостройки' },
   { href: '/blog', label: 'Журнал' },
-  { href: '/features', label: 'Возможности' },
+  { href: '/developments', label: 'Новостройки' },
+  { href: '/features', label: 'О проекте' },
 ];
 
 // Drawer motion. Enters from the right - matches the burger button on the same
@@ -45,6 +45,8 @@ const linkItem = {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const home = pathname === '/';
+  const planner = pathname === '/plan';
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Ref to the burger so we can return focus to it when the drawer closes.
   // Screen readers otherwise lose focus into the collapsed dialog and the
@@ -90,16 +92,18 @@ export function SiteHeader() {
     };
   }, [drawerOpen]);
 
-  // Escape closes - a modal that traps focus but has no keyboard exit is a
-  // trap. focus-trap itself is out of scope for now; the burger button remains
-  // visible under the backdrop for a click-to-close fallback.
   useEffect(() => {
-    if (!drawerOpen) {
-      return;
-    }
+    if (!drawerOpen) return;
+    const drawer = document.getElementById('site-drawer');
+    const controls = drawer?.querySelectorAll<HTMLElement>('button, a[href]');
+    const first = controls?.[0];
+    const last = controls?.[controls.length - 1];
+    first?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setDrawerOpen(false);
+      if (e.key === 'Escape') setDrawerOpen(false);
+      if (e.key === 'Tab' && document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -108,16 +112,10 @@ export function SiteHeader() {
 
   return (
     <>
-      {/* The <header> is a full-bleed sticky bar: its background, blur and
-          bottom hairline span the whole viewport width. The flex layout
-          (logo / nav / CTA) lives in .site-header__inner, capped at the 1240px
-          reading column and centred - so the bar reads edge-to-edge while its
-          contents still line up with the page grid below. */}
-      <header className="site-header">
+      <header className={`site-header${home ? ' site-header--flight' : ''}`}>
         <div className="site-header__inner">
-          <Link href="/" className="site-logo" aria-label="BigSochi, на главную">
-            <span className="site-logo__mark" aria-hidden="true" />
-            <span className="site-logo__word">BigSochi</span>
+          <Link href="/" prefetch={planner ? false : null} className="site-logo" aria-label="BigSochi, на главную">
+            <Brand />
           </Link>
 
           {/* Desktop nav. Hidden on mobile via CSS media query. */}
@@ -129,6 +127,7 @@ export function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={planner ? false : null}
                   className={`site-nav__link${active ? ' site-nav__link--active' : ''}`}
                   aria-current={active ? 'page' : undefined}
                 >
@@ -136,15 +135,21 @@ export function SiteHeader() {
                 </Link>
               );
             })}
+            {!planner && <a className="site-nav__link" href="/polet/">Полёт</a>}
           </nav>
 
-          <Link href="/plan" className="site-cta">
-            Построить маршрут
-          </Link>
+          {planner ? (
+            <a className="site-cta" href="/polet/">Крылья Сочи <span aria-hidden="true">↗</span></a>
+          ) : (
+            <Link href="/plan" className="site-cta">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeLinejoin="round" strokeWidth="1.6" aria-hidden="true">
+                <path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17" />
+              </svg>
+              Открыть карту
+            </Link>
+          )}
 
-          {/* Mobile burger. Sits after the CTA in DOM order so tab order still
-              reaches the CTA first; CSS moves the CTA out of sight on narrow
-              screens so only the burger remains. */}
           <button
             ref={burgerRef}
             type="button"
@@ -195,6 +200,14 @@ export function SiteHeader() {
             aria-modal="true"
             aria-label="Меню навигации"
           >
+            <div className="drawer-head">
+              <Brand />
+              <button type="button" aria-label="Закрыть меню" onClick={() => setDrawerOpen(false)}>
+                <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                  <path d="M5 5l14 14m0-14L5 19" />
+                </svg>
+              </button>
+            </div>
             <motion.nav
               aria-label="Мобильное меню"
               variants={linkContainer}
@@ -208,6 +221,8 @@ export function SiteHeader() {
                   <motion.div key={item.href} variants={linkItem}>
                     <Link
                       href={item.href}
+                      prefetch={planner ? false : null}
+                      onClick={() => setDrawerOpen(false)}
                       className={`site-drawer__link${
                         active ? ' site-drawer__link--active' : ''
                       }`}
@@ -219,8 +234,11 @@ export function SiteHeader() {
                 );
               })}
               <motion.div variants={linkItem}>
-                <Link href="/plan" className="site-drawer__cta">
-                  Построить маршрут
+                <a className="site-drawer__link" href="/polet/">Крылья Сочи <span aria-hidden="true">↗</span></a>
+              </motion.div>
+              <motion.div variants={linkItem}>
+                <Link href="/plan" className="site-drawer__cta" onClick={() => setDrawerOpen(false)}>
+                  Открыть карту
                 </Link>
               </motion.div>
             </motion.nav>

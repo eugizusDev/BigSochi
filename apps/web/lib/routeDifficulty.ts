@@ -20,7 +20,7 @@ const HARD_DURATION_MIN = 180;
 const MEDIUM_ASCENT_PER_KM = 30;
 const MEDIUM_DURATION_MIN = 90;
 
-export function deriveDifficulty(route: ComputedRoute): Difficulty {
+export function deriveDifficulty(route: Pick<ComputedRoute, 'distanceM' | 'ascentM' | 'durationS'>): Difficulty {
   const distKm = route.distanceM / 1000;
   const ascentPerKm = distKm > 0 ? route.ascentM / distKm : 0;
   const durationMin = route.durationS / 60;
@@ -74,12 +74,13 @@ export function overviewColor(index: number): string {
 // --- Display formatting -----------------------------------------------------
 
 export function formatDistanceKm(m: number): string {
-  return (m / 1000).toFixed(1);
+  return (m / 1000).toFixed(1).replace('.', ',');
 }
 
 export function formatDuration(s: number): string {
-  const h = Math.floor(s / 3600);
-  const m = Math.round((s % 3600) / 60);
+  const minutes = Math.round(s / 60);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
   if (h === 0) {
     return `${m} мин`;
   }

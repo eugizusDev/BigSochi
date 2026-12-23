@@ -1,17 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Panorama, PhotoCredits } from '../../components/Editorial';
 import { FEATURES, DATA_SOURCES } from '../../lib/featureList';
 
 export const metadata: Metadata = {
   title: 'Возможности планировщика',
   description:
-    'Что умеет BigSochi: маршруты с рельефом GraphHopper, профиль высот со скрабом, изохроны, офлайн-карты и каталог 2 500+ мест Большого Сочи без коммерческих API.',
+    'Как спланировать поездку по Большому Сочи: найдите места на карте, сравните маршруты и перепады высот, сохраните путь и пролетите над ним с беркутом.',
   alternates: { canonical: '/features' },
 };
-
-// One promise per section, modelled on komoot's feature pages.
-// No photos in the project yet: layout is typography + colour + structure.
-// Icons are inline SVG paths - no external assets, no missing image fallback.
 
 // Path data for each feature id. Drawn on a 24x24 grid, stroke-based.
 const FEATURE_ICON: Readonly<Record<string, string>> = {
@@ -38,18 +35,10 @@ const FEATURE_ICON: Readonly<Record<string, string>> = {
 export default function FeaturesPage() {
   return (
     <main className="page feat-page">
-      <header className="feat-head">
-        <p className="hero__eyebrow">Возможности</p>
-        <h1 className="feat-head__title">
-          Что умеет BigSochi
-        </h1>
-        <p className="feat-head__lead">
-          Планировщик маршрутов для Большого Сочи - от горных троп Красной
-          Поляны до черноморского побережья. Маршруты считают реальный рельеф,
-          карта работает офлайн, а каталог из 2 500 мест собран из открытых
-          данных. Никаких коммерческих API, никаких лимитов запросов.
-        </p>
-      </header>
+      <Panorama photo="mountains" section="О проекте" title={<>Сочи <em>в вашем темпе</em></>}>
+        <p>BigSochi помогает выбрать прогулку, оценить подъём и увидеть путь с высоты беркута.</p>
+        <a className="brand-action brand-action--sun" href="/polet/">Крылья Сочи ↗</a>
+      </Panorama>
 
       <ul className="feat-list" role="list">
         {FEATURES.map((feature) => {
@@ -75,7 +64,7 @@ export default function FeaturesPage() {
                 <p className="feat-item__desc">{feature.body}</p>
                 {feature.href && (
                   <Link href={feature.href} className="feat-item__link">
-                    Попробовать &rarr;
+                    {feature.href === '/places' ? 'Выбрать место' : 'Открыть карту'} &rarr;
                   </Link>
                 )}
               </div>
@@ -91,9 +80,8 @@ export default function FeaturesPage() {
           Источники данных
         </h2>
         <p className="feat-data__lead">
-          BigSochi строится на открытых данных и свободном программном
-          обеспечении. Ниже - полный список источников с лицензиями. Их
-          использование обязывает нас к атрибуции: она здесь, а не спрятана.
+          Береговая линия, тропы и высоты собраны из открытых источников.
+          Для полёта используем рельеф NASA SRTM и обработанные снимки Copernicus Sentinel-2.
         </p>
         <ul className="feat-sources" role="list">
           {DATA_SOURCES.map((src) => (
@@ -115,13 +103,13 @@ export default function FeaturesPage() {
         </ul>
       </section>
 
-      <section className="feat-cta" aria-label="Призыв к действию">
+      <PhotoCredits />
+      <section className="feat-cta dark-surface" aria-label="Планировщик">
         <p className="feat-cta__text">
-          Все возможности доступны прямо сейчас - без регистрации и загрузки
-          приложения.
+          Куда отправимся?
         </p>
         <Link href="/plan" className="feat-cta__btn">
-          Открыть планировщик
+          Открыть карту
         </Link>
       </section>
     </main>

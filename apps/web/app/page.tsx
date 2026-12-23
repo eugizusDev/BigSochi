@@ -1,85 +1,92 @@
 import type { Metadata } from 'next';
-import { countPoisByCategory, loadCatalogStats } from '@bigsochi/db';
-import type { CatalogStats } from '@bigsochi/db';
+import { countPoisByCategory, listPublishedArticles, listPublishedStarterRoutes } from '@bigsochi/db';
+import { collectionNames } from '../lib/placeCategories';
 import { getDb } from '../lib/db';
-import { loadHeroRoutes } from '../lib/heroRoutes';
-import { Hero } from '../components/landing/Hero';
-import { StatBand } from '../components/landing/StatBand';
-import { FeatureRow } from '../components/landing/FeatureRow';
-import { TerrainScrolly } from '../components/landing/TerrainScrolly';
-import { CategoryGrid } from '../components/landing/CategoryGrid';
-import { OfflineVisual } from '../components/landing/FeatureVisuals';
+import { FlightStory } from '../components/landing/FlightStory';
+import { RouteDesigner } from '../components/landing/RouteDesigner';
+import { Arrow } from '../components/landing/Scenery';
+import { ART } from '../components/landing/flight';
+import { pluralRu, PLACES } from '../lib/plural';
+import './expedition.css';
+import './fieldbook.css';
 
-// Rendered per-request via the global force-dynamic in app/layout.tsx (the nonce
-// CSP forbids static output). Every figure here is a live catalogue count, so
-// per-request rendering keeps the numbers current rather than frozen at deploy.
+const title = 'Большой Сочи — от моря до вершин | BigSochi';
+const description = 'Соберите маршрут по Большому Сочи на интерактивной карте и пролетите его с беркутом. От пляжа Ривьера через Дендрарий и Ахун до Красной Поляны.';
+const images = [{ url: `${ART}/share.jpg`, width: 1200, height: 630, alt: 'Беркут над Кавказским хребтом' }];
+
 export const metadata: Metadata = {
-  // No `title`: the layout's title.default already IS the home headline, and
-  // setting a string title here would trip the "%s - BigSochi" template into
-  // doubling the brand. Home just declares its canonical root.
-  description:
-    'Интерактивная карта Большого Сочи: маршруты с учётом рельефа, профили высот и каталог мест от моря до вершин.',
+  title: { absolute: title }, description,
   alternates: { canonical: '/' },
+  openGraph: { type: 'website', siteName: 'BigSochi', locale: 'ru_RU', url: '/', title, description, images },
+  twitter: { card: 'summary_large_image', title, description, images },
 };
 
-// Fail-soft: a dead DB must not 500 the marketing front door. Each query is
-// isolated so a single failure degrades only its own section.
-async function loadCounts() {
+const reading = ['dva-sada-sochi', 'akhun-i-agura-s-vozduha', 'mzymta-iz-doliny-k-vershinam'];
+
+async function published<T>(query: (db: ReturnType<typeof getDb>) => Promise<T[]>): Promise<T[]> {
   try {
-    return await countPoisByCategory(getDb());
+    return await query(getDb());
   } catch (err) {
-    console.error('[page] countPoisByCategory failed:', err);
+    console.error('[landing] Failed to load published data', err);
     return [];
   }
 }
 
-const EMPTY_STATS: CatalogStats = { total: 0, gems: 0, maxElevationM: null };
-
-async function loadStats(): Promise<CatalogStats> {
-  try {
-    return await loadCatalogStats(getDb());
-  } catch (err) {
-    console.error('[page] loadCatalogStats failed:', err);
-    return EMPTY_STATS;
-  }
+function Credits() {
+  return (
+    <details className="exp-credits" id="flight-credits">
+      <summary>Авторы фотографий и данные карты</summary>
+      <p><a href="https://commons.wikimedia.org/?curid=106600391">Вид с Розы Хутор</a> — Александр Байдуков.
+        {' '}<a href="https://commons.wikimedia.org/?curid=142133890">Беркут</a> — © Giles Laurent, gileslaurent.com.
+        Кадрирование, маски, поворот и цветокоррекция. Исходники и адаптации —{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+      <p><a href="https://commons.wikimedia.org/?curid=96063019">Кавказские горы</a> — Oleg Afonin,
+        кадрирование, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>.
+        Рельеф — NASA SRTM. Спутниковая основа содержит изменённые данные Copernicus Sentinel-2.
+        Берег, реки и дороги — <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>.</p>
+    </details>
+  );
 }
 
 export default async function HomePage() {
-  // Run in parallel - none depends on another. Each is its own fail-soft loader,
-  // so a single failure degrades only its section, never the whole front door.
-  const [categoryCounts, stats, heroRoutes] = await Promise.all([
-    loadCounts(),
-    loadStats(),
-    loadHeroRoutes(),
+  const [categories, routes, articles] = await Promise.all([
+    published(countPoisByCategory), published(listPublishedStarterRoutes), published(listPublishedArticles),
   ]);
-
+  const total = categories.reduce((sum, item) => sum + item.count, 0);
+  const picks = reading.flatMap(slug => articles.filter(a => a.slug === slug));
   return (
-    <main className="lp-page">
-      <Hero
-        totalPois={stats.total}
-        gemPois={stats.gems}
-        maxElevationM={stats.maxElevationM}
-      />
-
-      <StatBand categoryCounts={categoryCounts} />
-
-      {/* Full-bleed scrollytelling terrain: the massif is the BACKGROUND, the
-          camera flies in on scroll, one random route draws itself and a
-          geo-marker rides its growing tip. Carries the planner + catalogue
-          messages as overlaid scroll steps. */}
-      <TerrainScrolly routes={heroRoutes} />
-
-      <FeatureRow
-        eyebrow="Офлайн-карты"
-        title="Работает там, где нет связи"
-        body="Карты Большого Сочи на векторных тайлах: скачай один раз, пользуйся без интернета. Рельеф, дороги и POI доступны даже в горах."
-        ctaHref="/features"
-        ctaLabel="Подробнее о возможностях"
-      >
-        <OfflineVisual />
-      </FeatureRow>
-
-      <CategoryGrid categoryCounts={categoryCounts} />
+    <main className="expedition">
+      <FlightStory />
+      <div className="exp-book">
+        <RouteDesigner />
+        <section className="exp-journal" aria-labelledby="journal-heading">
+          <a className="exp-photo" href="/blog/sochi-s-vysoty-berkuta">
+            <img src={`${ART}/peaks.webp`} width="1344" height="890" loading="lazy" alt="" />
+            <span>Сочи с высоты беркута <Arrow /></span>
+          </a>
+          <div>
+            <div className="exp-tag">Журнал BigSochi</div>
+            <h2 id="journal-heading">С земли <em>и с воздуха</em></h2>
+            {picks.map(a => (
+              <a className="exp-article" href={`/blog/${a.slug}`} key={a.slug}>
+                <span>{a.title}</span><small>{a.readingMinutes} мин</small><Arrow />
+              </a>
+            ))}
+            <a className="exp-link" href="/blog">Весь журнал {articles.length > 0 && `· ${articles.length}`}</a>
+          </div>
+        </section>
+        <section className="exp-index" aria-label="Каталог Большого Сочи">
+          <a href="/places">{total > 0 ? `${total.toLocaleString('ru-RU')} ${pluralRu(total, PLACES)}` : 'Каталог мест'} <Arrow /></a>
+          <a href="/routes">Готовые маршруты {routes.length > 0 && `· ${routes.length}`} <Arrow /></a>
+          <a href="/developments">Новостройки <Arrow /></a>
+        </section>
+        <nav className="exp-categories" aria-label="Категории мест">
+          {categories.filter(row => row.count >= 5).map(row => (
+            <a key={row.category} href={`/places/${row.category}`}>{collectionNames[row.category]} <span>{row.count.toLocaleString('ru-RU')}</span></a>
+          ))}
+        </nav>
+        <Credits />
+      </div>
     </main>
   );
 }

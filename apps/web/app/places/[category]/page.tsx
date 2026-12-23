@@ -7,9 +7,11 @@ import {
   type LinkedRoute,
 } from '@bigsochi/db';
 import type { Poi, PoiCategory } from '@bigsochi/domain';
-import { CATEGORY_LABEL } from '@bigsochi/ui';
+import { Plate } from '../../../components/Editorial';
+import { categoryPhoto, photoUrl } from '../../../lib/photography';
 import { getDb } from '../../../lib/db';
 import { getCategoryEntry } from '../../../lib/placeCategories';
+import { routeHeadline } from '../../../lib/routeEditorial';
 import { pluralRu, PLACES } from '../../../lib/plural';
 import { absoluteUrl } from '../../../lib/siteUrl';
 import { PlacesList } from '../../../components/places/PlacesList';
@@ -41,7 +43,15 @@ async function loadCount(category: PoiCategory): Promise<number> {
 
 async function loadPois(category: PoiCategory): Promise<{ pois: Poi[]; unavailable: boolean }> {
   try {
-    const pois = await findPoisByCategory(getDb(), category, 60);
+    // Load only this category. The first page is rendered for readers without
+    // JavaScript; search and pagination also work on the static hosting mirror.
+    const pois: Poi[] = [];
+    const pageSize = 200;
+    for (;;) {
+      const batch = await findPoisByCategory(getDb(), category, pageSize, pois.length);
+      pois.push(...batch);
+      if (batch.length < pageSize) break;
+    }
     return { pois, unavailable: false };
   } catch (err) {
     console.error(`[places/${category}] findPoisByCategory failed:`, err);
@@ -66,7 +76,7 @@ async function loadLinkedRoutes(pois: readonly Poi[]): Promise<Map<string, Linke
     console.error('[places] findPublishedRoutesByIds failed:', err);
     return new Map();
   }
-  const byId = new Map(all.map((r) => [r.id, r]));
+  const byId = new Map(all.map((r) => [r.id, { ...r, title: routeHeadline(r) }]));
 
   const out = new Map<string, LinkedRoute[]>();
   for (const p of pois) {
@@ -90,15 +100,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const count = await loadCount(entry.category);
-  const label = CATEGORY_LABEL[entry.category];
-
-  // Bare titles - the layout template appends " - BigSochi".
   return {
-    title: `${label} Большого Сочи${count > 0 ? ` (${count.toLocaleString('ru-RU')})` : ''}`,
+    title: `${entry.copy.h1}${count > 0 ? ` (${count.toLocaleString('ru-RU')})` : ''}`,
     description: entry.copy.metaDescription(count),
     alternates: { canonical: `/places/${entry.slug}` },
     openGraph: {
-      title: `${label} Большого Сочи`,
+      title: entry.copy.h1,
+      images: [photoUrl(categoryPhoto(category))],
       description: entry.copy.metaDescription(count),
       url: `/places/${entry.slug}`,
       type: 'website',
@@ -147,7 +155,7 @@ function buildJsonLd(
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     url: absoluteUrl(`/places/${category}`),
-    name: `${label} Большого Сочи`,
+    name: label,
     description: `Каталог: ${count} объектов категории "${label}" в Большом Сочи`,
     numberOfItems: count,
     itemListElement: items,
@@ -173,8 +181,8 @@ export default async function CategoryPage({ params }: Props) {
   // per-poi for rendering. One query, not N.
   const linkedRoutesByPoi = await loadLinkedRoutes(pois);
 
-  const label = CATEGORY_LABEL[entry.category];
-  const jsonLd = buildJsonLd(entry.category, label, pois, count);
+  const pageSize = 60;
+  const jsonLd = buildJsonLd(entry.category, entry.copy.h1, pois.slice(0, pageSize), count);
 
   return (
     <main className="page places-cat">
@@ -184,17 +192,18 @@ export default async function CategoryPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
-      <header className="places-cat__head">
-        <p className="hero__eyebrow">Каталог</p>
-        <h1 className="places-cat__title">{entry.copy.h1}</h1>
-        <p className="places-cat__intro">{entry.copy.intro}</p>
-
-        {count > 0 && (
-          <p className="places-cat__tally">
-            {count.toLocaleString('ru-RU')}{' '}
-            {pluralRu(count, PLACES)} в каталоге
-          </p>
-        )}
+      <header className="atlas-spread">
+        <div>
+          <a className="brand-tag atlas-back" href="/places">← Все места</a>
+          <h1 className="brand-title">{entry.copy.h1}</h1>
+          <p className="places-cat__intro">{entry.copy.intro}</p>
+          {count > 0 && (
+            <p className="places-cat__tally">
+              {count.toLocaleString('ru-RU')} {pluralRu(count, PLACES)} в каталоге
+            </p>
+          )}
+        </div>
+        <Plate photo={categoryPhoto(category)} />
       </header>
 
       {unavailable && (
@@ -207,12 +216,8 @@ export default async function CategoryPage({ params }: Props) {
         // This h2 is structural, not decorative: PoiCard titles are <h3>, so
         // without a level-2 above them the outline jumps h1 -> h3 on every card.
         <section aria-labelledby="places-list-heading">
-          <h2 id="places-list-heading" className="places-cat__list-heading">
-            {pois.length < count
-              ? `${label}: первые ${pois.length}`
-              : `${label}: все объекты`}
-          </h2>
-          <PlacesList pois={pois} linkedRoutesByPoi={linkedRoutesByPoi} />
+          <h2 id="places-list-heading" className="sr-only">Места в категории</h2>
+          <PlacesList pois={pois} pageSize={pageSize} linkedRoutesByPoi={linkedRoutesByPoi} />
         </section>
       ) : !unavailable ? (
         <p className="places-cat__empty">

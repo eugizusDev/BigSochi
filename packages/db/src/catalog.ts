@@ -19,7 +19,7 @@ const SELECT_COLUMNS = sql`
 const CATALOG_ORDER = sql`
   order by case tier when 'anchor' then 0 when 'gem' then 1 else 2 end,
            elevation_m desc nulls last,
-           name asc
+           name asc, id asc
 `;
 
 export type CategoryCount = {

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { PaddingOptions } from 'maplibre-gl';
+import type { MotionValue } from 'motion/react';
 import type {
   Poi,
   PoiCategory,
@@ -11,7 +12,7 @@ import type {
   Isochrone,
   DevelopmentWithDeveloper,
 } from '@bigsochi/domain';
-import type { OverviewRoute } from '@bigsochi/ui';
+import type { OverviewRoute, PlaybackTelemetry } from '@bigsochi/ui';
 
 // MapLibre touches window at import time, so load the map client-only.
 const CityMap = dynamic(() => import('@bigsochi/ui').then((m) => m.CityMap), {
@@ -24,7 +25,10 @@ export type MapViewProps = {
   readonly tilesUrl: string;
   readonly basemap?: BasemapId;
   readonly route?: ComputedRoute | null;
+  readonly aerial?: boolean;
+  readonly hiddenLayers?: readonly string[];
   readonly waypoints?: readonly LngLat[];
+  readonly focusPoint?: LngLat;
   readonly onClickPoint?: (point: LngLat) => void;
   readonly onSelectPoi?: (poiId: string) => void;
   readonly highlightPoiId?: string | null;
@@ -36,10 +40,13 @@ export type MapViewProps = {
   readonly onSelectDevelopment?: (slug: string) => void;
   readonly highlightDevelopmentId?: string | null;
   readonly overviewRoutes?: readonly OverviewRoute[];
+  readonly overviewCursor?: MotionValue<number | null>;
+  readonly overviewTelemetry?: PlaybackTelemetry;
   readonly onSelectOverviewRoute?: (id: string) => void;
   readonly overviewFitKey?: string;
   readonly initialCenter?: readonly [number, number];
   readonly initialZoom?: number;
+  readonly onRegionChange?: (active: boolean) => PaddingOptions;
   readonly fitPadding?: number | PaddingOptions;
 };
 
@@ -48,7 +55,10 @@ export function MapView({
   tilesUrl,
   basemap = 'schematic',
   route = null,
+  aerial = false,
+  hiddenLayers,
   waypoints = [],
+  focusPoint,
   onClickPoint,
   onSelectPoi,
   highlightPoiId = null,
@@ -60,10 +70,13 @@ export function MapView({
   onSelectDevelopment,
   highlightDevelopmentId = null,
   overviewRoutes,
+  overviewCursor,
+  overviewTelemetry,
   onSelectOverviewRoute,
   overviewFitKey,
   initialCenter = [39.92, 43.6],
   initialZoom = 10,
+  onRegionChange,
   fitPadding,
 }: MapViewProps) {
   return (
@@ -72,7 +85,10 @@ export function MapView({
       basemap={basemap}
       pois={pois}
       route={route}
+      aerial={aerial}
+      hiddenLayers={hiddenLayers}
       waypoints={waypoints}
+      focusPoint={focusPoint}
       onClickPoint={onClickPoint}
       onSelectPoi={onSelectPoi}
       highlightPoiId={highlightPoiId}
@@ -84,10 +100,13 @@ export function MapView({
       onSelectDevelopment={onSelectDevelopment}
       highlightDevelopmentId={highlightDevelopmentId}
       overviewRoutes={overviewRoutes}
+      overviewCursor={overviewCursor}
+      overviewTelemetry={overviewTelemetry}
       onSelectOverviewRoute={onSelectOverviewRoute}
       overviewFitKey={overviewFitKey}
       initialCenter={initialCenter}
       initialZoom={initialZoom}
+      onRegionChange={onRegionChange}
       fitPadding={fitPadding}
     />
   );
