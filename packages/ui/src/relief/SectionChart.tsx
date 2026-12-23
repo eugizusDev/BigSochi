@@ -81,8 +81,16 @@ export function SectionChart({ section, height = 104, onCursor }: SectionChartPr
         viewBox={`0 0 ${VIEW_W} ${height}`}
         style={{ height }}
         preserveAspectRatio="none"
-        role="img"
-        aria-label={`Срез рельефа: ${km(lengthM)} километра, высоты от ${Math.round(minM)} до ${Math.round(maxM)} метров`}
+        role="slider"
+        aria-label={`Точка среза. Длина ${km(lengthM)} километра, высоты от ${Math.round(minM)} до ${Math.round(maxM)} метров`}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(lengthM)}
+        aria-valuenow={Math.round(active?.distanceM ?? 0)}
+        aria-valuetext={
+          active
+            ? `${km(active.distanceM)} километра от A, высота ${Math.round(active.elevationM)} метров`
+            : 'Точка не выбрана'
+        }
         tabIndex={0}
         onPointerMove={follow}
         onPointerDown={follow}

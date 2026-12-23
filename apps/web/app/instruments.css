@@ -1033,6 +1033,9 @@
   color: #091116;
   border-color: var(--sun);
 }
+.stage--wide[data-basemap='hud'] .metrics__up {
+  color: #7dd3a8;
+}
 .stage--wide[data-basemap='hud'] .briefing__diff {
   background: rgb(255 255 255 / 0.08);
   color: #c2d0da;

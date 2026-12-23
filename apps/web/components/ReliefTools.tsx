@@ -20,20 +20,21 @@ export function ReliefTools(props: ReliefToolsProps) {
   // would make React rebuild the controls.
   const [tiltable, setTiltable] = useState(false);
   useEffect(() => setTiltable(canRender3d()), []);
-  // On a phone the three tools fold behind one button; an active one keeps
-  // the row open so it can always be switched off.
+  // On a phone the three tools fold behind one button. The row starts open when
+  // a shared link has switched something on.
   const active = tilt || contours || section;
-  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? active;
   const printedContours = basemap === 'terrain';
 
   return (
-    <div className={`relief-tools${open || active ? ' relief-tools--open' : ''}`}>
+    <div className={`relief-tools${open ? ' relief-tools--open' : ''}`}>
       <button
         type="button"
         className="relief-tools__more"
-        aria-expanded={open || active}
+        aria-expanded={open}
         aria-controls="relief-tools-row"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setChosen(!open)}
       >
         Рельеф
       </button>

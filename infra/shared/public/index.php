@@ -19,15 +19,19 @@ if (str_starts_with($path, '/api/')) {
     handleApi(substr($path, 5));
 }
 
-// Build the static archive once after a split transfer. Subsequent requests
+// Build a static archive once after a split transfer. Subsequent requests
 // (including MapLibre Range requests) go straight to the host's HTTP server.
-function prepareTiles(): bool
+function prepareArchive(string $target, string $stem, string $checksum): bool
 {
-    $dest = __DIR__ . '/sochi.pmtiles';
+    $dest = __DIR__ . $target;
     if (is_file($dest)) return true;
-    $parts = glob(__DIR__ . '/atlas/map*.part');
-    if (!$parts) return false;
-    $name = tempnam(__DIR__ . '/atlas', 'tiles');
+    $atlas = __DIR__ . '/atlas';
+    $parts = glob("$atlas/{$stem}[0-9].part");
+    if (!$parts || !is_file("$atlas/$checksum")) return false;
+    // One request joins the parts; the others do not repeat the work.
+    $lock = fopen("$atlas/$checksum.lock", 'c');
+    if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return false;
+    $name = tempnam($atlas, 'join');
     $out = fopen($name, 'wb');
     foreach ($parts as $part) {
         $in = fopen($part, 'rb');
@@ -35,12 +39,16 @@ function prepareTiles(): bool
         fclose($in);
     }
     fclose($out);
-    if (hash_file('sha256', $name) !== trim(file_get_contents(__DIR__ . '/atlas/map.sha256'))) {
+    $complete = hash_file('sha256', $name) === trim(file_get_contents("$atlas/$checksum"));
+    if ($complete) {
+        if (!is_dir(dirname($dest))) mkdir(dirname($dest), 0755, true);
+        chmod($name, 0644);
+        $complete = rename($name, $dest);
+    } else {
         unlink($name);
-        return false;
     }
-    chmod($name, 0644);
-    return rename($name, $dest);
+    fclose($lock);
+    return $complete;
 }
 
 if (!preg_match('~^/(?:plan|routes|developments|features|(?:places|blog)(?:/[a-z0-9-]+)?)$~D', $path) && $path !== '') {
@@ -54,10 +62,12 @@ if (!is_file($file)) {
     http_response_code(404);
     exit('Not found');
 }
-if (!prepareTiles()) {
+if (!prepareArchive('/sochi.pmtiles', 'map', 'map.sha256')) {
     http_response_code(503);
     exit('Map data is being installed');
 }
+// The site is whole without the heights: only 3D, contours and sections wait.
+prepareArchive('/map/relief-v1/dem.pmtiles', 'relief-v1-', 'relief-v1.sha256');
 header('Vary: RSC, Accept-Encoding');
 header('Cache-Control: no-cache');
 header('Content-Type: ' . ($rsc ? 'text/x-component' : 'text/html') . '; charset=utf-8');

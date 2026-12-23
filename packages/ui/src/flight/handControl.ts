@@ -9,12 +9,13 @@ type Handlers = {
   readonly onTake: () => void;
 };
 
-const GESTURES = ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const;
+// `movestart` covers the arrow keys and the locate button.
+const GESTURES = ['movestart', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const;
 
 export function watchHands(map: maplibregl.Map, { onPress, onLift, onTake }: Handlers): () => void {
   // The flight's own camera steps fire the same events, without an original one.
-  const onGesture = (event: { originalEvent?: Event }) => {
-    if (event.originalEvent) onTake();
+  const onGesture = (event: { originalEvent?: Event; geolocateSource?: boolean }) => {
+    if (event.originalEvent || event.geolocateSource) onTake();
   };
   const onWheel = () => {
     if (map.scrollZoom.isEnabled()) onTake();

@@ -82,6 +82,9 @@ export default function FeaturesPage() {
         <p className="feat-data__lead">
           Береговая линия, тропы и высоты собраны из открытых источников.
           Для полёта используем рельеф NASA SRTM и обработанные снимки Copernicus Sentinel-2.
+          Высоты карты получены из Copernicus DEM и изменены: produced using Copernicus
+          WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018
+          provided under COPERNICUS by the European Union and ESA; all rights reserved.
         </p>
         <ul className="feat-sources" role="list">
           {DATA_SOURCES.map((src) => (

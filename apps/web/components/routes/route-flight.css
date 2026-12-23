@@ -110,6 +110,11 @@
   outline-offset: 3px;
 }
 @media (max-width: 520px) {
+  .eagle-return {
+    right: 14px;
+    left: auto;
+    transform: none;
+  }
   .rb-console-head:has(.rb-view) {
     flex-wrap: wrap;
     gap: 0 12px;

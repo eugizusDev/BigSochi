@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { haversineM, type LngLat } from '@bigsochi/domain';
 import type { ReliefView, SectionEnds, SectionSample } from '@bigsochi/ui';
+import { canRender3d } from '../components/hero3d/capability';
 import { decodeRelief, encodeRelief } from './reliefUrlState';
 
 const metresBetween = (p: LngLat, q: LngLat) => haversineM([p.lng, p.lat], [q.lng, q.lat]);
@@ -13,15 +14,18 @@ export function useReliefTools() {
   const [cut, setCut] = useState<SectionEnds | null>(null);
   const [cursor, setCursor] = useState<LngLat | null>(null);
 
+  // Read before any effect can rewrite the address.
+  const [link] = useState(() => (typeof window === 'undefined' ? '' : window.location.search));
   // After mount, for the same reason as the shared route: the first client
   // render has to match the server's.
   useEffect(() => {
-    const shared = decodeRelief(window.location.search);
-    setTilt(shared.tilt);
+    const shared = decodeRelief(link);
+    // A weak device has no 3D button to leave the view with.
+    setTilt(shared.tilt && canRender3d());
     setContours(shared.contours);
     setCut(shared.cut);
     setSection(shared.cut !== null);
-  }, []);
+  }, [link]);
 
   const toggleSection = useCallback((on: boolean) => {
     setSection(on);

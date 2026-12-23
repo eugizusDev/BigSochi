@@ -52,20 +52,28 @@ function encodeTerrarium(heights: Float32Array): Promise<ImageBitmap> {
   return createImageBitmap(image, RAW);
 }
 
-let shared: { readonly dem: DemArchive; readonly files: PMTiles } | undefined;
+let file: PMTiles | undefined;
 
-export function demArchive(): DemArchive {
-  return connect().dem;
+async function storedTile(z: number, x: number, y: number, signal?: AbortSignal) {
+  file ??= new PMTiles(new URL(DEM_URL, window.location.origin).href);
+  const current = file;
+  try {
+    return await current.getZxy(z, x, y, signal);
+  } catch (error) {
+    // The reader remembers a failed header or directory forever. Open the file
+    // afresh, so heights come back together with the network.
+    if (!signal?.aborted && file === current) file = undefined;
+    throw error;
+  }
 }
 
-function connect() {
-  if (shared) return shared;
-  const files = new PMTiles(new URL(DEM_URL, window.location.origin).href);
-  const dem = createDemArchive(async (z, x, y) => {
-    const tile = z > DEM_MAX_ZOOM ? undefined : await files.getZxy(z, x, y);
+let shared: DemArchive | undefined;
+
+export function demArchive(): DemArchive {
+  shared ??= createDemArchive(async (z, x, y) => {
+    const tile = z > DEM_MAX_ZOOM ? undefined : await storedTile(z, x, y);
     return tile ? readImage(tile.data) : null;
   });
-  shared = { dem, files };
   return shared;
 }
 
@@ -77,9 +85,8 @@ export function registerDemProtocol(): void {
   registered = true;
   maplibregl.addProtocol(PROTOCOL, async ({ url }, abort) => {
     const [z = 0, x = 0, y = 0] = url.slice(PROTOCOL.length + 3).split('/').map(Number);
-    const { dem, files } = connect();
-    const tile = await files.getZxy(z, x, y, abort.signal);
+    const tile = await storedTile(z, x, y, abort.signal);
     // Stored tiles go to MapLibre as they are; only the gaps are synthesised.
-    return { data: tile ? tile.data : await encodeTerrarium(await dem.heights(z, x, y)) };
+    return { data: tile ? tile.data : await encodeTerrarium(await demArchive().heights(z, x, y)) };
   });
 }

@@ -38,3 +38,4 @@ export type { SectionEnds, SectionSample, TerrainSection } from './relief/sectio
 export { NO_RELIEF, type ReliefView } from './relief/useRelief';
 export { demArchive } from './relief/demProtocol';
 export { DEM_URL } from './relief/demSource';
+export { loadContours } from './relief/loadContours';

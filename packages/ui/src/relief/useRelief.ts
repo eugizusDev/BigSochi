@@ -70,10 +70,12 @@ export function useRelief({
   isReady,
   scaleBar,
   basemap,
-  relief,
+  relief: asked,
   padding,
   onCutChange,
 }: Options): (map: maplibregl.Map, basemap: BasemapId) => void {
+  // The topographic basemap has contours in print; a second set would only blur them.
+  const relief = { ...asked, contours: asked.contours && basemap !== 'terrain' };
   const latest = useRef({ relief, basemap, padding, onCutChange });
   latest.current = { relief, basemap, padding, onCutChange };
   const raised = useRef(false);
@@ -89,6 +91,8 @@ export function useRelief({
     return whenReady(map, () => {
       raised.current = tilt;
       if (tilt) {
+        // Switched back on during the descent: end it, or it levels the camera.
+        if (animate) map.stop();
         raiseTerrain(map, latest.current.basemap, animate);
         restoreOrder.current = keepOneDrape(map);
         // One bar cannot be true for a whole perspective view. Over terrain it

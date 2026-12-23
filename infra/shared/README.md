@@ -63,6 +63,19 @@ button, then download the map and reopen `/plan` in an offline tab. Bump
 the asset directory and its references together on replacement. Deploy the
 site separately from the independently versioned `/polet/` on shared hosting.
 
+## Heights
+
+`map/relief-v1/dem.pmtiles` (25 MB) feeds shaded relief, 3D, contours and
+sections. Bake it from Copernicus GLO-30 with `scripts/sochi-map-relief.py`
+(options in its `--help`); `python -m pytest scripts/tests` checks the encoding,
+tile seams and the split for upload. The host caches static files for weeks:
+new heights need a new directory, `DEM_URL` in `packages/ui/src/relief/demSource.ts`,
+and the names in `ARCHIVES` (`build.py`) and `index.php`.
+
+Contains modified Copernicus data. Produced using Copernicus WorldDEM-30
+© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
+COPERNICUS by the European Union and ESA; all rights reserved.
+
 ## Public release
 
 Use the local `bigsochi-postgres-1` and `bigsochi-graphhopper-1` containers.
@@ -100,7 +113,11 @@ precision. Edited itineraries use the shared road network.
 Use a dedicated release directory. `sochi-staging/` contains transfer archives
 under 5 MiB. Extract assets, game and atlas data first, then PHP and finally
 the matched HTML/RSC pages into `www/sochi.domavoice.ru`. The first page
-request assembles `sochi.pmtiles` from its parts after verifying SHA-256.
+request assembles `sochi.pmtiles` and `map/relief-v1/dem.pmtiles` from their
+parts after verifying SHA-256. Without the base map pages answer 503; without
+the heights only 3D, contours and sections are missing. Upload each
+`.sha256` file (in the `web` bundle) after the parts it describes.
 Move transfer archives outside `www`: nginx can serve static ZIP files directly.
-Check `/api/health`, a `206` range response from `/sochi.pmtiles`, and
+Check `/api/health`, a `206` range response from `/sochi.pmtiles` and
+`/map/relief-v1/dem.pmtiles`, and
 `/blog/sochi-s-vysoty-berkuta` → `/plan` → `/polet/` (44.0 km, three beacons).

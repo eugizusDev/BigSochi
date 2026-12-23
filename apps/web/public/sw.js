@@ -185,6 +185,42 @@ async function broadcast(message) {
   }
 }
 
+// Read an archive to the end, reporting progress, and only then store it: a
+// download cut short must never look like a complete map.
+async function saveArchive(cache, url, response, onProgress) {
+  const total = Number(response.headers.get('Content-Length') || 0);
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  let lastPost = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    chunks.push(value);
+    received += value.length;
+    // Throttle progress messages; one per chunk would flood the main thread.
+    const now = Date.now();
+    if (now - lastPost > 120) {
+      lastPost = now;
+      await onProgress(received, total);
+    }
+  }
+  await cache.put(
+    url,
+    new Response(new Blob(chunks, { type: 'application/octet-stream' }), {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(received),
+        'Accept-Ranges': 'bytes',
+      },
+    }),
+  );
+  memo.clear();
+  return received;
+}
+
 async function downloadTiles(url, assets) {
   try {
     const response = await fetch(url, { cache: 'reload' });
@@ -198,42 +234,46 @@ async function downloadTiles(url, assets) {
     await Promise.all([cache.addAll(regionalFiles), savePlanner(assets)]);
     await Promise.allSettled(glyphs.map(file => cache.add(file)));
     const extra = await regionalBytes();
-    const length = Number(response.headers.get('Content-Length') || 0);
-    const total = length ? length + extra : 0;
-    const reader = response.body.getReader();
-    const chunks = [];
-    let received = 0;
-    let lastPost = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) {
-        break;
-      }
-      chunks.push(value);
-      received += value.length;
-      // Throttle progress messages; one per chunk would flood the main thread.
-      const now = Date.now();
-      if (now - lastPost > 120) {
-        lastPost = now;
-        await broadcast({ type: 'tiles:progress', received: received + extra, total });
-      }
-    }
-    const blob = new Blob(chunks, { type: 'application/octet-stream' });
-    await cache.put(
-      url,
-      new Response(blob, {
-        headers: {
-          'Content-Type': 'application/octet-stream',
-          'Content-Length': String(received),
-          'Accept-Ranges': 'bytes',
-        },
-      }),
-    );
-    memo.clear();
+    const received = await saveArchive(cache, url, response, (done, total) =>
+      broadcast({ type: 'tiles:progress', received: done + extra, total: total ? total + extra : 0 }));
     await broadcast({ type: 'tiles:ready', bytes: received + extra });
   } catch (error) {
     await broadcast({ type: 'tiles:error', message: String(error) });
   }
+}
+
+// Heights are a separate choice: twice the size of the base map. The scripts
+// that draw contours come with them, or the button would fail in the mountains.
+async function downloadRelief(path, assets) {
+  try {
+    const url = new URL(path, self.location.origin).href;
+    const response = await fetch(url, { cache: 'reload' });
+    if (!response.ok || !response.body) {
+      await broadcast({ type: 'relief:error', message: `HTTP ${response.status}` });
+      return;
+    }
+    const shell = await caches.open(SHELL_CACHE);
+    await shell.addAll(assets.filter(plannerAsset));
+    const cache = await caches.open(TILE_CACHE);
+    const received = await saveArchive(cache, url, response, (done, total) =>
+      broadcast({ type: 'relief:progress', received: done, total }));
+    await broadcast({ type: 'relief:ready', bytes: received });
+  } catch (error) {
+    await broadcast({ type: 'relief:error', message: String(error) });
+  }
+}
+
+async function reportRelief(path) {
+  const hit = await cachedResponse(new URL(path, self.location.origin).href);
+  const bytes = Number(hit?.headers.get('Content-Length') || 0);
+  await broadcast({ type: 'relief:status', cached: Boolean(hit), bytes });
+}
+
+async function clearRelief(path) {
+  const cache = await caches.open(TILE_CACHE);
+  await cache.delete(new URL(path, self.location.origin).href);
+  memo.clear();
+  await reportRelief(path);
 }
 
 async function regionalBytes() {
@@ -260,6 +300,7 @@ async function clearTiles() {
   await Promise.all([caches.delete(TILE_CACHE), caches.delete(SHELL_CACHE)]);
   memo.clear();
   await broadcast({ type: 'tiles:status', cached: false, bytes: 0 });
+  await broadcast({ type: 'relief:status', cached: false, bytes: 0 });
 }
 
 self.addEventListener('message', (event) => {
@@ -270,5 +311,11 @@ self.addEventListener('message', (event) => {
     event.waitUntil(reportStatus(data.url));
   } else if (data.type === 'tiles:clear') {
     event.waitUntil(clearTiles());
+  } else if (data.type === 'relief:download' && data.url) {
+    event.waitUntil(downloadRelief(data.url, data.assets ?? []));
+  } else if (data.type === 'relief:status' && data.url) {
+    event.waitUntil(reportRelief(data.url));
+  } else if (data.type === 'relief:clear' && data.url) {
+    event.waitUntil(clearRelief(data.url));
   }
 });

@@ -120,6 +120,30 @@ def snapshot(dest: Path, engine: str) -> None:
     print(f"Published POIs and places: {len(places)}")
 
 
+# Built on the server from parts: each transfer in the ISPmanager desktop file
+# picker is limited to 5 MiB. index.php knows the same names.
+ARCHIVES = {
+    "map": (TILES / "sochi.pmtiles", "sochi.pmtiles"),
+    "relief-v1-": (PUBLIC / "map/relief-v1/dem.pmtiles", "map/relief-v1/dem.pmtiles"),
+}
+PART_BYTES = 4_800_000
+
+
+def split_archive(source: Path, atlas: Path, stem: str) -> int:
+    """Write numbered parts and the checksum of the whole file."""
+    data = source.read_bytes()
+    count = -(-len(data) // PART_BYTES)
+    # PHP joins the parts in name order, where 10 comes before 2.
+    if count > 10:
+        raise ValueError(f"{source.name}: too many parts for one-digit names")
+    for old in atlas.glob(f"{stem}[0-9].part"):
+        old.unlink()
+    for i in range(count):
+        (atlas / f"{stem}{i}.part").write_bytes(data[i * PART_BYTES:(i + 1) * PART_BYTES])
+    save(atlas / f"{stem.rstrip('-')}.sha256", hashlib.sha256(data).hexdigest())
+    return count
+
+
 def assets(dest: Path, local: bool) -> None:
     static = dest / "_next/static"
     static.mkdir(parents=True, exist_ok=True)
@@ -130,14 +154,11 @@ def assets(dest: Path, local: bool) -> None:
     for filename in ("manifest.webmanifest", "sw.js"):
         shutil.copyfile(PUBLIC / filename, dest / filename)
     for name in ("map", "hero", "brand"):
-        shutil.copytree(PUBLIC / name, dest / name, dirs_exist_ok=True)
+        shutil.copytree(PUBLIC / name, dest / name, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("dem.pmtiles"))
     shutil.copytree(TILES / "fonts", dest / "fonts", dirs_exist_ok=True)
-    data = (TILES / "sochi.pmtiles").read_bytes()
-    # Each transfer in the ISPmanager desktop file picker is limited to 5 MiB.
-    chunk = 4_800_000
-    for i, start in enumerate(range(0, len(data), chunk)):
-        (dest / f"atlas/map{i}.part").write_bytes(data[start:start + chunk])
-    save(dest / "atlas/map.sha256", hashlib.sha256(data).hexdigest())
+    for stem, (source, _) in ARCHIVES.items():
+        print(f"{source.name}: {split_archive(source, dest / 'atlas', stem)} parts")
 
 
 def favicon(dest: Path) -> None:
@@ -194,9 +215,10 @@ def connected_roads(path: Path) -> None:
 
 def package(dest: Path, packages: Path) -> None:
     packages.mkdir(parents=True, exist_ok=True)
+    assembled = {dest / target for _, target in ARCHIVES.values()}
     bundles: dict[str, list[Path]] = {}
     for item in sorted(dest.rglob("*")):
-        if not item.is_file() or item.name in {"sochi.pmtiles", "flight-link.js"}:
+        if not item.is_file() or item in assembled or item.name == "flight-link.js":
             continue
         name = item.relative_to(dest).parts[0]
         if name == "_next" and "admin" in item.relative_to(dest).parts:

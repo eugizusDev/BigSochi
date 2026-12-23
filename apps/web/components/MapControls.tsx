@@ -1,17 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BASEMAPS, isBasemapOfflineCapable, type BasemapId } from '@bigsochi/domain';
 import { MOTION } from '@bigsochi/ui';
+import { useOfflineArchive } from '../lib/useOfflineArchive';
 import { BasemapIcon } from './BasemapIcon';
-
-type TileStatus =
-  | { kind: 'unknown' }
-  | { kind: 'absent' }
-  | { kind: 'downloading'; received: number; total: number }
-  | { kind: 'ready'; bytes: number }
-  | { kind: 'error'; message: string };
+import { ReliefPack } from './ReliefPack';
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1).replace('.', ',');
 
@@ -30,68 +25,11 @@ export function MapControls({
   online,
   children,
 }: MapControlsProps) {
-  const [status, setStatus] = useState<TileStatus>({ kind: 'unknown' });
+  const { status, download, clear } = useOfflineArchive('tiles', tilesUrl);
 
   useEffect(() => {
     if (!online && !isBasemapOfflineCapable(basemap)) onBasemapChange('schematic');
   }, [online, basemap, onBasemapChange]);
-
-  useEffect(() => {
-    if (!('serviceWorker' in navigator)) {
-      setStatus({ kind: 'absent' });
-      return;
-    }
-    const onMessage = (e: MessageEvent) => {
-      const data = e.data as { type?: string; [k: string]: unknown };
-      if (data?.type === 'tiles:status') {
-        setStatus(data.cached ? { kind: 'ready', bytes: Number(data.bytes) } : { kind: 'absent' });
-      } else if (data?.type === 'tiles:progress') {
-        setStatus({
-          kind: 'downloading',
-          received: Number(data.received),
-          total: Number(data.total),
-        });
-      } else if (data?.type === 'tiles:ready') {
-        setStatus({ kind: 'ready', bytes: Number(data.bytes) });
-      } else if (data?.type === 'tiles:error') {
-        setStatus({ kind: 'error', message: String(data.message) });
-      }
-    };
-    navigator.serviceWorker.addEventListener('message', onMessage);
-    const check = () =>
-      navigator.serviceWorker.controller?.postMessage({ type: 'tiles:status', url: tilesUrl });
-    navigator.serviceWorker.addEventListener('controllerchange', check);
-    check();
-    return () => {
-      navigator.serviceWorker.removeEventListener('controllerchange', check);
-      navigator.serviceWorker.removeEventListener('message', onMessage);
-    };
-  }, [tilesUrl]);
-
-  const download = useCallback(async () => {
-    if (!('serviceWorker' in navigator)) {
-      return;
-    }
-    setStatus({ kind: 'downloading', received: 0, total: 0 });
-    const reg = await navigator.serviceWorker.ready;
-    // Include lazy chunks mounted after SSR, especially the WebGL renderer.
-    const assets = performance
-      .getEntriesByType('resource')
-      .map((entry) => new URL(entry.name))
-      .filter(
-        (url) =>
-          url.origin === location.origin &&
-          url.pathname.startsWith('/_next/static/') &&
-          url.pathname.endsWith('.js'),
-      )
-      .map((url) => url.pathname);
-    reg.active?.postMessage({ type: 'tiles:download', url: tilesUrl, assets });
-  }, [tilesUrl]);
-
-  const clear = useCallback(async () => {
-    const reg = await navigator.serviceWorker.ready;
-    reg.active?.postMessage({ type: 'tiles:clear' });
-  }, []);
 
   const pct =
     status.kind === 'downloading' && status.total > 0
@@ -209,6 +147,7 @@ export function MapControls({
             </motion.button>
           )}
         </AnimatePresence>
+        {status.kind === 'ready' && <ReliefPack online={online} />}
       </div>
 
       <AnimatePresence>

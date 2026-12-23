@@ -1,6 +1,6 @@
 // Flies the camera behind the eagle along a route. The shared cursor stays the
 // only source of position: the player, the slider and this chase all follow it.
-import maplibregl from 'maplibre-gl';
+import type maplibregl from 'maplibre-gl';
 import type { MotionValue } from 'motion/react';
 import {
   cumulativeDistances,
@@ -176,6 +176,8 @@ export function startRouteFlight(map: maplibregl.Map, options: Options): () => v
 
   const button = returnButton(() => follow());
   function follow(): void {
+    // Removing a focused button would throw the keyboard back to the page top.
+    if (document.activeElement === button) map.getCanvas().focus({ preventScroll: true });
     button.remove();
     mode = 'follow';
     wake();

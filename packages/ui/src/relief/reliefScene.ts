@@ -1,11 +1,13 @@
 // Imperative half of the relief tools: sources, layers and camera. React state
 // lives in useRelief; everything here is safe to call again after setStyle has
 // wiped the custom layers.
-import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
+import type maplibregl from 'maplibre-gl';
+import type { GeoJSONSource } from 'maplibre-gl';
 import { isDarkBasemap, type BasemapId, type LngLat } from '@bigsochi/domain';
 import { CAMERA } from '../motionTokens';
 import { demArchive } from './demProtocol';
 import { DEM_BOUNDS, DEM_MIN_ZOOM, demSourceSpec } from './demSource';
+import { loadContours } from './loadContours';
 import type { SectionEnds } from './section';
 
 const TERRAIN_SOURCE = 'relief-terrain';
@@ -87,7 +89,7 @@ export async function showContours(
   basemap: BasemapId,
   stillWanted: () => boolean,
 ): Promise<void> {
-  const { registerContourProtocol } = await import('./contourProtocol');
+  const { registerContourProtocol } = await loadContours();
   if (!stillWanted() || map.getSource(CONTOUR_SOURCE)) return;
   registerContourProtocol(demArchive());
   map.addSource(CONTOUR_SOURCE, {

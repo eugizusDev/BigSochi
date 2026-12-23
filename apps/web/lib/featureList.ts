@@ -95,6 +95,13 @@ export const DATA_SOURCES: readonly DataSource[] = [
     url: 'https://registry.opendata.aws/terrain-tiles/',
   },
   {
+    id: 'copernicus-dem',
+    name: 'Copernicus DEM GLO-30',
+    role: 'Высоты карты: тени, 3D, горизонтали и срез',
+    licence: '© DLR, Airbus, ESA',
+    url: 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM',
+  },
+  {
     id: 'graphhopper',
     name: 'GraphHopper',
     role: 'Движок маршрутизации с рельефом',
