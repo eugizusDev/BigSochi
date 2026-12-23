@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { LngLat } from '@bigsochi/domain';
 import { demArchive } from './demProtocol';
 import { lightStretches, pathLight, type LightStretch } from './pathLight';
@@ -29,6 +29,7 @@ const LOADING: PathLightState = { status: 'loading' };
 /** Both arguments must keep their identity between renders. */
 export function usePathLight(path: LitPath | null, moment: SunMoment | null): PathLightState {
   const [state, setState] = useState<PathLightState>(LOADING);
+  const asked = useRef<LitPath | null>(null);
   // A new line has nothing in common with the old one; a new time does, so the
   // answer stays on screen while the slider moves.
   useEffect(() => setState(LOADING), [path]);
@@ -36,6 +37,9 @@ export function usePathLight(path: LitPath | null, moment: SunMoment | null): Pa
   useEffect(() => {
     if (!path || !moment) return;
     let current = true;
+    // Only the slider waits. A dragged end of a section keeps its shade.
+    const rest = asked.current === path ? REST_MS : 0;
+    asked.current = path;
     const timer = window.setTimeout(() => {
       const { points, durationS } = path;
       const last = Math.max(1, points.length - 1);
@@ -51,7 +55,7 @@ export function usePathLight(path: LitPath | null, moment: SunMoment | null): Pa
           console.error('[relief] light along the line unavailable:', error);
           setState({ status: 'failed' });
         });
-    }, REST_MS);
+    }, rest);
     return () => {
       current = false;
       window.clearTimeout(timer);

@@ -408,6 +408,23 @@ function fitCredits(map: maplibregl.Map) {
   map.on('resize', update);
 }
 
+/** Puts a single place in the middle of the map that the panels leave free. */
+function framePlace(
+  map: maplibregl.Map,
+  place: LngLat,
+  padding: NonNullable<CityMapProps['fitPadding']>,
+  camera: { readonly zoom?: number; readonly duration: number },
+): void {
+  const offset: [number, number] =
+    typeof padding === 'number'
+      ? [0, 0]
+      : [
+          ((padding.left ?? 0) - (padding.right ?? 0)) / 2,
+          ((padding.top ?? 0) - (padding.bottom ?? 0)) / 2,
+        ];
+  map.easeTo({ center: [place.lng, place.lat], offset, ...camera });
+}
+
 function frameTracks(
   map: maplibregl.Map,
   tracks: readonly (ComputedRoute | OverviewRoute)[],
@@ -512,6 +529,8 @@ export function CityMap({
   // live value here lets a page change its panel inset without remounting.
   const fitPaddingRef = useRef(fitPadding);
   fitPaddingRef.current = fitPadding;
+  const focusPointRef = useRef(focusPoint);
+  focusPointRef.current = focusPoint;
   const overviewRef = useRef<readonly OverviewRoute[] | undefined>(overviewRoutes);
   overviewRef.current = overviewRoutes;
   const overviewSelectRef = useRef<typeof onSelectOverviewRoute>(onSelectOverviewRoute);
@@ -878,6 +897,8 @@ export function CityMap({
         if (current) frameTracks(map, [current], fitPaddingRef.current, false);
         else if (overviewRef.current)
           frameTracks(map, overviewRef.current, overviewPadding(map), false);
+        else if (focusPointRef.current)
+          framePlace(map, focusPointRef.current, fitPaddingRef.current, { duration: 0 });
       });
     });
     map.on('style.load', styleGate.open);
@@ -1064,19 +1085,9 @@ export function CityMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focusPoint) return;
-    // Read, not watched: opening a panel changes the padding, not the place.
-    const fitPadding = fitPaddingRef.current;
-    const offset: [number, number] =
-      typeof fitPadding === 'number'
-        ? [0, 0]
-        : [
-            ((fitPadding.left ?? 0) - (fitPadding.right ?? 0)) / 2,
-            ((fitPadding.top ?? 0) - (fitPadding.bottom ?? 0)) / 2,
-          ];
-    map.easeTo({
-      center: [focusPoint.lng, focusPoint.lat],
+    // The padding is read, not watched: opening a panel changes it, not the place.
+    framePlace(map, focusPoint, fitPaddingRef.current, {
       zoom: Math.max(14, map.getZoom()),
-      offset,
       duration: map.loaded() && !prefersReducedMotion() ? CAMERA.easeFocus.duration : 0,
     });
   }, [focusPoint]);
