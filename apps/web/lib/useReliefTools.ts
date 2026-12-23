@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { haversineM, type LngLat } from '@bigsochi/domain';
+import type { ReliefView, SectionEnds, SectionSample } from '@bigsochi/ui';
+import { decodeRelief, encodeRelief } from './reliefUrlState';
+
+const metresBetween = (p: LngLat, q: LngLat) => haversineM([p.lng, p.lat], [q.lng, q.lat]);
+
+/** State of the 3D, contour and section tools, restored from a shared link. */
+export function useReliefTools() {
+  const [tilt, setTilt] = useState(false);
+  const [contours, setContours] = useState(false);
+  const [section, setSection] = useState(false);
+  const [cut, setCut] = useState<SectionEnds | null>(null);
+  const [cursor, setCursor] = useState<LngLat | null>(null);
+
+  // After mount, for the same reason as the shared route: the first client
+  // render has to match the server's.
+  useEffect(() => {
+    const shared = decodeRelief(window.location.search);
+    setTilt(shared.tilt);
+    setContours(shared.contours);
+    setCut(shared.cut);
+    setSection(shared.cut !== null);
+  }, []);
+
+  const toggleSection = useCallback((on: boolean) => {
+    setSection(on);
+    if (!on) {
+      setCut(null);
+      setCursor(null);
+    }
+  }, []);
+  const swap = useCallback(() => setCut((ends) => ends && { a: ends.b, b: ends.a }), []);
+  // One tap moves the nearer end: easier than dragging a pin under a thumb.
+  const moveNearest = useCallback((point: LngLat) => {
+    setCut((ends) => {
+      if (!ends) return ends;
+      return metresBetween(point, ends.a) <= metresBetween(point, ends.b)
+        ? { ...ends, a: point }
+        : { ...ends, b: point };
+    });
+  }, []);
+  const follow = useCallback((sample: SectionSample | null) => setCursor(sample?.point ?? null), []);
+
+  const view = useMemo<ReliefView>(
+    () => ({ tilt, contours, section, cut, cursor }),
+    [tilt, contours, section, cut, cursor],
+  );
+  const query = useMemo(() => encodeRelief({ tilt, contours, cut }), [tilt, contours, cut]);
+  return { view, query, setTilt, setContours, toggleSection, setCut, swap, moveNearest, follow };
+}

@@ -3,6 +3,7 @@ import { RouteExplorer } from '../../components/RouteExplorer';
 import { loadPublishedPois } from '../../lib/pois';
 import { loadPublishedDevelopments } from '../../lib/developments';
 import '../developments.css';
+import '../relief.css';
 
 export const metadata: Metadata = {
   title: 'Планировщик маршрутов',

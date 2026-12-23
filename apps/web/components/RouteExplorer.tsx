@@ -24,12 +24,15 @@ import {
   MAP_CONTENT_REGISTRY,
   MOTION,
 } from '@bigsochi/ui';
+import { useReliefTools } from '../lib/useReliefTools';
 import { useWaypointHistory } from '../lib/useWaypointHistory';
 import { encodeRouteState, decodeRouteState } from '../lib/routeUrlState';
 import { formatDistanceKm, formatDuration } from '../lib/routeDifficulty';
 import { airPath, elevation, flightSeconds, insideRegion, readTerrain } from '../lib/airway';
 import { MapView } from './MapView';
 import { MapControls } from './MapControls';
+import { ReliefTools } from './ReliefTools';
+import { SectionPanel } from './SectionPanel';
 import { PlannerPanel, plannerPeekTop, plannerSheetTop } from './PlannerPanel';
 import { RouteBriefing } from './RouteBriefing';
 import { OfflineRoutes } from './OfflineRoutes';
@@ -274,6 +277,8 @@ export function RouteExplorer({
     return { top: 98, right: 64, bottom: 82, left: 380 };
   }, []);
   const [showDevelopments, setShowDevelopments] = useState(false);
+  const relief = useReliefTools();
+  const cutting = relief.view.section;
 
   useEffect(() => {
     const update = () => setFitPadding(plannerInsets());
@@ -290,7 +295,8 @@ export function RouteExplorer({
   if (plan.waypoints.some((w) => w.label)) {
     for (const w of plan.waypoints) flightQuery.append('label', w.label?.slice(0, 70) ?? '');
   }
-  const query = flightQuery.toString();
+  // The game reads the same link but has its own relief, so these stay out of it.
+  const query = [flightQuery, new URLSearchParams(relief.query)].map(String).filter(Boolean).join('&');
   const origin = points[0] ?? null;
 
   // Restore a shared plan AFTER mount rather than during render: seeding state
@@ -449,6 +455,7 @@ export function RouteExplorer({
       data-region={region}
       data-basemap={basemap}
       data-hud={isHud ? 'true' : 'false'}
+      data-section={cutting}
       aria-label="Карта и конструктор маршрута"
     >
       <div className="stage__map">
@@ -462,7 +469,7 @@ export function RouteExplorer({
           focusPoint={
             plan.waypoints.length === 1 && plan.waypoints[0]?.label ? points[0] : undefined
           }
-          onClickPoint={(p) => addPoint(p, null)}
+          onClickPoint={(p) => (cutting ? relief.moveNearest(p) : addPoint(p, null))}
           onSelectPoi={handleSelectPoi}
           highlightPoiId={null}
           scrubProgress={scrub}
@@ -476,6 +483,8 @@ export function RouteExplorer({
             window.open(`/developments#${slug}`, '_blank', 'noopener,noreferrer');
           }}
           fitPadding={fitPadding}
+          relief={relief.view}
+          onCutChange={relief.setCut}
         />
       </div>
 
@@ -485,6 +494,15 @@ export function RouteExplorer({
         tilesUrl={tilesUrl}
         online={online}
       >
+        <ReliefTools
+          basemap={basemap}
+          tilt={relief.view.tilt}
+          contours={relief.view.contours}
+          section={cutting}
+          onTilt={relief.setTilt}
+          onContours={relief.setContours}
+          onSection={relief.toggleSection}
+        />
         {developments.length > 0 && (
           <button
             type="button"
@@ -537,7 +555,7 @@ export function RouteExplorer({
         />
       )}
 
-      <PlannerPanel overview={region}>
+      <PlannerPanel overview={region || cutting}>
         <PlaceSearch onSelect={(r) => addPoint(r.point, r.name)} />
 
         <div className="panel__modes" role="radiogroup" aria-label="Способ передвижения">
@@ -829,6 +847,15 @@ export function RouteExplorer({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {cutting && (
+        <SectionPanel
+          cut={relief.view.cut}
+          onSwap={relief.swap}
+          onClose={() => relief.toggleSection(false)}
+          onCursor={relief.follow}
+        />
+      )}
 
       {!catalogAvailable && (
         <p className="planner-toast" role="status">

@@ -12,7 +12,7 @@ import type {
   Isochrone,
   DevelopmentWithDeveloper,
 } from '@bigsochi/domain';
-import type { OverviewRoute, PlaybackTelemetry } from '@bigsochi/ui';
+import type { OverviewRoute, PlaybackTelemetry, ReliefView, SectionEnds } from '@bigsochi/ui';
 
 // MapLibre touches window at import time, so load the map client-only.
 const CityMap = dynamic(() => import('@bigsochi/ui').then((m) => m.CityMap), {
@@ -48,6 +48,8 @@ export type MapViewProps = {
   readonly initialZoom?: number;
   readonly onRegionChange?: (active: boolean) => PaddingOptions;
   readonly fitPadding?: number | PaddingOptions;
+  readonly relief?: ReliefView;
+  readonly onCutChange?: (cut: SectionEnds) => void;
 };
 
 export function MapView({
@@ -78,6 +80,8 @@ export function MapView({
   initialZoom = 10,
   onRegionChange,
   fitPadding,
+  relief,
+  onCutChange,
 }: MapViewProps) {
   return (
     <CityMap
@@ -108,6 +112,8 @@ export function MapView({
       initialZoom={initialZoom}
       onRegionChange={onRegionChange}
       fitPadding={fitPadding}
+      relief={relief}
+      onCutChange={onCutChange}
     />
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MotionValue } from 'motion/react';
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
@@ -55,12 +55,16 @@ import {
   overviewRouteAt,
   type OverviewRoute,
 } from './overviewRoutes';
+import { registerDemProtocol } from './relief/demProtocol';
+import { NO_RELIEF, useRelief, type ReliefView } from './relief/useRelief';
+import type { SectionEnds } from './relief/section';
 
 // Register the pmtiles:// protocol once per module, not per mount: MapLibre
 // keeps a global protocol registry, and re-adding it on every map instance
 // leaks handlers. Tiles are read from a single archive via HTTP Range.
 let protocolRegistered = false;
 function ensurePmtilesProtocol(): void {
+  registerDemProtocol();
   if (protocolRegistered) {
     return;
   }
@@ -378,6 +382,9 @@ export type CityMapProps = {
   // object pads asymmetrically. The planner passes a large `left` because its
   // control panel floats over the map's left edge.
   readonly fitPadding?: number | maplibregl.PaddingOptions;
+  // 3D terrain, contour lines and the free A-B section (relief/).
+  readonly relief?: ReliefView;
+  readonly onCutChange?: (cut: SectionEnds) => void;
 };
 
 // Leave space for the layer switch, zoom buttons and attribution.
@@ -456,6 +463,8 @@ export function CityMap({
   isochrone = null,
   visibleCategories,
   fitPadding = 80,
+  relief = NO_RELIEF,
+  onCutChange,
 }: CityMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -630,6 +639,12 @@ export function CityMap({
       .addTo(map);
   });
 
+  const whenReady = useCallback(
+    (map: maplibregl.Map, run: () => void) => runWhenReady(map, styleReady, run),
+    [],
+  );
+  const isReady = useCallback(() => styleReady.current, []);
+
   // Create the map once. MapLibre touches WebGL/DOM, so this only runs client-side.
   useEffect(() => {
     const container = containerRef.current;
@@ -658,6 +673,7 @@ export function CityMap({
           'AttributionControl.ToggleAttribution': 'Источники карты',
           'NavigationControl.ZoomIn': 'Приблизить',
           'NavigationControl.ZoomOut': 'Отдалить',
+          'NavigationControl.ResetBearing': 'Повернуть на север',
           'GeolocateControl.FindMyLocation': 'Моё местоположение',
           'GeolocateControl.LocationNotAvailable': 'Местоположение недоступно',
           'ScaleControl.Meters': 'м',
@@ -879,6 +895,17 @@ export function CityMap({
     // Intentionally mount-once; the basemap is swapped by the effect below.
   }, []);
 
+  // After the effect that creates the map, so the first run already sees it.
+  const restoreRelief = useRelief({
+    mapRef,
+    whenReady,
+    isReady,
+    basemap,
+    relief,
+    padding: fitPadding,
+    onCutChange,
+  });
+
   // Basemap switch. setStyle discards every custom source and layer, so the
   // route has to be re-applied once the new style is live.
   useEffect(() => {
@@ -911,8 +938,9 @@ export function CityMap({
           isDarkBasemap(basemapRef.current) ? 'dark' : 'light',
         );
       }
+      restoreRelief(map, basemapRef.current);
     });
-  }, [basemap, tilesUrl]);
+  }, [basemap, tilesUrl, restoreRelief]);
 
   useEffect(() => {
     const map = mapRef.current;

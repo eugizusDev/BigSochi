@@ -1,11 +1,11 @@
 import type { StyleSpecification, LayerSpecification, ExpressionSpecification } from 'maplibre-gl';
 import {
   ATTRIBUTION,
-  DEM_TILE_URL,
   SATELLITE_TILE_URL,
   TERRAIN_TILE_URLS,
   type BasemapId,
 } from '@bigsochi/domain';
+import { demSourceSpec } from './relief/demSource';
 
 // Styles are built in code, not shipped as static style.json files, so the tile
 // origin comes from runtime config. A checked-in style.json would hardcode an
@@ -262,6 +262,7 @@ function schematic(pmtilesUrl: string): StyleSpecification {
           [35.859375, 40.71395583],
         ],
       },
+      dem: demSourceSpec(),
     },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': '#f4f2e9' } },
@@ -271,6 +272,21 @@ function schematic(pmtilesUrl: string): StyleSpecification {
         source: 'ridge',
         paint: {
           'raster-opacity': ['interpolate', ['linear'], ['zoom'], 8, 1, 11, 0.84, 14, 0.25, 16, 0],
+        },
+      },
+      // The painted relief above is a 110 m picture and blurs up close. From
+      // here on the 30 m heights draw the ridges; below zoom 11 none are loaded.
+      {
+        id: 'hillshade',
+        type: 'hillshade',
+        source: 'dem',
+        minzoom: 11,
+        paint: {
+          'hillshade-shadow-color': '#3d5a55',
+          'hillshade-highlight-color': '#fffdf2',
+          'hillshade-accent-color': '#5b7a70',
+          'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 11, 0.2, 12.5, 0.5, 16, 0.4],
+          'hillshade-illumination-direction': 315,
         },
       },
       {
@@ -462,14 +478,7 @@ function hud(pmtilesUrl: string): StyleSpecification {
       },
       coast: { type: 'geojson', data: `${region}/black-sea.geojson`, attribution: 'Natural Earth' },
       seaName: { type: 'geojson', data: { type: 'Point', coordinates: [38.79, 43.03] } },
-      dem: {
-        type: 'raster-dem',
-        tiles: [DEM_TILE_URL],
-        tileSize: 256,
-        maxzoom: 15,
-        encoding: 'terrarium',
-        attribution: ATTRIBUTION.dem,
-      },
+      dem: demSourceSpec(),
     },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': '#0b0f12' } },
