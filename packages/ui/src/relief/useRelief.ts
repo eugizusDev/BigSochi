@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import maplibregl from 'maplibre-gl';
 import type { BasemapId, LngLat } from '@bigsochi/domain';
+import { keepOneDrape } from './drapeOrder';
 import {
   drawSectionLine,
   flattenTerrain,
@@ -33,6 +34,7 @@ type Options = {
   readonly mapRef: RefObject<maplibregl.Map | null>;
   readonly whenReady: (map: maplibregl.Map, run: () => void) => () => void;
   readonly isReady: () => boolean;
+  readonly scaleBar: RefObject<maplibregl.ScaleControl | null>;
   readonly basemap: BasemapId;
   readonly relief: ReliefView;
   readonly padding: number | maplibregl.PaddingOptions;
@@ -66,6 +68,7 @@ export function useRelief({
   mapRef,
   whenReady,
   isReady,
+  scaleBar,
   basemap,
   relief,
   padding,
@@ -75,6 +78,7 @@ export function useRelief({
   latest.current = { relief, basemap, padding, onCutChange };
   const raised = useRef(false);
   const compass = useRef<maplibregl.NavigationControl | null>(null);
+  const restoreOrder = useRef<(() => void) | null>(null);
   const { tilt, contours, section, cut, cursor } = relief;
 
   useEffect(() => {
@@ -86,15 +90,23 @@ export function useRelief({
       raised.current = tilt;
       if (tilt) {
         raiseTerrain(map, latest.current.basemap, animate);
+        restoreOrder.current = keepOneDrape(map);
+        // One bar cannot be true for a whole perspective view. Over terrain it
+        // also reads the depth buffer back on every camera step: 30 ms a frame.
+        if (scaleBar.current && map.hasControl(scaleBar.current)) map.removeControl(scaleBar.current);
         compass.current = new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true });
         map.addControl(compass.current, 'top-right');
       } else {
+        restoreOrder.current?.();
+        restoreOrder.current = null;
         flattenTerrain(map, () => !latest.current.relief.tilt);
+        if (scaleBar.current && !map.hasControl(scaleBar.current))
+          map.addControl(scaleBar.current, 'bottom-left');
         if (compass.current) map.removeControl(compass.current);
         compass.current = null;
       }
     });
-  }, [tilt, mapRef, whenReady, isReady]);
+  }, [tilt, mapRef, whenReady, isReady, scaleBar]);
 
   const addContours = useCallback((map: maplibregl.Map, on: BasemapId) => {
     showContours(map, on, () => latest.current.relief.contours && latest.current.basemap === on).catch(

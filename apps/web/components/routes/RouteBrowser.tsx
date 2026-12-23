@@ -9,7 +9,7 @@ import {
   type BasemapId,
   type TravelMode,
 } from '@bigsochi/domain';
-import type { OverviewRoute } from '@bigsochi/ui';
+import type { OverviewRoute, ReliefView } from '@bigsochi/ui';
 import { MapView } from '../MapView';
 import { BasemapIcon } from '../BasemapIcon';
 import type { StarterRoute } from '../../lib/starterRoutes';
@@ -26,7 +26,9 @@ import {
 } from '../../lib/routeDifficulty';
 import { RouteCard, ModeIcon, type Entry, type PageTurn } from './RouteCard';
 import { TrailPlayer } from './TrailPlayer';
+import { FlightSwitch, TakeOver, useFlightMode } from './FlightControls';
 import './route-cards.css';
+import './route-flight.css';
 
 export type BrowserRoute = {
   readonly starter: StarterRoute;
@@ -47,6 +49,8 @@ type Filters = {
 const NO_FILTERS: Filters = { mode: null, difficulty: null, query: '' };
 const normal = (text: string) => text.toLowerCase().replaceAll('ё', 'е');
 const empty: [] = [];
+const FLAT: ReliefView = { tilt: false, contours: false, section: false, cut: null, cursor: null };
+const RAISED: ReliefView = { ...FLAT, tilt: true };
 
 function filterRoutes(routes: readonly Entry[], filters: Filters) {
   const words = normal(filters.query).trim().split(/\s+/);
@@ -374,6 +378,8 @@ function RouteStage({
   setBasemap: (id: BasemapId) => void;
 }) {
   const dark = isDarkBasemap(basemap);
+  const { available, flying, setFlying } = useFlightMode();
+  const aloft = flying && !all && Boolean(active?.route);
   const shown = useMemo(() => (all ? visible : active ? [active] : []), [active, all, visible]);
   // Only selection and filters move the camera. Hovering a photograph in
   // overview mode emphasises its line without resetting a user's pan.
@@ -407,7 +413,13 @@ function RouteStage({
   );
 
   return (
-    <aside className="rb-stage" id="routes-map" tabIndex={-1} aria-label="Карта и профиль маршрута">
+    <aside
+      className="rb-stage"
+      id="routes-map"
+      tabIndex={-1}
+      aria-label="Карта и профиль маршрута"
+      data-aloft={aloft}
+    >
       <div className="rb-map-wrap">
         <MapView
           pois={empty}
@@ -418,6 +430,8 @@ function RouteStage({
           overviewTelemetry={telemetry}
           onSelectOverviewRoute={select}
           overviewFitKey={fitKey}
+          overviewFlight={aloft}
+          relief={aloft ? RAISED : FLAT}
           waypoints={points}
         />
         <div className="rb-layerswitch" role="group" aria-label="Слой карты">
@@ -435,6 +449,7 @@ function RouteStage({
             </button>
           ))}
         </div>
+        {aloft && active && <TakeOver entry={active} cursor={cursor} />}
       </div>
       <div className="rb-console dark-surface">
         <div className="rb-console-head">
@@ -458,6 +473,9 @@ function RouteStage({
           ) : (
             <span>{active ? 'Выберите линию на карте' : 'Нет маршрутов'}</span>
           )}
+          {available && active?.route && !all && (
+            <FlightSwitch flying={flying} onChange={setFlying} />
+          )}
           {active && (
             <button type="button" className="rb-extent" onClick={() => setAll(!all)}>
               {all ? 'К маршруту' : 'Все на карте'}
@@ -465,7 +483,12 @@ function RouteStage({
           )}
         </div>
         {active?.route && !all && (
-          <TrailPlayer key={active.starter.slug} track={active.route} cursor={cursor} />
+          <TrailPlayer
+            key={active.starter.slug}
+            track={active.route}
+            cursor={cursor}
+            flying={aloft}
+          />
         )}
       </div>
     </aside>

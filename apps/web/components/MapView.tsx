@@ -44,6 +44,7 @@ export type MapViewProps = {
   readonly overviewTelemetry?: PlaybackTelemetry;
   readonly onSelectOverviewRoute?: (id: string) => void;
   readonly overviewFitKey?: string;
+  readonly overviewFlight?: boolean;
   readonly initialCenter?: readonly [number, number];
   readonly initialZoom?: number;
   readonly onRegionChange?: (active: boolean) => PaddingOptions;
@@ -76,6 +77,7 @@ export function MapView({
   overviewTelemetry,
   onSelectOverviewRoute,
   overviewFitKey,
+  overviewFlight,
   initialCenter = [39.92, 43.6],
   initialZoom = 10,
   onRegionChange,
@@ -108,6 +110,7 @@ export function MapView({
       overviewTelemetry={overviewTelemetry}
       onSelectOverviewRoute={onSelectOverviewRoute}
       overviewFitKey={overviewFitKey}
+      overviewFlight={overviewFlight}
       initialCenter={initialCenter}
       initialZoom={initialZoom}
       onRegionChange={onRegionChange}

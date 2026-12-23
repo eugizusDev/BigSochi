@@ -13,7 +13,7 @@ const CONTOUR_SOURCE = 'relief-contours';
 const SECTION_SOURCE = 'relief-section';
 const CONTOUR_LAYERS = ['contour-minor', 'contour-major', 'contour-label'] as const;
 // Enough to read the ridges at a glance without turning hills into needles.
-const EXAGGERATION = 1.25;
+export const EXAGGERATION = 1.25;
 const TILT = { pitch: 60, maxPitch: 72, flatMaxPitch: 60, minZoom: 11.4 } as const;
 
 const SKY = {
@@ -59,14 +59,21 @@ export function raiseTerrain(map: maplibregl.Map, basemap: BasemapId, animate: b
 }
 
 export function flattenTerrain(map: maplibregl.Map, stillFlat: () => boolean): void {
+  const level = () => map.easeTo({ pitch: 0, bearing: 0, duration: moveDuration() });
   // Lower the camera first: dropping the mesh under a tilted view makes it jump.
-  map.once('moveend', () => {
-    if (!stillFlat()) return;
+  // Another move (a drag, a new fit) may cut the descent short, so only a level
+  // camera ends it.
+  const settle = () => {
+    if (!stillFlat()) return void map.off('moveend', settle);
+    if (map.isMoving()) return;
+    if (map.getPitch() > 0.5) return void level();
+    map.off('moveend', settle);
     map.setTerrain(null);
     map.setMaxPitch(TILT.flatMaxPitch);
     if (map.getSource(TERRAIN_SOURCE)) map.removeSource(TERRAIN_SOURCE);
-  });
-  map.easeTo({ pitch: 0, bearing: 0, duration: moveDuration() });
+  };
+  map.on('moveend', settle);
+  level();
 }
 
 function inkFor(basemap: BasemapId): InkTheme {

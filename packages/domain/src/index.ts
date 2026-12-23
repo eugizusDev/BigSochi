@@ -1,5 +1,6 @@
 export * from './result';
 export * from './geo';
+export * from './flightPace';
 export * from './basemaps';
 export * from './poi';
 export * from './development';

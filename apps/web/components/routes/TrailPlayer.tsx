@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { flightPreviewSeconds } from '@bigsochi/domain';
 import type { MotionValue } from 'motion/react';
 import { elevationAt, profileShape, type Track } from '../../lib/routePlate';
 import { formatDistanceKm } from '../../lib/routeDifficulty';
 
 const PREVIEW_MS = 14000;
 
-function usePlayback(cursor: MotionValue<number | null>) {
+function usePlayback(cursor: MotionValue<number | null>, durationMs: number) {
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
@@ -34,16 +35,16 @@ function usePlayback(cursor: MotionValue<number | null>) {
     saved.current = undefined;
     let frame = 0;
     const position = cursor.get() ?? 0;
-    const start = performance.now() - (position < 1 ? position * PREVIEW_MS : 0);
+    const start = performance.now() - (position < 1 ? position * durationMs : 0);
     const advance = (now: number) => {
-      const p = Math.min(1, Math.max(0, (now - start) / PREVIEW_MS));
+      const p = Math.min(1, Math.max(0, (now - start) / durationMs));
       cursor.set(p);
       if (p < 1) frame = requestAnimationFrame(advance);
       else setPlaying(false);
     };
     frame = requestAnimationFrame(advance);
     return () => cancelAnimationFrame(frame);
-  }, [cursor, playing]);
+  }, [cursor, playing, durationMs]);
 
   // A mouse can inspect the terrain without losing a paused position.
   // Pressing or using the keyboard commits the range's actual value.
@@ -65,14 +66,18 @@ function usePlayback(cursor: MotionValue<number | null>) {
   return { panel, playing, progress, setPlaying, inspect, restore, seek };
 }
 
-export function TrailPlayer({ track, cursor }: { track: Track; cursor: MotionValue<number | null> }) {
-  const { panel, playing, progress, setPlaying, inspect, restore, seek } = usePlayback(cursor);
+type Props = { track: Track; cursor: MotionValue<number | null>; flying: boolean };
+
+export function TrailPlayer({ track, cursor, flying }: Props) {
+  // An eagle needs time to look around: long routes take longer from the air.
+  const durationMs = flying ? flightPreviewSeconds(track.distanceM) * 1000 : PREVIEW_MS;
+  const { panel, playing, progress, setPlaying, inspect, restore, seek } = usePlayback(cursor, durationMs);
   const shape = useMemo(() => profileShape(track), [track]);
   const { peak } = shape;
   const peakLabel = peak && `Высшая точка: ${Math.round(peak.elevationM)} м на ${formatDistanceKm(peak.progress * track.distanceM)} км`;
   const height = elevationAt(track, progress);
   const point = formatDistanceKm(progress * track.distanceM);
-  const label = playing ? 'Пауза' : progress >= 1 ? 'Повторить' : progress ? 'Продолжить' : 'Пройти путь';
+  const label = playing ? 'Пауза' : progress >= 1 ? 'Повторить' : progress ? 'Продолжить' : flying ? 'Пролететь' : 'Пройти путь';
   return (
     <div ref={panel} className="rb-player">
       <button type="button" className="rb-play" onClick={() => setPlaying(!playing)} aria-label={label} title={label}>
