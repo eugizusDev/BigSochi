@@ -4,13 +4,18 @@ import { useMemo } from 'react';
 import {
   hasRelief,
   SectionChart,
+  usePathLight,
   useTerrainSection,
+  type LitPath,
   type SectionEnds,
   type SectionSample,
+  type SunMoment,
 } from '@bigsochi/ui';
 
 export type SectionPanelProps = {
   readonly cut: SectionEnds | null;
+  /** Shades the chart when the sun tool is on. */
+  readonly sun: SunMoment | null;
   readonly onSwap: () => void;
   readonly onClose: () => void;
   readonly onCursor: (sample: SectionSample | null) => void;
@@ -25,21 +30,32 @@ function formatLength(lengthM: number): string {
   return `${(lengthM / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} км`;
 }
 
+const LIGHT_POINTS = 200;
+
 const degrees = (pct: number) => Math.round((Math.atan(pct / 100) * 180) / Math.PI);
 
-export function SectionPanel({ cut, onSwap, onClose, onCursor }: SectionPanelProps) {
+export function SectionPanel({ cut, sun, onSwap, onClose, onCursor }: SectionPanelProps) {
   const covered = cut === null || (hasRelief(cut.a) && hasRelief(cut.b));
+  const sunny = sun !== null;
   const { status, section, coarse } = useTerrainSection(covered ? cut : null);
+  const path = useMemo<LitPath | null>(() => {
+    if (!sunny || !section) return null;
+    const last = section.samples.length - 1;
+    const count = Math.min(LIGHT_POINTS, last);
+    const points = Array.from(
+      { length: count + 1 },
+      (_, i) => section.samples[Math.round((i / Math.max(1, count)) * last)]?.point,
+    ).filter((point) => point !== undefined);
+    return { points, durationS: 0 };
+  }, [sunny, section]);
+  const light = usePathLight(path, sun);
   const facts = useMemo(() => {
     if (!section) return [];
     return [
       ['По прямой', formatLength(section.lengthM)],
       ['Высоты', `${metres(section.minM)}–${metres(section.maxM)} м`],
       ['От A к B', `${signed(section.netM)} м`],
-      [
-        'Круче всего',
-        `${Math.round(section.steepest.pct)} % · ${degrees(section.steepest.pct)}°`,
-      ],
+      ['Круче всего', `${Math.round(section.steepest.pct)} % · ${degrees(section.steepest.pct)}°`],
     ] as const;
   }, [section]);
 
@@ -71,7 +87,11 @@ export function SectionPanel({ cut, onSwap, onClose, onCursor }: SectionPanelPro
           Рельеф не загрузился. Проверьте сеть и передвиньте любую точку.
         </p>
       ) : section ? (
-        <SectionChart section={section} onCursor={onCursor} />
+        <SectionChart
+          section={section}
+          light={path && light.status === 'ready' ? light.stretches : undefined}
+          onCursor={onCursor}
+        />
       ) : (
         <p className="cut-panel__note" role="status">
           Считаем высоты…

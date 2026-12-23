@@ -49,7 +49,7 @@ type Filters = {
 const NO_FILTERS: Filters = { mode: null, difficulty: null, query: '' };
 const normal = (text: string) => text.toLowerCase().replaceAll('ё', 'е');
 const empty: [] = [];
-const FLAT: ReliefView = { tilt: false, contours: false, section: false, cut: null, cursor: null };
+const FLAT: ReliefView = { tilt: false, contours: false, section: false, cut: null, cursor: null, sun: null };
 const RAISED: ReliefView = { ...FLAT, tilt: true };
 
 function filterRoutes(routes: readonly Entry[], filters: Filters) {

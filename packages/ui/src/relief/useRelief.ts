@@ -13,6 +13,7 @@ import {
   showContours,
 } from './reliefScene';
 import type { SectionEnds } from './section';
+import { useSunShade, type SunMoment, type SunState } from './useSunShade';
 
 export type ReliefView = {
   readonly tilt: boolean;
@@ -22,6 +23,8 @@ export type ReliefView = {
   readonly cut: SectionEnds | null;
   /** Point under the chart cursor, mirrored on the map. */
   readonly cursor: LngLat | null;
+  /** The time whose shadows lie on the ground, or null without the sun tool. */
+  readonly sun: SunMoment | null;
 };
 
 export const NO_RELIEF: ReliefView = {
@@ -30,6 +33,7 @@ export const NO_RELIEF: ReliefView = {
   section: false,
   cut: null,
   cursor: null,
+  sun: null,
 };
 
 type Options = {
@@ -41,6 +45,7 @@ type Options = {
   readonly relief: ReliefView;
   readonly padding: number | maplibregl.PaddingOptions;
   readonly onCutChange?: (cut: SectionEnds) => void;
+  readonly onSunState?: (state: SunState) => void;
 };
 
 const NUDGE_PX = 12;
@@ -75,6 +80,7 @@ export function useRelief({
   relief: asked,
   padding,
   onCutChange,
+  onSunState,
 }: Options): (map: maplibregl.Map, basemap: BasemapId) => void {
   // The topographic basemap has contours in print; a second set would only blur them.
   const relief = { ...asked, contours: asked.contours && basemap !== 'terrain' };
@@ -84,6 +90,7 @@ export function useRelief({
   const compass = useRef<maplibregl.NavigationControl | null>(null);
   const restoreOrder = useRef<(() => void) | null>(null);
   const { tilt, contours, section, cut, cursor } = relief;
+  const restoreShade = useSunShade({ mapRef, whenReady, basemap, sun: relief.sun, onSunState });
 
   useEffect(() => {
     const map = mapRef.current;
@@ -217,9 +224,10 @@ export function useRelief({
     (map: maplibregl.Map, on: BasemapId) => {
       const { relief: view } = latest.current;
       if (view.tilt) raiseTerrain(map, on, false);
+      if (view.sun) restoreShade(map, on);
       if (view.contours) addContours(map, on);
       if (view.cut) drawSectionLine(map, view.cut, on);
     },
-    [addContours],
+    [addContours, restoreShade],
   );
 }

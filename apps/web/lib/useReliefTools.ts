@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { haversineM, type LngLat } from '@bigsochi/domain';
-import type { ReliefView, SectionEnds, SectionSample } from '@bigsochi/ui';
+import type { ReliefView, SectionEnds, SectionSample, SunMoment } from '@bigsochi/ui';
 import { canRender3d } from '../components/hero3d/capability';
 import { decodeRelief, encodeRelief } from './reliefUrlState';
 
 const metresBetween = (p: LngLat, q: LngLat) => haversineM([p.lng, p.lat], [q.lng, q.lat]);
 
-/** State of the 3D, contour and section tools, restored from a shared link. */
+/** State of the 3D, contour, section and sun tools, restored from a shared link. */
 export function useReliefTools() {
   const [tilt, setTilt] = useState(false);
   const [contours, setContours] = useState(false);
   const [section, setSection] = useState(false);
   const [cut, setCut] = useState<SectionEnds | null>(null);
   const [cursor, setCursor] = useState<LngLat | null>(null);
+  const [sun, setSun] = useState<SunMoment | null>(null);
 
   // Read before any effect can rewrite the address.
   const [link] = useState(() => (typeof window === 'undefined' ? '' : window.location.search));
@@ -25,6 +26,7 @@ export function useReliefTools() {
     setContours(shared.contours);
     setCut(shared.cut);
     setSection(shared.cut !== null);
+    setSun(shared.sun);
   }, [link]);
 
   const toggleSection = useCallback((on: boolean) => {
@@ -44,12 +46,29 @@ export function useReliefTools() {
         : { ...ends, b: point };
     });
   }, []);
-  const follow = useCallback((sample: SectionSample | null) => setCursor(sample?.point ?? null), []);
+  const follow = useCallback(
+    (sample: SectionSample | null) => setCursor(sample?.point ?? null),
+    [],
+  );
 
   const view = useMemo<ReliefView>(
-    () => ({ tilt, contours, section, cut, cursor }),
-    [tilt, contours, section, cut, cursor],
+    () => ({ tilt, contours, section, cut, cursor, sun }),
+    [tilt, contours, section, cut, cursor, sun],
   );
-  const query = useMemo(() => encodeRelief({ tilt, contours, cut }), [tilt, contours, cut]);
-  return { view, query, setTilt, setContours, toggleSection, setCut, swap, moveNearest, follow };
+  const query = useMemo(
+    () => encodeRelief({ tilt, contours, cut, sun }),
+    [tilt, contours, cut, sun],
+  );
+  return {
+    view,
+    query,
+    setTilt,
+    setContours,
+    toggleSection,
+    setCut,
+    swap,
+    moveNearest,
+    follow,
+    setSun,
+  };
 }

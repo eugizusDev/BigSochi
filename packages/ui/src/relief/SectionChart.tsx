@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { LightStretch } from './pathLight';
 import type { SectionSample, TerrainSection } from './section';
+import { ShadeBands } from './ShadeBands';
 
 const VIEW_W = 1000;
 const PAD_TOP = 12;
@@ -14,6 +16,7 @@ const KM_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100] as const;
 export type SectionChartProps = {
   readonly section: TerrainSection;
   readonly height?: number;
+  readonly light?: readonly LightStretch[];
   readonly onCursor?: (sample: SectionSample | null) => void;
 };
 
@@ -26,7 +29,7 @@ function distanceTicks(lengthM: number): number[] {
   return Array.from({ length: Math.max(0, count) }, (_, i) => (i + 1) * step);
 }
 
-export function SectionChart({ section, height = 104, onCursor }: SectionChartProps) {
+export function SectionChart({ section, height = 104, light, onCursor }: SectionChartProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [width, setWidth] = useState(VIEW_W);
@@ -44,6 +47,7 @@ export function SectionChart({ section, height = 104, onCursor }: SectionChartPr
       .map((s, i) => `${i ? 'L' : 'M'}${(s.progress * VIEW_W).toFixed(1)},${y(s.elevationM).toFixed(1)}`)
       .join('');
   }, [samples, y]);
+  const ground = `${line}L${VIEW_W},${height}L0,${height}Z`;
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -102,7 +106,8 @@ export function SectionChart({ section, height = 104, onCursor }: SectionChartPr
           move((cursor ?? 0) + (event.key === 'ArrowRight' ? KEY_STEP : -KEY_STEP));
         }}
       >
-        <path className="cut-chart__ground" d={`${line}L${VIEW_W},${height}L0,${height}Z`} />
+        <path className="cut-chart__ground" d={ground} />
+        {light && <ShadeBands stretches={light} ground={ground} width={VIEW_W} height={height} />}
         <path className="cut-chart__line" d={line} vectorEffect="non-scaling-stroke" />
         {cursor !== null && (
           <line

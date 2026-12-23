@@ -25,6 +25,7 @@ import {
   MOTION,
 } from '@bigsochi/ui';
 import { useReliefTools } from '../lib/useReliefTools';
+import { useSunTools } from '../lib/useSunTools';
 import { useWaypointHistory } from '../lib/useWaypointHistory';
 import { encodeRouteState, decodeRouteState } from '../lib/routeUrlState';
 import { formatDistanceKm, formatDuration } from '../lib/routeDifficulty';
@@ -33,6 +34,7 @@ import { MapView } from './MapView';
 import { MapControls } from './MapControls';
 import { ReliefTools } from './ReliefTools';
 import { SectionPanel } from './SectionPanel';
+import { SunPanel } from './SunPanel';
 import { PlannerPanel, plannerPeekTop, plannerSheetTop } from './PlannerPanel';
 import { RouteBriefing } from './RouteBriefing';
 import { OfflineRoutes } from './OfflineRoutes';
@@ -54,6 +56,8 @@ const MODES: { value: TravelMode; label: string }[] = [
   { value: 'bike', label: 'Вело' },
   { value: 'car', label: 'Авто' },
 ];
+
+const ADDRESS_DELAY_MS = 160;
 
 // Reachability budgets offered in the UI, in minutes (docs/design/02 s.5).
 const ISO_MINUTES = [15, 30, 60] as const;
@@ -111,7 +115,20 @@ type FitPad = {
 // dock on the bottom. Left = panel (340) + offset (16) + shadow bleed (~44).
 const DESKTOP_FIT_PADDING: FitPad = { top: 138, right: 198, bottom: 188, left: 400 };
 
-function plannerInsets(): FitPad {
+/** The sun panel stands on the folded sheet of a phone, or on the profile. */
+const SUN_PANEL_PX = { phone: 200, desktop: 108 } as const;
+
+function plannerInsets(sunny: boolean): FitPad {
+  const pad = panelInsets();
+  if (!sunny) return pad;
+  if (!window.matchMedia('(max-width: 780px)').matches) {
+    return { ...pad, bottom: pad.bottom + SUN_PANEL_PX.desktop };
+  }
+  const h = window.innerHeight;
+  return { ...pad, top: 128, bottom: Math.round(h - plannerPeekTop(h)) + SUN_PANEL_PX.phone };
+}
+
+function panelInsets(): FitPad {
   const h = window.innerHeight;
   // The geolocation control ends 40px from the right edge. Allow for the
   // whole waypoint circle and a gap, not just its centre.
@@ -279,13 +296,14 @@ export function RouteExplorer({
   const [showDevelopments, setShowDevelopments] = useState(false);
   const relief = useReliefTools();
   const cutting = relief.view.section;
+  const sunny = relief.view.sun !== null;
 
   useEffect(() => {
-    const update = () => setFitPadding(plannerInsets());
+    const update = () => setFitPadding(plannerInsets(sunny));
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, []);
+  }, [sunny]);
 
   const points = useMemo(() => plan.waypoints.map((w) => w.point), [plan.waypoints]);
   const flightQuery = new URLSearchParams(encodeRouteState({ points, mode }));
@@ -296,7 +314,10 @@ export function RouteExplorer({
     for (const w of plan.waypoints) flightQuery.append('label', w.label?.slice(0, 70) ?? '');
   }
   // The game reads the same link but has its own relief, so these stay out of it.
-  const query = [flightQuery, new URLSearchParams(relief.query)].map(String).filter(Boolean).join('&');
+  const query = [flightQuery, new URLSearchParams(relief.query)]
+    .map(String)
+    .filter(Boolean)
+    .join('&');
   const origin = points[0] ?? null;
 
   // Restore a shared plan AFTER mount rather than during render: seeding state
@@ -332,7 +353,12 @@ export function RouteExplorer({
     if (!hydratedRef.current) {
       return;
     }
-    window.history.replaceState(null, '', `${window.location.pathname}?${query}`);
+    // Safari allows 100 calls per 30 seconds, and the time slider makes more.
+    const timer = window.setTimeout(
+      () => window.history.replaceState(null, '', `${window.location.pathname}?${query}`),
+      ADDRESS_DELAY_MS,
+    );
+    return () => window.clearTimeout(timer);
   }, [query]);
 
   // TanStack Query rather than fetch-in-effect: it dedupes, aborts superseded
@@ -364,6 +390,9 @@ export function RouteExplorer({
 
   const route = points.length >= 2 ? (routeQuery.data ?? null) : null;
   const hasProfile = route !== null && route.profile.length > 1;
+  // A flight passes above the shade.
+  const walked = air ? null : route;
+  const sun = useSunTools(relief.view.sun, relief.setSun, walked);
   const isochrone = air || isoMinutes === null ? null : (isoQuery.data ?? null);
   const isHud = isDarkBasemap(basemap);
   const activeModeLabel = air ? 'Полёт' : (MODES.find((m) => m.value === mode)?.label ?? 'Пешком');
@@ -456,6 +485,7 @@ export function RouteExplorer({
       data-basemap={basemap}
       data-hud={isHud ? 'true' : 'false'}
       data-section={cutting}
+      data-sun={sunny}
       aria-label="Карта и конструктор маршрута"
     >
       <div className="stage__map">
@@ -485,6 +515,7 @@ export function RouteExplorer({
           fitPadding={fitPadding}
           relief={relief.view}
           onCutChange={relief.setCut}
+          onSunState={sun.onMapState}
         />
       </div>
 
@@ -499,9 +530,11 @@ export function RouteExplorer({
           tilt={relief.view.tilt}
           contours={relief.view.contours}
           section={cutting}
+          sun={sunny}
           onTilt={relief.setTilt}
           onContours={relief.setContours}
           onSection={relief.toggleSection}
+          onSun={sun.toggle}
         />
         {developments.length > 0 && (
           <button
@@ -555,7 +588,7 @@ export function RouteExplorer({
         />
       )}
 
-      <PlannerPanel overview={region || cutting}>
+      <PlannerPanel overview={region || cutting || sunny}>
         <PlaceSearch onSelect={(r) => addPoint(r.point, r.name)} />
 
         <div className="panel__modes" role="radiogroup" aria-label="Способ передвижения">
@@ -828,34 +861,47 @@ export function RouteExplorer({
         )}
       </PlannerPanel>
 
-      <AnimatePresence>
-        {hasProfile && (
-          <motion.div
-            className="dock"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            transition={MOTION.spring.sheet}
-          >
-            <ElevationRibbon
-              profile={route.profile}
-              onScrub={setScrub}
-              playing={playing}
-              onPlayingChange={setPlaying}
-              externalProgress={scrub}
-            />
-          </motion.div>
+      <div className="tool-dock">
+        {relief.view.sun && (
+          <SunPanel
+            sun={sun}
+            moment={relief.view.sun}
+            route={walked}
+            onChange={relief.setSun}
+            onClose={() => sun.toggle(false)}
+          />
         )}
-      </AnimatePresence>
+        <AnimatePresence>
+          {hasProfile && (
+            <motion.div
+              className="dock"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 24 }}
+              transition={MOTION.spring.sheet}
+            >
+              <ElevationRibbon
+                profile={route.profile}
+                onScrub={setScrub}
+                playing={playing}
+                onPlayingChange={setPlaying}
+                externalProgress={scrub}
+                light={sun.route?.status === 'ready' ? sun.route.stretches : undefined}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      {cutting && (
-        <SectionPanel
-          cut={relief.view.cut}
-          onSwap={relief.swap}
-          onClose={() => relief.toggleSection(false)}
-          onCursor={relief.follow}
-        />
-      )}
+        {cutting && (
+          <SectionPanel
+            cut={relief.view.cut}
+            sun={relief.view.sun}
+            onSwap={relief.swap}
+            onClose={() => relief.toggleSection(false)}
+            onCursor={relief.follow}
+          />
+        )}
+      </div>
 
       {!catalogAvailable && (
         <p className="planner-toast" role="status">

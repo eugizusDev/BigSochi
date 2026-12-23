@@ -4,6 +4,7 @@ import { loadPublishedPois } from '../../lib/pois';
 import { loadPublishedDevelopments } from '../../lib/developments';
 import '../developments.css';
 import '../relief.css';
+import '../sun.css';
 
 export const metadata: Metadata = {
   title: 'Планировщик маршрутов',

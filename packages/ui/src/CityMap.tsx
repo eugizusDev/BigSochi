@@ -58,6 +58,7 @@ import {
 } from './overviewRoutes';
 import { registerDemProtocol } from './relief/demProtocol';
 import { NO_RELIEF, useRelief, type ReliefView } from './relief/useRelief';
+import type { SunState } from './relief/useSunShade';
 import type { SectionEnds } from './relief/section';
 import { startRouteFlight } from './flight/routeFlight';
 
@@ -374,6 +375,7 @@ export type CityMapProps = {
   // 3D terrain, contour lines and the free A-B section (relief/).
   readonly relief?: ReliefView;
   readonly onCutChange?: (cut: SectionEnds) => void;
+  readonly onSunState?: (state: SunState) => void;
 };
 
 // Leave space for the layer switch, zoom buttons and attribution.
@@ -459,6 +461,7 @@ export function CityMap({
   fitPadding = 80,
   relief = NO_RELIEF,
   onCutChange,
+  onSunState,
 }: CityMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -905,6 +908,7 @@ export function CityMap({
     relief,
     padding: fitPadding,
     onCutChange,
+    onSunState,
   });
 
   // Basemap switch. setStyle discards every custom source and layer, so the

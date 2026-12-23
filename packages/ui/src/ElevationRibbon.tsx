@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ElevationSample } from '@bigsochi/domain';
 import { gradientStops, telemetryAtProgress } from './elevation';
+import type { LightStretch } from './relief/pathLight';
+import { ShadeBands } from './relief/ShadeBands';
 
 const VIEW_W = 1000;
 const PAD_TOP = 10;
@@ -19,6 +21,8 @@ export type ElevationRibbonProps = {
   readonly playing?: boolean;
   readonly onPlayingChange?: (playing: boolean) => void;
   readonly externalProgress?: number | null;
+  // Sun and shade along the route, from the sun tool.
+  readonly light?: readonly LightStretch[];
 };
 
 type Shape = {
@@ -82,6 +86,7 @@ export function ElevationRibbon({
   playing: controlledPlaying,
   onPlayingChange,
   externalProgress,
+  light,
 }: ElevationRibbonProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -281,6 +286,9 @@ export function ElevationRibbon({
         </g>
 
         <path d={shape.areaPath} fill="url(#ribbon-grad)" fillOpacity={0.28} />
+        {light && (
+          <ShadeBands stretches={light} ground={shape.areaPath} width={VIEW_W} height={height} />
+        )}
         <path
           d={shape.linePath}
           fill="none"

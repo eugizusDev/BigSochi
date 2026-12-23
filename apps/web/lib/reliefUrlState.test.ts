@@ -5,12 +5,12 @@ const cut = { a: { lat: 43.7, lng: 40.196 }, b: { lat: 43.622, lng: 40.318 } };
 
 describe('relief URL state', () => {
   it('round-trips every tool', () => {
-    const state = { tilt: true, contours: true, cut };
+    const state = { tilt: true, contours: true, cut, sun: { day: '2026-12-23', hour: 10.25 } };
     expect(decodeRelief('?' + new URLSearchParams(encodeRelief(state)))).toEqual(state);
   });
 
   it('adds nothing to the address of a plain map', () => {
-    expect(encodeRelief({ tilt: false, contours: false, cut: null })).toEqual([]);
+    expect(encodeRelief({ tilt: false, contours: false, cut: null, sun: null })).toEqual([]);
   });
 
   it('rejects broken or impossible sections', () => {
@@ -20,6 +20,11 @@ describe('relief URL state', () => {
   });
 
   it('ignores unknown values', () => {
-    expect(decodeRelief('?view=globe&iso=yes')).toEqual({ tilt: false, contours: false, cut: null });
+    expect(decodeRelief('?view=globe&iso=yes&sun=noon')).toEqual({
+      tilt: false,
+      contours: false,
+      cut: null,
+      sun: null,
+    });
   });
 });
