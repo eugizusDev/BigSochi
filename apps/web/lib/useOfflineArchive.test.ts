@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readArchiveMessage } from './useOfflineArchive';
+import { readArchiveMessage, scriptPaths } from './useOfflineArchive';
 
 describe('readArchiveMessage', () => {
   it('reads the state of its own archive', () => {
@@ -20,5 +20,22 @@ describe('readArchiveMessage', () => {
   it('ignores the other archive and unknown messages', () => {
     expect(readArchiveMessage('tiles', { type: 'relief:ready', bytes: 10 })).toBeNull();
     expect(readArchiveMessage('tiles', {})).toBeNull();
+  });
+});
+
+describe('scriptPaths', () => {
+  it('keeps the scripts of this site and nothing else', () => {
+    const site = 'https://sochi.example';
+    expect(
+      scriptPaths(
+        [
+          `${site}/_next/static/chunks/contours.js`,
+          `${site}/map/relief-v1/dem.pmtiles`,
+          `${site}/_next/static/css/plan.css`,
+          'https://tiles.example/_next/static/chunks/other.js',
+        ],
+        site,
+      ),
+    ).toEqual(['/_next/static/chunks/contours.js']);
   });
 });

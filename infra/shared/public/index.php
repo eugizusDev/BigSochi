@@ -56,10 +56,14 @@ function prepareArchive(string $target, string $stem, string $checksum): bool
         chmod($name, 0644);
         $complete = rename($name, $dest);
     } else {
+        // A short copy means a full disk, not bad parts: try again next time.
+        $whole = filesize($name) === array_sum(array_map('filesize', $parts));
         unlink($name);
-        ftruncate($lock, 0);
-        rewind($lock);
-        fwrite($lock, $inputs);
+        if ($whole) {
+            ftruncate($lock, 0);
+            rewind($lock);
+            fwrite($lock, $inputs);
+        }
     }
     fclose($lock);
     return $complete;

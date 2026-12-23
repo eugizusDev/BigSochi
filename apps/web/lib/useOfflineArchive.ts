@@ -31,18 +31,42 @@ export function readArchiveMessage(channel: ArchiveChannel, data: WorkerMessage)
   }
 }
 
-// Include lazy chunks mounted after SSR, especially the WebGL renderer.
-const loadedScripts = () =>
-  performance
-    .getEntriesByType('resource')
-    .map((entry) => new URL(entry.name))
+export function scriptPaths(urls: readonly string[], origin: string): readonly string[] {
+  return urls
+    .map((url) => new URL(url))
     .filter(
       (url) =>
-        url.origin === location.origin &&
+        url.origin === origin &&
         url.pathname.startsWith('/_next/static/') &&
         url.pathname.endsWith('.js'),
     )
     .map((url) => url.pathname);
+}
+
+// Include lazy chunks mounted after SSR, especially the WebGL renderer. The
+// browser's own list stops at 250 requests, which map tiles soon fill, so
+// scripts are noted as they arrive.
+const scripts = new Set<string>();
+let watcher: PerformanceObserver | undefined;
+
+const note = (entries: PerformanceEntryList) => {
+  const names = entries.map((entry) => entry.name);
+  for (const path of scriptPaths(names, location.origin)) scripts.add(path);
+};
+
+function watchScripts() {
+  if (watcher) return;
+  watcher = new PerformanceObserver((list) => note(list.getEntries()));
+  watcher.observe({ type: 'resource', buffered: true });
+}
+
+function loadedScripts(): readonly string[] {
+  note(watcher?.takeRecords() ?? []);
+  return [...scripts];
+}
+
+/** The browser may end a slow download without a word; offer a retry then. */
+const SILENCE_MS = 60_000;
 
 /** `prepare` loads code the archive is useless without, so it is saved too. */
 export function useOfflineArchive(
@@ -57,6 +81,7 @@ export function useOfflineArchive(
       setStatus({ kind: 'absent' });
       return;
     }
+    watchScripts();
     const onMessage = (event: MessageEvent<WorkerMessage | null>) => {
       const next = event.data && readArchiveMessage(channel, event.data);
       if (next) setStatus(next);
@@ -71,6 +96,13 @@ export function useOfflineArchive(
       navigator.serviceWorker.removeEventListener('message', onMessage);
     };
   }, [channel, url]);
+
+  // Every progress message is a new status, so the clock restarts with it.
+  useEffect(() => {
+    if (status.kind !== 'downloading') return;
+    const timer = setTimeout(() => setStatus({ kind: 'error', message: 'No progress' }), SILENCE_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   const download = useCallback(async () => {
     if (!('serviceWorker' in navigator)) return;

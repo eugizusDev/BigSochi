@@ -243,8 +243,9 @@ async function downloadTiles(url, assets) {
   }
 }
 
-// Heights are a separate choice: twice the size of the base map. The scripts
-// that draw contours come with them, or the button would fail in the mountains.
+// Heights are a separate choice: twice the size of the base map. The planner is
+// saved again with them: the copy kept with the map may predate the relief
+// buttons, and the scripts that draw contours load only on demand.
 async function downloadRelief(path, assets) {
   try {
     const url = new URL(path, self.location.origin).href;
@@ -253,8 +254,7 @@ async function downloadRelief(path, assets) {
       await broadcast({ type: 'relief:error', message: `HTTP ${response.status}` });
       return;
     }
-    const shell = await caches.open(SHELL_CACHE);
-    await shell.addAll(assets.filter(plannerAsset));
+    await savePlanner(assets);
     const cache = await caches.open(TILE_CACHE);
     const received = await saveArchive(cache, url, response, (done, total) =>
       broadcast({ type: 'relief:progress', received: done, total }));
