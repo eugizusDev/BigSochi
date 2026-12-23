@@ -21,9 +21,7 @@ function canvas2d(): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
       ? Object.assign(document.createElement('canvas'), { width: TILE_SIZE, height: TILE_SIZE })
       : new OffscreenCanvas(TILE_SIZE, TILE_SIZE);
   const context = canvas.getContext('2d', { willReadFrequently: true }) as
-    | CanvasRenderingContext2D
-    | OffscreenCanvasRenderingContext2D
-    | null;
+    CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
   if (!context) throw new Error('Canvas 2D unavailable');
   return context;
 }
@@ -84,7 +82,10 @@ export function registerDemProtocol(): void {
   if (registered) return;
   registered = true;
   maplibregl.addProtocol(PROTOCOL, async ({ url }, abort) => {
-    const [z = 0, x = 0, y = 0] = url.slice(PROTOCOL.length + 3).split('/').map(Number);
+    const [z = 0, x = 0, y = 0] = url
+      .slice(PROTOCOL.length + 3)
+      .split('/')
+      .map(Number);
     const tile = await storedTile(z, x, y, abort.signal);
     // Stored tiles go to MapLibre as they are; only the gaps are synthesised.
     return { data: tile ? tile.data : await encodeTerrarium(await demArchive().heights(z, x, y)) };

@@ -29,12 +29,15 @@ export function sinkingLayers(order: readonly OrderedLayer[]): Sinking | null {
 
 /** The remembered order with new layers slotted in where they were added. */
 export function withNewLayers(known: readonly string[], order: readonly string[]): string[] {
-  return order.reduceRight((natural: string[], id, i) => {
-    if (natural.includes(id)) return natural;
-    const above = order[i + 1];
-    const at = above === undefined ? natural.length : natural.indexOf(above);
-    return [...natural.slice(0, at), id, ...natural.slice(at)];
-  }, [...known]);
+  return order.reduceRight(
+    (natural: string[], id, i) => {
+      if (natural.includes(id)) return natural;
+      const above = order[i + 1];
+      const at = above === undefined ? natural.length : natural.indexOf(above);
+      return [...natural.slice(0, at), id, ...natural.slice(at)];
+    },
+    [...known],
+  );
 }
 
 /** Holds the single run, also for layers added later; returns the way back. */

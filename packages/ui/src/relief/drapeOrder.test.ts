@@ -23,7 +23,8 @@ function fakeMap(initial: readonly OrderedLayer[]) {
     moveLayer(id: string, before?: string) {
       const moved = layers.filter((layer) => layer.id === id);
       const rest = layers.filter((layer) => layer.id !== id);
-      const at = before === undefined ? rest.length : rest.findIndex((layer) => layer.id === before);
+      const at =
+        before === undefined ? rest.length : rest.findIndex((layer) => layer.id === before);
       layers = [...rest.slice(0, at), ...moved, ...rest.slice(at)];
     },
     on: (_event: string, run: () => void) => void listeners.add(run),
@@ -60,7 +61,10 @@ describe('withNewLayers', () => {
 
   it('keeps the remembered order when the map holds another', () => {
     expect(withNewLayers(['a', 'label', 'line'], ['a', 'line', 'label', 'new'])).toEqual([
-      'a', 'label', 'line', 'new',
+      'a',
+      'label',
+      'line',
+      'new',
     ]);
   });
 });
@@ -70,7 +74,14 @@ describe('keepOneDrape', () => {
     const { map, order } = fakeMap(STYLE);
     keepOneDrape(map);
     expect(order()).toEqual([
-      'land', 'road', 'route-casing', 'route-line', 'overview', 'road-label', 'poi', 'route-arrow',
+      'land',
+      'road',
+      'route-casing',
+      'route-line',
+      'overview',
+      'road-label',
+      'poi',
+      'route-arrow',
     ]);
   });
 

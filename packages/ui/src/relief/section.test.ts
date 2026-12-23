@@ -27,7 +27,10 @@ describe('terrainSection', () => {
     line.points.map((_, i) => at((i / (line.points.length - 1)) * line.lengthM));
 
   it('reports the exact grade of a constant slope', () => {
-    const section = terrainSection(line, heights((m) => m * 0.2));
+    const section = terrainSection(
+      line,
+      heights((m) => m * 0.2),
+    );
     expect(section.steepest.pct).toBeCloseTo(20, 6);
     expect(section.minM).toBe(0);
     expect(section.maxM).toBeCloseTo(line.lengthM * 0.2, 6);
@@ -54,7 +57,10 @@ describe('terrainSection', () => {
 
   it('survives a zero-length line', () => {
     const point = sectionLine(A, A);
-    const section = terrainSection(point, point.points.map(() => 640));
+    const section = terrainSection(
+      point,
+      point.points.map(() => 640),
+    );
     expect(section.lengthM).toBe(0);
     expect(section.steepest.pct).toBe(0);
     expect(section.samples.every((s) => Number.isFinite(s.progress))).toBe(true);

@@ -43,7 +43,10 @@ describe('createDemArchive', () => {
       [120, 255.8],
       [256, 256],
     ] as const;
-    const heights = await dem.sample(points.map(([x, y]) => at(x, y)), 12);
+    const heights = await dem.sample(
+      points.map(([x, y]) => at(x, y)),
+      12,
+    );
     points.forEach(([x, y], i) => expect(heights[i]).toBeCloseTo(plane(x, y), 2));
   });
 

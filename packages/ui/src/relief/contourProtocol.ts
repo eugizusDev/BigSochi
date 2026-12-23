@@ -33,7 +33,10 @@ export function registerContourProtocol(dem: DemArchive): void {
     }),
   });
   maplibregl.addProtocol(PROTOCOL, async ({ url }, abort) => {
-    const [z = 0, x = 0, y = 0] = url.slice(PROTOCOL.length + 3).split('/').map(Number);
+    const [z = 0, x = 0, y = 0] = url
+      .slice(PROTOCOL.length + 3)
+      .split('/')
+      .map(Number);
     const tile = await manager.fetchContourTile(
       z,
       x,
