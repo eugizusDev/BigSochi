@@ -33,14 +33,15 @@ async function cachedResponse(url) {
 }
 
 async function getBuffer(url) {
-  if (memo.has(url)) return memo.get(url);
-  const hit = await cachedResponse(url);
-  if (!hit) {
-    return null;
+  // Remember the read itself: a view asks for a dozen ranges at once, and each
+  // must not load its own copy of the archive.
+  if (!memo.has(url)) {
+    const pending = cachedResponse(url).then(hit => (hit ? hit.arrayBuffer() : null));
+    memo.set(url, pending);
+    const forget = () => { if (memo.get(url) === pending) memo.delete(url); };
+    pending.then(data => { if (!data) forget(); }, forget);
   }
-  const data = await hit.arrayBuffer();
-  memo.set(url, data);
-  return data;
+  return memo.get(url);
 }
 
 function sliceResponse(buffer, rangeHeader) {

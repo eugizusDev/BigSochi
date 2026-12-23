@@ -26,11 +26,22 @@ function prepareArchive(string $target, string $stem, string $checksum): bool
     $dest = __DIR__ . $target;
     if (is_file($dest)) return true;
     $atlas = __DIR__ . '/atlas';
-    $parts = glob("$atlas/{$stem}[0-9].part");
-    if (!$parts || !is_file("$atlas/$checksum")) return false;
-    // One request joins the parts; the others do not repeat the work.
-    $lock = fopen("$atlas/$checksum.lock", 'c');
+    if (!is_file("$atlas/$checksum")) return false;
+    // "<sha256> <number of parts>": parts left from a larger build are ignored.
+    [$sha, $count] = explode(' ', trim(file_get_contents("$atlas/$checksum"))) + ['', '0'];
+    $parts = [];
+    $inputs = $sha;
+    for ($i = 0; $i < (int) $count; $i++) {
+        $part = "$atlas/$stem$i.part";
+        if (!is_file($part)) return false;
+        $parts[] = $part;
+        $inputs .= ' ' . filesize($part) . ':' . filemtime($part);
+    }
+    // One request joins the parts. The lock file remembers the inputs that did
+    // not add up, so visitors do not repeat the work until something changes.
+    $lock = $parts ? fopen("$atlas/$checksum.lock", 'c+') : false;
     if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return false;
+    if (stream_get_contents($lock) === $inputs) return false;
     $name = tempnam($atlas, 'join');
     $out = fopen($name, 'wb');
     foreach ($parts as $part) {
@@ -39,13 +50,16 @@ function prepareArchive(string $target, string $stem, string $checksum): bool
         fclose($in);
     }
     fclose($out);
-    $complete = hash_file('sha256', $name) === trim(file_get_contents("$atlas/$checksum"));
+    $complete = hash_file('sha256', $name) === $sha;
     if ($complete) {
         if (!is_dir(dirname($dest))) mkdir(dirname($dest), 0755, true);
         chmod($name, 0644);
         $complete = rename($name, $dest);
     } else {
         unlink($name);
+        ftruncate($lock, 0);
+        rewind($lock);
+        fwrite($lock, $inputs);
     }
     fclose($lock);
     return $complete;

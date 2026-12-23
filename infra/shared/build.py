@@ -130,17 +130,14 @@ PART_BYTES = 4_800_000
 
 
 def split_archive(source: Path, atlas: Path, stem: str) -> int:
-    """Write numbered parts and the checksum of the whole file."""
+    """Write numbered parts, the checksum of the whole file and the part count."""
     data = source.read_bytes()
     count = -(-len(data) // PART_BYTES)
-    # PHP joins the parts in name order, where 10 comes before 2.
-    if count > 10:
-        raise ValueError(f"{source.name}: too many parts for one-digit names")
-    for old in atlas.glob(f"{stem}[0-9].part"):
+    for old in atlas.glob(f"{stem}[0-9]*.part"):
         old.unlink()
     for i in range(count):
         (atlas / f"{stem}{i}.part").write_bytes(data[i * PART_BYTES:(i + 1) * PART_BYTES])
-    save(atlas / f"{stem.rstrip('-')}.sha256", hashlib.sha256(data).hexdigest())
+    save(atlas / f"{stem.rstrip('-')}.sha256", f"{hashlib.sha256(data).hexdigest()} {count}")
     return count
 
 

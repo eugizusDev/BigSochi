@@ -89,9 +89,23 @@ export function profileShape({ heights }: Track) {
     ? { progress: peak[0] / SCALE, elevationM: top } : undefined };
 }
 
+type Dot = readonly [number, number];
+
+// A GPS track has a thousand points for a drawing 120 units wide.
+// Leave out the steps nobody can see.
+function thinned(dots: readonly Dot[], step: number): readonly Dot[] {
+  let last = dots[0];
+  return dots.filter((dot, i) => {
+    const kept = i === 0 || i === dots.length - 1
+      || Math.hypot(dot[0] - last![0], dot[1] - last![1]) >= step;
+    if (kept) last = dot;
+    return kept;
+  });
+}
+
 // A tiny north-up signature for the photograph. Preserve the aspect ratio
 // in local metric coordinates, including when a track doubles back.
-export function routeSignature({ geometry }: Track) {
+export function routeSignature({ geometry }: Track, step = 0.5) {
   const xs = geometry.coordinates.map(([lng]) => lng * .723);
   const ys = geometry.coordinates.map(([, lat]) => -lat);
   const w = Math.min(...xs), h = Math.min(...ys);
@@ -100,6 +114,6 @@ export function routeSignature({ geometry }: Track) {
   const project = ([lng, lat]: readonly [number, number]) =>
     [60 + (lng * .723 - w - dx / 2) * k, 33 + (-lat - h - dy / 2) * k] as const;
   const dots = geometry.coordinates.map(project);
-  const d = dots.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+  const d = thinned(dots, step).map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
   return { d, start: dots[0], end: dots.at(-1), project };
 }

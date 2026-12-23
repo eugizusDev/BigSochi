@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import maplibregl from 'maplibre-gl';
 import type { BasemapId, LngLat } from '@bigsochi/domain';

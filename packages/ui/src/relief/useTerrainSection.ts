@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import type { LngLat } from '@bigsochi/domain';
 import { demArchive } from './demProtocol';

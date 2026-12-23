@@ -70,8 +70,11 @@ export function ModeIcon({ mode }: { mode: TravelMode }) {
   );
 }
 
+// Drawn 50 px wide, and all 95 of them travel inside the page.
+const MINI_STEP = 1.5;
+
 function MiniTrace({ track }: { track: Track }) {
-  const { d, start, end } = useMemo(() => routeSignature(track), [track]);
+  const { d, start, end } = useMemo(() => routeSignature(track, MINI_STEP), [track]);
   if (!start || !end) return null;
   return (
     <span className="rb-minitrace" aria-hidden="true">

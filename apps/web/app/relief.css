@@ -322,9 +322,21 @@
   gap: 6px;
 }
 @media (max-width: 780px) {
-  .mapctl__offline .offline.offline--relief {
-    top: calc(100% + 46px);
+  /* Rows under the layer switch: relief tools, base map, heights. */
+  .stage--wide .mapctl__offline .offline:not(.offline--idle),
+  .stage--wide .mapctl .mapctl__offline-note {
+    top: calc(100% + 56px);
     min-height: 44px;
     white-space: nowrap;
+  }
+  .stage--wide .mapctl__offline .offline.offline--relief {
+    top: calc(100% + 106px);
+  }
+  .stage--wide .mapctl:has(.offline--error, .offline--busy) .mapctl__offline-note {
+    top: calc(100% + 106px);
+  }
+  /* A section needs the map: what is already saved can wait. */
+  .stage--wide[data-section='true'] .mapctl__offline .offline--ready {
+    display: none;
   }
 }
