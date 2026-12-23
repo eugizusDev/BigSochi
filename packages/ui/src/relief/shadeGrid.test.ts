@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createDemArchive, TILE_SIZE } from './demArchive';
-import { cornersOf, shadePicture, sunwardTiles, viewTiles } from './shadeGrid';
+import {
+  cornersOf,
+  createGridReader,
+  knownGround,
+  shadePicture,
+  sunwardTiles,
+  viewTiles,
+} from './shadeGrid';
 
 const RAD = Math.PI / 180;
 const VIEW = { west: 40.15, south: 43.62, east: 40.3, north: 43.7 };
@@ -22,6 +29,19 @@ describe('viewTiles', () => {
     const range = viewTiles({ west: 38, south: 42.8, east: 41.6, north: 44.6 }, 9.4);
     expect(range.z).toBeLessThan(11);
     expect(count(range)).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('knownGround', () => {
+  const everywhere = { west: -180, south: -85, east: 180, north: 85 };
+
+  it('keeps a view inside the heights and cuts a tilted one at its reach', () => {
+    expect(knownGround(VIEW, everywhere)).toEqual(VIEW);
+    expect(knownGround({ ...VIEW, north: 60 }, { ...VIEW, north: 44 })?.north).toBe(44);
+  });
+
+  it('has nothing for a view beyond the heights', () => {
+    expect(knownGround({ west: 44, south: 43, east: 45, north: 44 }, everywhere)).toBeNull();
   });
 });
 
@@ -49,12 +69,13 @@ describe('shadePicture', () => {
       return Math.max(0, 2000 - Math.abs(px - ridgeAt) * cellM);
     });
   });
+  const read = createGridReader(dem);
   const always = () => true;
 
   it('is darkened by a ridge that is outside the view', async () => {
     // At 10 deg the shadow is 11.3 km long, so it covers the first 1.3 km.
     const sun = { azimuth: 270 * RAD, elevation: 10 * RAD };
-    const picture = await shadePicture(dem, view, sun, always);
+    const picture = await shadePicture(read, view, sun, always);
     const row = picture!.mask.subarray(300 * picture!.width, 301 * picture!.width);
     const length = row.findIndex((v) => v < 128) * cellM;
     const exact = 2000 / Math.tan(10 * RAD) - 10_000;
@@ -66,12 +87,12 @@ describe('shadePicture', () => {
 
   it('is clear when the sun shines from the other side', async () => {
     const sun = { azimuth: 90 * RAD, elevation: 10 * RAD };
-    const picture = await shadePicture(dem, view, sun, always);
+    const picture = await shadePicture(read, view, sun, always);
     expect(picture!.mask.every((v) => v === 0)).toBe(true);
   });
 
   it('stops when the answer is stale', async () => {
     const sun = { azimuth: 90 * RAD, elevation: 10 * RAD };
-    expect(await shadePicture(dem, view, sun, () => false)).toBeNull();
+    expect(await shadePicture(read, view, sun, () => false)).toBeNull();
   });
 });

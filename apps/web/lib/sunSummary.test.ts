@@ -31,6 +31,12 @@ describe('sunSummary', () => {
     expect(text).toContain('В тени 2,3 км из 11,5 км. После заката останется пройти 3,5 км.');
   });
 
+  it('counts only the night of a route that meets the next morning', () => {
+    const text = say(['sun', 0.2], ['dark', 0.8], ['sun', 1]);
+    expect(text).toContain('Ночью в темноте 6,9 км.');
+    expect(text).not.toContain('После заката');
+  });
+
   it('knows the hours before dawn and whole days of one kind', () => {
     expect(say(['dark', 0.11], ['sun', 1])).toContain('До рассвета 1,3 км.');
     expect(say(['shade', 1])).toContain('Весь путь в тени.');

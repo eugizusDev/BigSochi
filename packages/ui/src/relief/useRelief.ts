@@ -106,8 +106,12 @@ export function useRelief({
         restoreOrder.current = keepOneDrape(map);
         // One bar cannot be true for a whole perspective view. Over terrain it
         // also reads the depth buffer back on every camera step: 30 ms a frame.
-        if (scaleBar.current && map.hasControl(scaleBar.current)) map.removeControl(scaleBar.current);
-        compass.current = new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true });
+        if (scaleBar.current && map.hasControl(scaleBar.current))
+          map.removeControl(scaleBar.current);
+        compass.current = new maplibregl.NavigationControl({
+          showZoom: false,
+          visualizePitch: true,
+        });
         map.addControl(compass.current, 'top-right');
       } else {
         restoreOrder.current?.();
@@ -122,9 +126,11 @@ export function useRelief({
   }, [tilt, mapRef, whenReady, isReady, scaleBar]);
 
   const addContours = useCallback((map: maplibregl.Map, on: BasemapId) => {
-    showContours(map, on, () => latest.current.relief.contours && latest.current.basemap === on).catch(
-      (error: unknown) => console.error('[relief] contours unavailable:', error),
-    );
+    showContours(
+      map,
+      on,
+      () => latest.current.relief.contours && latest.current.basemap === on,
+    ).catch((error: unknown) => console.error('[relief] contours unavailable:', error));
   }, []);
 
   useEffect(() => {

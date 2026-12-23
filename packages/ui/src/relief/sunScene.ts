@@ -4,7 +4,7 @@ import type maplibregl from 'maplibre-gl';
 import type { CanvasSource } from 'maplibre-gl';
 import { isDarkBasemap, type BasemapId } from '@bigsochi/domain';
 import { DEM_BOUNDS } from './demSource';
-import type { ShadePicture, ViewBox } from './shadeGrid';
+import { knownGround, type ShadePicture, type ViewBox } from './shadeGrid';
 import type { Sun } from './sun';
 
 const SOURCE = 'relief-shade';
@@ -50,14 +50,10 @@ function paint(canvas: HTMLCanvasElement, { width, height, mask }: ShadePicture,
   if (!context) throw new Error('Canvas 2D unavailable');
   const image = context.createImageData(width, height);
   const [r, g, b] = dark ? INK.dark : INK.light;
-  const pixels = image.data;
-  for (let i = 0; i < mask.length; i++) {
-    const k = i * 4;
-    pixels[k] = r;
-    pixels[k + 1] = g;
-    pixels[k + 2] = b;
-    pixels[k + 3] = mask[i] ?? 0;
-  }
+  // Whole pixels at once, alpha in the top byte: every device we run on is little-endian.
+  const ink = (b << 16) | (g << 8) | r;
+  const pixels = new Uint32Array(image.data.buffer);
+  for (let i = 0; i < mask.length; i++) pixels[i] = ((mask[i] ?? 0) << 24) | ink;
   context.putImageData(image, 0, 0);
 }
 
@@ -113,7 +109,7 @@ export function aimHillshade(map: maplibregl.Map, sun: Sun | null): void {
  * What the camera sees. A tilted camera sees to the horizon, so the far side is
  * cut where the ground is too small on the screen to show a shadow.
  */
-export function visibleBox(map: maplibregl.Map): ViewBox {
+export function visibleBox(map: maplibregl.Map): ViewBox | null {
   const bounds = map.getBounds();
   const { lng, lat } = map.getCenter();
   const { clientWidth, clientHeight } = map.getContainer();
@@ -121,10 +117,13 @@ export function visibleBox(map: maplibregl.Map): ViewBox {
   const reach =
     Math.max(clientWidth, clientHeight) * (map.getPitch() > 1 ? 1.6 : 1) * degreesPerPixel;
   const reachLat = reach * Math.cos((lat * Math.PI) / 180);
-  return {
-    west: Math.max(bounds.getWest(), lng - reach, DEM_BOUNDS[0]),
-    east: Math.min(bounds.getEast(), lng + reach, DEM_BOUNDS[2]),
-    south: Math.max(bounds.getSouth(), lat - reachLat, DEM_BOUNDS[1]),
-    north: Math.min(bounds.getNorth(), lat + reachLat, DEM_BOUNDS[3]),
-  };
+  return knownGround(
+    {
+      west: bounds.getWest(),
+      south: bounds.getSouth(),
+      east: bounds.getEast(),
+      north: bounds.getNorth(),
+    },
+    { west: lng - reach, south: lat - reachLat, east: lng + reach, north: lat + reachLat },
+  );
 }

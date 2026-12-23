@@ -1064,6 +1064,8 @@ export function CityMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focusPoint) return;
+    // Read, not watched: opening a panel changes the padding, not the place.
+    const fitPadding = fitPaddingRef.current;
     const offset: [number, number] =
       typeof fitPadding === 'number'
         ? [0, 0]
@@ -1077,7 +1079,7 @@ export function CityMap({
       offset,
       duration: map.loaded() && !prefersReducedMotion() ? CAMERA.easeFocus.duration : 0,
     });
-  }, [focusPoint, fitPadding]);
+  }, [focusPoint]);
 
   // Keep the preview cursor and its waypoint badges on the same lifecycle.
   const preview = overviewRoutes?.length === 1 ? overviewRoutes[0]?.geometry : undefined;

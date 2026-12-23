@@ -15,8 +15,15 @@ export type LitPath = {
 };
 export type PathLightState =
   | { readonly status: 'loading' | 'failed' }
-  | { readonly status: 'ready'; readonly stretches: readonly LightStretch[] };
+  | {
+      readonly status: 'ready';
+      readonly stretches: readonly LightStretch[];
+      /** The time this answer is for; the slider may have moved on. */
+      readonly moment: SunMoment;
+    };
 
+/** A pause in the drag, too short to be noticed after it. */
+const REST_MS = 120;
 const LOADING: PathLightState = { status: 'loading' };
 
 /** Both arguments must keep their identity between renders. */
@@ -29,22 +36,25 @@ export function usePathLight(path: LitPath | null, moment: SunMoment | null): Pa
   useEffect(() => {
     if (!path || !moment) return;
     let current = true;
-    const { points, durationS } = path;
-    const last = Math.max(1, points.length - 1);
-    const suns = points.map((point, i) =>
-      sunAt(moment.day, moment.hour + ((i / last) * durationS) / 3600, point),
-    );
-    pathLight(demArchive(), points, suns)
-      .then((lights) => {
-        if (current) setState({ status: 'ready', stretches: lightStretches(lights) });
-      })
-      .catch((error: unknown) => {
-        if (!current) return;
-        console.error('[relief] light along the line unavailable:', error);
-        setState({ status: 'failed' });
-      });
+    const timer = window.setTimeout(() => {
+      const { points, durationS } = path;
+      const last = Math.max(1, points.length - 1);
+      const suns = points.map((point, i) =>
+        sunAt(moment.day, moment.hour + ((i / last) * durationS) / 3600, point),
+      );
+      pathLight(demArchive(), points, suns)
+        .then((lights) => {
+          if (current) setState({ status: 'ready', stretches: lightStretches(lights), moment });
+        })
+        .catch((error: unknown) => {
+          if (!current) return;
+          console.error('[relief] light along the line unavailable:', error);
+          setState({ status: 'failed' });
+        });
+    }, REST_MS);
     return () => {
       current = false;
+      window.clearTimeout(timer);
     };
   }, [path, moment]);
 

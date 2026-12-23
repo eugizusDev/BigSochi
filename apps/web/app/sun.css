@@ -204,6 +204,9 @@
 .stage--wide[data-basemap='hud'] .shade-bands rect {
   fill: #5d8bff;
 }
+.stage--wide[data-basemap='hud'] .shade-bands rect[data-light='dark'] {
+  fill: #3a5fc0;
+}
 
 /* No room for the briefing next to the taller column. */
 @media (max-height: 900px) {
@@ -275,6 +278,22 @@
 @media (min-width: 781px) and (max-height: 525px) {
   .tool-dock {
     bottom: 6px;
+  }
+  /* A phone on its side: the slider gets a row of its own, words come second. */
+  .sun-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 6px 12px;
+  }
+  .sun-panel__slider {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .sun-panel__verdict {
+    font-size: 13px;
+  }
+  .stage--wide[data-sun='true'] .mapctl__offline {
+    display: none;
   }
   .sun-panel__note {
     display: none;

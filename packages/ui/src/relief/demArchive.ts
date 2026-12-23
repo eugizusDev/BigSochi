@@ -56,13 +56,15 @@ export function createDemArchive(read: TileReader): DemArchive {
   async function sample(points: readonly LngLat[], z: number): Promise<number[]> {
     const world = 2 ** z * TILE_SIZE;
     const pixels = points.map((p) => toPixel(p, world));
-    const wanted = new Map<string, readonly [number, number]>();
+    // A sun ray asks for tens of thousands of points: no strings in this loop.
+    const wanted = new Map<number, readonly [number, number]>();
+    const keyOf = (x: number, y: number) => x * 2 ** 16 + y;
     for (const [px, py] of pixels) {
       for (const cx of [Math.floor(px), Math.floor(px) + 1]) {
         for (const cy of [Math.floor(py), Math.floor(py) + 1]) {
           const x = Math.floor(cx / TILE_SIZE);
           const y = Math.floor(cy / TILE_SIZE);
-          wanted.set(`${x}/${y}`, [x, y]);
+          if (!wanted.has(keyOf(x, y))) wanted.set(keyOf(x, y), [x, y]);
         }
       }
     }
@@ -71,11 +73,17 @@ export function createDemArchive(read: TileReader): DemArchive {
         [...wanted].map(async ([key, [x, y]]) => [key, await heights(z, x, y)] as const),
       ),
     );
+    let lastKey = -1;
+    let lastTile: Float32Array | undefined;
     const at = (cx: number, cy: number) => {
       const x = Math.floor(cx / TILE_SIZE);
       const y = Math.floor(cy / TILE_SIZE);
-      const tile = tiles.get(`${x}/${y}`);
-      return tile?.[(cy - y * TILE_SIZE) * TILE_SIZE + (cx - x * TILE_SIZE)] ?? 0;
+      const key = keyOf(x, y);
+      if (key !== lastKey) {
+        lastKey = key;
+        lastTile = tiles.get(key);
+      }
+      return lastTile?.[(cy - y * TILE_SIZE) * TILE_SIZE + (cx - x * TILE_SIZE)] ?? 0;
     };
     return pixels.map(([px, py]) => {
       const i = Math.floor(px);
@@ -117,7 +125,10 @@ function upsample(source: Float32Array, up: number, x: number, y: number): Float
       const b = source[k + 1] ?? 0;
       const c = source[k + TILE_SIZE] ?? 0;
       const d = source[k + TILE_SIZE + 1] ?? 0;
-      out[j * TILE_SIZE + i] = Math.max(0, (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v);
+      out[j * TILE_SIZE + i] = Math.max(
+        0,
+        (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v,
+      );
     }
   }
   return out;

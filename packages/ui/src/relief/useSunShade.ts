@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type maplibregl from 'maplibre-gl';
 import type { BasemapId } from '@bigsochi/domain';
 import { demArchive } from './demProtocol';
-import { cornersOf, shadePicture, viewTiles } from './shadeGrid';
+import { cornersOf, createGridReader, shadePicture, viewTiles, type GridReader } from './shadeGrid';
 import { sunAt } from './sun';
 import {
   aimHillshade,
@@ -19,6 +19,9 @@ import {
 /** A day (`YYYY-MM-DD`) and an hour of Moscow time, 15.25 for 15:15. */
 export type SunMoment = { readonly day: string; readonly hour: number };
 export type SunState = 'ready' | 'failed';
+
+/** Shortest and longest rest between two shadow pictures while the slider moves. */
+const REST_MS = { least: 60, most: 300 } as const;
 
 type Options = {
   readonly mapRef: RefObject<maplibregl.Map | null>;
@@ -40,15 +43,26 @@ export function useSunShade({
   latest.current = { moment, basemap, onSunState };
   const run = useRef(0);
   const shown = useRef('');
+  const grids = useRef<GridReader | null>(null);
+  const restUntil = useRef(0);
 
   const draw = useCallback(
     (map: maplibregl.Map, on: BasemapId) => {
       const { moment: at } = latest.current;
       const mine = ++run.current;
       if (!at) return;
+      const started = performance.now();
+      restUntil.current = started + REST_MS.least;
       const { lng, lat } = map.getCenter();
       const sun = sunAt(at.day, at.hour, { lng, lat });
-      const range = viewTiles(visibleBox(map), map.getZoom());
+      const box = visibleBox(map);
+      if (!box) {
+        shown.current = '';
+        hideShade(map);
+        latest.current.onSunState?.('ready');
+        return;
+      }
+      const range = viewTiles(box, map.getZoom());
       // A small drag stays on the same tiles: nothing to compute again.
       const key = [
         on,
@@ -67,10 +81,14 @@ export function useSunShade({
         showShade(map, on, picture, corners);
         aimHillshade(map, sun);
         shown.current = key;
+        // A phone needs longer for a picture, so it gets a longer rest after one.
+        const now = performance.now();
+        restUntil.current = now + Math.min(REST_MS.most, 2 * (now - started));
         latest.current.onSunState?.('ready');
       };
       if (sun.elevation <= 0) return present(NIGHT, NIGHT_CORNERS);
-      shadePicture(demArchive(), range, sun, wanted)
+      grids.current ??= createGridReader(demArchive());
+      shadePicture(grids.current, range, sun, wanted)
         .then((picture) => {
           if (!picture) return;
           const [nw, ne, se, sw] = cornersOf(range);
@@ -108,6 +126,7 @@ export function useSunShade({
       map.off('moveend', redraw);
       run.current++;
       shown.current = '';
+      grids.current = null;
       whenReady(map, () => {
         if (latest.current.moment) return;
         hideShade(map);
@@ -121,7 +140,17 @@ export function useSunShade({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || day === undefined || hour === undefined) return;
-    return whenReady(map, () => draw(map, latest.current.basemap));
+    // The slider moves every frame; the ground may follow a little slower, so
+    // that the thumb never waits for it.
+    const wait = Math.max(0, restUntil.current - performance.now());
+    let cancel = () => {};
+    const timer = window.setTimeout(() => {
+      cancel = whenReady(map, () => draw(map, latest.current.basemap));
+    }, wait);
+    return () => {
+      window.clearTimeout(timer);
+      cancel();
+    };
   }, [day, hour, mapRef, whenReady, draw]);
 
   return useCallback(

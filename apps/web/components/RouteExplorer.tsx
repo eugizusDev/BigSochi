@@ -120,7 +120,10 @@ const SUN_PANEL_PX = { phone: 200, desktop: 108 } as const;
 
 function plannerInsets(sunny: boolean): FitPad {
   const pad = panelInsets();
-  if (!sunny) return pad;
+  // A phone on its side has no height left to give: a route squeezed above the
+  // panel would shrink to a dot.
+  const flat = window.matchMedia('(min-width: 781px) and (max-height: 525px)').matches;
+  if (!sunny || flat) return pad;
   if (!window.matchMedia('(max-width: 780px)').matches) {
     return { ...pad, bottom: pad.bottom + SUN_PANEL_PX.desktop };
   }

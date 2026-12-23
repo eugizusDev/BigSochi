@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { pointAtProgress, type ComputedRoute, type LngLat } from '@bigsochi/domain';
 import {
   daylight,
@@ -41,6 +41,8 @@ export function useSunTools(
   route: ComputedRoute | null,
 ): SunTools {
   const [mapState, setMapState] = useState<SunState>('ready');
+  // A failure belongs to the time it happened at.
+  useEffect(() => setMapState('ready'), [moment]);
   const active = moment !== null;
   const path = useMemo(() => (active && route ? litPath(route) : null), [active, route]);
   const light = usePathLight(path, moment);

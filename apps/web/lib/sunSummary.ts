@@ -46,9 +46,14 @@ export function sunSummary({ startHour, durationS, distanceM, stretches }: LitRo
   if (!of('sun').length && !shade.length) return `${times} Весь путь в темноте.`;
   const phrases = [times];
   const dawn = dark.find((s) => s.from === 0);
-  const dusk = dark.find((s) => s.from > 0);
+  const nights = dark.filter((s) => s.from > 0);
+  const dusk = nights[0];
   if (dawn) phrases.push(`До рассвета ${length(dawn.to * distanceM)}.`);
   if (shade.length) phrases.push(shadePhrase(shade, distanceM));
-  if (dusk) phrases.push(`После заката останется пройти ${length((1 - dusk.from) * distanceM)}.`);
+  if (dusk && dusk.to < 1) {
+    const metres = nights.reduce((sum, s) => sum + (s.to - s.from) * distanceM, 0);
+    phrases.push(`Ночью в темноте ${length(metres)}.`);
+  } else if (dusk)
+    phrases.push(`После заката останется пройти ${length((1 - dusk.from) * distanceM)}.`);
   return phrases.join(' ');
 }

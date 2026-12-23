@@ -3,7 +3,7 @@
 // towards the sun for the ridges outside it.
 import type { LngLat } from '@bigsochi/domain';
 import { TILE_SIZE, type DemArchive } from './demArchive';
-import { DEM_MAX_ZOOM, DEM_MIN_ZOOM } from './demSource';
+import { DEM_BOUNDS, DEM_MAX_ZOOM, DEM_MIN_ZOOM } from './demSource';
 import { shadeMask, shadowTops, type HeightGrid, type ShadowEntry } from './shade';
 import type { Sun } from './sun';
 
@@ -27,7 +27,11 @@ export type ShadePicture = {
   readonly mask: Uint8ClampedArray;
 };
 
+export type GridReader = (range: TileRange) => Promise<HeightGrid>;
+
 const MAX_TILES = 12;
+/** One view and the surroundings the sun has asked for; about 3 MB each. */
+const KEPT_GRIDS = 4;
 const COARSER = 2;
 const EQUATOR_M = 40_075_016.7;
 /** Nothing near Sochi is higher, so no shadow drops further than this. */
@@ -43,6 +47,18 @@ const latOf = (y: number, z: number) =>
   Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) / RAD;
 
 const tilesIn = (r: TileRange) => (r.east - r.west + 1) * (r.south - r.north + 1);
+
+/** The part of the view, within reach of its centre, whose heights are known. */
+export function knownGround(view: ViewBox, reach: ViewBox): ViewBox | null {
+  const [west, south, east, north] = DEM_BOUNDS;
+  const box = {
+    west: Math.max(view.west, reach.west, west),
+    south: Math.max(view.south, reach.south, south),
+    east: Math.min(view.east, reach.east, east),
+    north: Math.min(view.north, reach.north, north),
+  };
+  return box.west < box.east && box.south < box.north ? box : null;
+}
 
 function covering(box: ViewBox, z: number): TileRange {
   const last = 2 ** z - 1;
@@ -103,7 +119,7 @@ export function cornersOf(range: TileRange): [LngLat, LngLat, LngLat, LngLat] {
   ];
 }
 
-async function readGrid(dem: DemArchive, range: TileRange): Promise<HeightGrid> {
+async function assembleGrid(dem: DemArchive, range: TileRange): Promise<HeightGrid> {
   const columns = range.east - range.west + 1;
   const rows = range.south - range.north + 1;
   const width = columns * TILE_SIZE;
@@ -121,6 +137,26 @@ async function readGrid(dem: DemArchive, range: TileRange): Promise<HeightGrid> 
   );
   const cellM = (EQUATOR_M * Math.cos(centreLat(range) * RAD)) / (2 ** range.z * TILE_SIZE);
   return { width, height: rows * TILE_SIZE, cellM, heights };
+}
+
+/** A grid reader that keeps the last few grids: the slider asks for the same ones. */
+export function createGridReader(dem: DemArchive): GridReader {
+  const kept = new Map<string, Promise<HeightGrid>>();
+  return (range) => {
+    const key = [range.z, range.west, range.north, range.east, range.south].join();
+    const hit = kept.get(key);
+    kept.delete(key);
+    const grid =
+      hit ??
+      assembleGrid(dem, range).catch((error: unknown) => {
+        kept.delete(key);
+        throw error;
+      });
+    kept.set(key, grid);
+    const oldest = kept.size > KEPT_GRIDS ? kept.keys().next().value : undefined;
+    if (oldest !== undefined) kept.delete(oldest);
+    return grid;
+  };
 }
 
 /** Shadow heights of the coarse grid, read at the coordinates of the fine one. */
@@ -155,13 +191,13 @@ function entryFrom(
 
 /** Null when the answer is no longer wanted by the time the heights arrive. */
 export async function shadePicture(
-  dem: DemArchive,
+  read: GridReader,
   view: TileRange,
   sun: Sun,
   stillWanted: () => boolean,
 ): Promise<ShadePicture | null> {
   const around = sunwardTiles(view, sun);
-  const [fine, coarse] = await Promise.all([readGrid(dem, view), readGrid(dem, around)]);
+  const [fine, coarse] = await Promise.all([read(view), read(around)]);
   if (!stillWanted()) return null;
   const entry = entryFrom(coarse, shadowTops(coarse, sun), around, view);
   const mask = shadeMask(fine, shadowTops(fine, sun, entry), sun);
