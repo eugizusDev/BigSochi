@@ -110,6 +110,10 @@
   outline-offset: 3px;
 }
 @media (max-width: 520px) {
+  /* The return button takes this corner, and turns the view back as well. */
+  .rb-stage .maplibregl-ctrl-group:has(> .maplibregl-ctrl-compass) {
+    display: none;
+  }
   .eagle-return {
     right: 14px;
     left: auto;
