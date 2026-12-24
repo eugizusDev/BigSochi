@@ -39,7 +39,7 @@ export { NO_RELIEF, type ReliefView } from './relief/useRelief';
 export type { SunMoment, SunState } from './relief/useSunShade';
 export { usePathLight, type LitPath, type PathLightState } from './relief/usePathLight';
 export type { Light, LightStretch } from './relief/pathLight';
-export { daylight, type Daylight } from './relief/sun';
+export { daylight, sunAt, type Daylight } from './relief/sun';
 export { demArchive } from './relief/demProtocol';
 export { DEM_URL } from './relief/demSource';
 export { loadContours } from './relief/loadContours';

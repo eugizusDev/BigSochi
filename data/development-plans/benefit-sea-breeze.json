@@ -1,0 +1,133 @@
+{
+ "slug": "benefit-sea-breeze",
+ "level": "siteplan",
+ "documents": [
+  {
+   "title": "Сайт проекта: ввод в эксплуатацию 31.01.2025, № 23-49-1639-2025 (сам документ не открыт)",
+   "url": "https://benefit-sea.ru/"
+  }
+ ],
+ "footprintSource": {
+  "label": "OpenStreetMap",
+  "url": "https://www.openstreetmap.org/way/51386677"
+ },
+ "footprintNote": "OSM outline at Kurortny 46/8, corner of Morskoy lane: wavy outline, 50 units (building:flats=50) and 2025 start date match the developer render and its 50 rooms; identified by these matches, not by name. Error 2-4 m.",
+ "origin": {
+  "lat": 43.5779431,
+  "lng": 39.7283895,
+  "precisionM": 3
+ },
+ "buildings": [
+  {
+   "id": "1",
+   "kind": "hotel",
+   "floors": 6,
+   "floorsNote": "developer site: 6 floors (commissioned 31.01.2025, permit number cited but document not seen); OSM building:levels=8",
+   "footprint": [
+    [
+     19.3,
+     3.9
+    ],
+    [
+     19.8,
+     6.5
+    ],
+    [
+     5.0,
+     21.7
+    ],
+    [
+     3.6,
+     21.8
+    ],
+    [
+     -0.1,
+     17.8
+    ],
+    [
+     -0.3,
+     16.0
+    ],
+    [
+     -8.9,
+     7.4
+    ],
+    [
+     -10.3,
+     7.5
+    ],
+    [
+     -20.7,
+     -3.5
+    ],
+    [
+     -6.7,
+     -17.9
+    ],
+    [
+     -2.6,
+     -21.0
+    ],
+    [
+     -1.4,
+     -21.2
+    ],
+    [
+     1.7,
+     -18.0
+    ],
+    [
+     3.6,
+     -17.9
+    ],
+    [
+     8.4,
+     -12.9
+    ],
+    [
+     9.0,
+     -10.7
+    ],
+    [
+     6.6,
+     -8.3
+    ],
+    [
+     6.6,
+     -7.3
+    ],
+    [
+     15.1,
+     1.2
+    ],
+    [
+     16.7,
+     1.2
+    ]
+   ]
+  }
+ ],
+ "facade": {
+  "base": "#e6e6e3",
+  "accent": "#8a8a85",
+  "glass": "#3b3a36",
+  "roof": "flat",
+  "roofColor": "#b9b6a8",
+  "pattern": "balcony-bands",
+  "note": "Шесть волнообразных белых балконных лент, тёмное панорамное остекление, высокий первый этаж с витринами.",
+  "url": "https://benefit-sea.ru/"
+ },
+ "features": [],
+ "facts": {
+  "buildings": 1,
+  "floorsMin": 6,
+  "floorsMax": 6,
+  "siteAreaHa": null,
+  "architect": null
+ },
+ "conflicts": [
+  "Наша координата поставлена с точностью до улицы, а не дома; каталог и застройщик указывают Морской переулок, 8, а подходящее здание в OpenStreetMap записано как Курортный проспект, 46/8.",
+  "Этажность: застройщик пишет 6 этажей, в OpenStreetMap 8."
+ ],
+ "confidence": "Medium-high: outline, unit count and date match."
+}

@@ -1,0 +1,596 @@
+{
+ "slug": "zhk-lestoriya",
+ "level": "documented",
+ "documents": [
+  {
+   "title": "Схема планировочной организации земельного участка, Ж/3-21-ПЗУ (1:500)",
+   "url": "https://relaf.ru/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjY3OCwicHVyIjoiYmxvYl9pZCJ9fQ==--92a4b0fe899cb07d7c15f2558ac29c97b81f1a00/%D0%A1%D1%85%D0%B5%D0%BC%D0%B0%20%D0%BF%D0%BB%D0%B0%D0%BD%D0%B8%D1%80%D0%BE%D0%B2%D0%BE%D1%87%D0%BD%D0%BE%D0%B9%20%D0%BE%D1%80%D0%B3%D0%B0%D0%BD%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D0%B8%20%D0%B7%D0%B5%D0%BC%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE%D0%B3%D0%BE%20%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%BA%D0%B0.pdf"
+  },
+  {
+   "title": "Проектная декларация № 23-002864 от 02.08.2023",
+   "url": "https://relaf.ru/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjY3OSwicHVyIjoiYmxvYl9pZCJ9fQ==--672ff844374f88d071e0f4d7cb47d2037610f1fa/%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%BD%D0%B0%D1%8F%20%D0%B4%D0%B5%D0%BA%D0%BB%D0%B0%D1%80%D0%B0%D1%86%D0%B8%D1%8F%20%E2%84%96%2023-002864%20%D0%BE%D1%82%2002.08.2023%20%D0%B3..pdf"
+  },
+  {
+   "title": "Разрешение на строительство № 23-49-8490-2023 от 17.05.2023",
+   "url": "https://relaf.ru/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjY4MCwicHVyIjoiYmxvYl9pZCJ9fQ==--552bf0716606facd229985e68952296ec58ba3b4/%D0%A0%D0%B0%D0%B7%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BD%D0%B0%20%D1%81%D1%82%D1%80%D0%BE%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D1%81%D1%82%D0%B2%D0%BE%20%E2%84%96%2023-49-8490-2023%20%D0%BE%D1%82%2017.05.2023%20%D0%B3..pdf"
+  },
+  {
+   "title": "Заключение экспертизы 23-2-1-3-008261-2023",
+   "url": "https://relaf.ru/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjY4MSwicHVyIjoiYmxvYl9pZCJ9fQ==--8f34f12469e681663d975461d14f84f7c8056298/%D0%AD%D0%BA%D1%81%D0%BF%D0%B5%D1%80%D1%82%D0%B8%D0%B7%D0%B0.pdf"
+  }
+ ],
+ "footprintSource": {
+  "label": "Схема планировочной организации земельного участка 1:500 (Ж/3-21-ПЗУ, лист 2) из проектной документации",
+  "url": "https://relaf.ru/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjY3OCwicHVyIjoiYmxvYl9pZCJ9fQ==--92a4b0fe899cb07d7c15f2558ac29c97b81f1a00/%D0%A1%D1%85%D0%B5%D0%BC%D0%B0%20%D0%BF%D0%BB%D0%B0%D0%BD%D0%B8%D1%80%D0%BE%D0%B2%D0%BE%D1%87%D0%BD%D0%BE%D0%B9%20%D0%BE%D1%80%D0%B3%D0%B0%D0%BD%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D0%B8%20%D0%B7%D0%B5%D0%BC%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE%D0%B3%D0%BE%20%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%BA%D0%B0.pdf"
+ },
+ "footprintNote": "Traced from the 1:500 vector site plan (1 pt = 0.1764 m), section outlines without balconies/porches. Placed by rigid fit to OSM ways of houses 66/10, 66/10 к1 and three houses under construction (rotation 0.7 deg, centroid residuals 2.4 m max; free-scale fit gives 0.981). Expected shape error ~1 m. Parking 1.2 and decks 2.1, 4.1 traced from plan outlines, rougher (~2 m).",
+ "buildings": [
+  {
+   "id": "1",
+   "kind": "residential",
+   "floors": 17,
+   "floorsNote": "Storeys per section as labelled on the plan; table: 15-17",
+   "footprint": [
+    [
+     -49.0,
+     -114.56
+    ],
+    [
+     -48.1,
+     -33.96
+    ],
+    [
+     -42.1,
+     -33.96
+    ],
+    [
+     -41.4,
+     -25.96
+    ],
+    [
+     -42.0,
+     -25.76
+    ],
+    [
+     -41.9,
+     -21.46
+    ],
+    [
+     -62.3,
+     -21.16
+    ],
+    [
+     -63.1,
+     -114.56
+    ]
+   ],
+   "parts": [
+    {
+     "floors": 17,
+     "footprint": [
+      [
+       -62.44,
+       -47.43
+      ],
+      [
+       -48.23,
+       -47.78
+      ],
+      [
+       -48.14,
+       -33.85
+      ],
+      [
+       -42.05,
+       -33.95
+      ],
+      [
+       -41.36,
+       -26.0
+      ],
+      [
+       -41.98,
+       -25.83
+      ],
+      [
+       -41.95,
+       -21.42
+      ],
+      [
+       -62.32,
+       -21.14
+      ]
+     ]
+    },
+    {
+     "floors": 17,
+     "footprint": [
+      [
+       -62.72,
+       -80.95
+      ],
+      [
+       -48.43,
+       -81.3
+      ],
+      [
+       -48.23,
+       -47.78
+      ],
+      [
+       -62.44,
+       -47.43
+      ]
+     ]
+    },
+    {
+     "floors": 15,
+     "footprint": [
+      [
+       -63.1,
+       -114.56
+      ],
+      [
+       -48.99,
+       -114.56
+      ],
+      [
+       -48.43,
+       -81.3
+      ],
+      [
+       -62.72,
+       -80.95
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "kind": "residential",
+   "floors": 17,
+   "floorsNote": "Plan table and labels: 17 storeys above ground; declaration counts underground levels too (up to 18)",
+   "footprint": [
+    [
+     12.69,
+     -70.61
+    ],
+    [
+     11.19,
+     -70.51
+    ],
+    [
+     11.19,
+     -63.41
+    ],
+    [
+     12.99,
+     -63.21
+    ],
+    [
+     13.09,
+     -30.81
+    ],
+    [
+     9.49,
+     -30.61
+    ],
+    [
+     9.39,
+     -29.41
+    ],
+    [
+     2.49,
+     -29.21
+    ],
+    [
+     2.29,
+     -30.31
+    ],
+    [
+     -1.51,
+     -30.41
+    ],
+    [
+     -1.81,
+     -66.61
+    ],
+    [
+     -0.41,
+     -66.91
+    ],
+    [
+     -0.51,
+     -70.21
+    ],
+    [
+     -2.11,
+     -70.71
+    ],
+    [
+     -2.21,
+     -102.91
+    ],
+    [
+     12.39,
+     -103.21
+    ]
+   ]
+  },
+  {
+   "id": "3",
+   "kind": "residential",
+   "floors": 17,
+   "floorsNote": "Storeys per section as labelled on the plan; table: 15-17",
+   "footprint": [
+    [
+     68.28,
+     -24.46
+    ],
+    [
+     48.28,
+     -24.36
+    ],
+    [
+     47.58,
+     -28.06
+    ],
+    [
+     47.88,
+     -36.66
+    ],
+    [
+     53.78,
+     -36.86
+    ],
+    [
+     53.28,
+     -93.86
+    ],
+    [
+     67.58,
+     -93.96
+    ]
+   ],
+   "parts": [
+    {
+     "floors": 17,
+     "footprint": [
+      [
+       47.58,
+       -28.24
+      ],
+      [
+       48.02,
+       -28.68
+      ],
+      [
+       47.86,
+       -36.7
+      ],
+      [
+       53.77,
+       -36.81
+      ],
+      [
+       53.62,
+       -60.45
+      ],
+      [
+       68.0,
+       -60.62
+      ],
+      [
+       68.26,
+       -24.45
+      ],
+      [
+       48.23,
+       -24.35
+      ]
+     ]
+    },
+    {
+     "floors": 15,
+     "footprint": [
+      [
+       53.25,
+       -93.88
+      ],
+      [
+       67.62,
+       -93.96
+      ],
+      [
+       68.0,
+       -60.62
+      ],
+      [
+       53.62,
+       -60.45
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "kind": "residential",
+   "floors": 17,
+   "floorsNote": "Plan table and labels: 17 storeys above ground; declaration counts underground levels too (up to 18)",
+   "footprint": [
+    [
+     -6.15,
+     51.98
+    ],
+    [
+     -6.35,
+     87.88
+    ],
+    [
+     -13.35,
+     88.58
+    ],
+    [
+     -20.25,
+     88.08
+    ],
+    [
+     -21.15,
+     15.58
+    ],
+    [
+     -17.85,
+     15.38
+    ],
+    [
+     -17.75,
+     14.88
+    ],
+    [
+     -6.95,
+     15.18
+    ]
+   ]
+  },
+  {
+   "id": "5",
+   "kind": "residential",
+   "floors": 17,
+   "floorsNote": "Plan table and labels: 17 storeys above ground; declaration counts underground levels too (up to 18)",
+   "footprint": [
+    [
+     59.63,
+     64.63
+    ],
+    [
+     60.93,
+     64.93
+    ],
+    [
+     61.23,
+     97.13
+    ],
+    [
+     17.93,
+     97.53
+    ],
+    [
+     17.93,
+     85.73
+    ],
+    [
+     20.93,
+     85.63
+    ],
+    [
+     21.03,
+     84.23
+    ],
+    [
+     46.93,
+     84.93
+    ],
+    [
+     46.73,
+     61.53
+    ],
+    [
+     59.63,
+     61.43
+    ]
+   ]
+  },
+  {
+   "id": "6",
+   "kind": "residential",
+   "floors": 17,
+   "floorsNote": "Plan table and labels: 17 storeys above ground; declaration counts underground levels too (up to 18)",
+   "footprint": [
+    [
+     60.73,
+     15.52
+    ],
+    [
+     60.43,
+     35.42
+    ],
+    [
+     46.63,
+     35.42
+    ],
+    [
+     46.33,
+     2.82
+    ],
+    [
+     60.23,
+     2.52
+    ]
+   ]
+  },
+  {
+   "id": "1.1",
+   "kind": "parking",
+   "floors": 2,
+   "floorsNote": "Above-ground parking level(s)/open deck; underground part not modelled",
+   "footprint": [
+    [
+     -21.77,
+     154.38
+    ],
+    [
+     -64.57,
+     154.78
+    ],
+    [
+     -64.77,
+     125.38
+    ],
+    [
+     -22.07,
+     124.98
+    ]
+   ]
+  },
+  {
+   "id": "1.2",
+   "kind": "podium",
+   "floors": 1,
+   "floorsNote": "Above-ground parking level(s)/open deck; underground part not modelled",
+   "footprint": [
+    [
+     -16.5,
+     -109.48
+    ],
+    [
+     -15.8,
+     -36.68
+    ],
+    [
+     -21.0,
+     -36.68
+    ],
+    [
+     -21.1,
+     -42.48
+    ],
+    [
+     -27.5,
+     -42.58
+    ],
+    [
+     -27.7,
+     -48.38
+    ],
+    [
+     -34.0,
+     -48.28
+    ],
+    [
+     -34.5,
+     -109.38
+    ]
+   ]
+  },
+  {
+   "id": "2.1",
+   "kind": "parking",
+   "floors": 1,
+   "floorsNote": "Above-ground parking level(s)/open deck; underground part not modelled",
+   "footprint": [
+    [
+     35.85,
+     -100.27
+    ],
+    [
+     35.85,
+     -79.67
+    ],
+    [
+     39.35,
+     -79.47
+    ],
+    [
+     39.25,
+     -50.87
+    ],
+    [
+     36.35,
+     -50.77
+    ],
+    [
+     36.15,
+     -49.77
+    ],
+    [
+     27.35,
+     -49.87
+    ],
+    [
+     26.95,
+     -50.87
+    ],
+    [
+     26.95,
+     -100.17
+    ]
+   ]
+  },
+  {
+   "id": "4.1",
+   "kind": "parking",
+   "floors": 1,
+   "floorsNote": "Above-ground parking level(s)/open deck; underground part not modelled",
+   "footprint": [
+    [
+     29.22,
+     4.19
+    ],
+    [
+     29.92,
+     66.09
+    ],
+    [
+     10.22,
+     66.09
+    ],
+    [
+     9.42,
+     4.09
+    ]
+   ]
+  }
+ ],
+ "features": [],
+ "facade": {
+  "base": "#e8e4da",
+  "accent": "#4b423c",
+  "glass": "#6d8595",
+  "roof": "flat",
+  "roofColor": "#7b7a76",
+  "pattern": "loggia-grid",
+  "note": "White/cream walls with dark brown and wood-tone vertical strips of glazed loggias; developer renders, not photos; colours estimated by eye",
+  "url": "https://lestory.ru"
+ },
+ "facts": {
+  "buildings": 6,
+  "floorsMin": 15,
+  "floorsMax": 17,
+  "siteAreaHa": null,
+  "architect": null
+ },
+ "conflicts": [
+  "Опубликовано «17 этажей», а по генплану у литеров 1 и 3 секции разной высоты: 15 и 17 этажей.",
+  "Проектная декларация указывает до 18 этажей, потому что считает и подземный уровень.",
+  "Координата в каталоге (ул. Искры, 66) попадает на соседний дом 66/9 другого комплекса; дома Лестории стоят по адресу 66/10, примерно на 150–170 м восточнее.",
+  "Площади контуров здесь примерно на 15 % меньше площади застройки из ведомости: балконы и крыльца не моделировались."
+ ],
+ "confidence": "High: vector 1:500 plan, rigid fit to five OSM ways within 2.5 m. Parking decks less certain than houses.",
+ "origin": {
+  "lat": 43.492088,
+  "lng": 39.903687,
+  "precisionM": 3
+ }
+}

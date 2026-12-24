@@ -3,13 +3,14 @@ import {
   formatPriceRub,
   type DevelopmentWithDeveloper,
 } from '@bigsochi/domain';
-import { MODEL_DISCLAIMER } from '../../lib/developmentArchitecture';
+import { MODEL_LEVEL, modelLevelFor } from '../../lib/developmentArchitecture';
 import {
   FACTS_CHECKED_AT,
   factsFor,
   formatBuildings,
   type DevelopmentFacts,
 } from '../../lib/developmentFacts';
+import { documentsFor } from '../../lib/developmentDocuments';
 import { encodeRouteState } from '../../lib/routeUrlState';
 
 function normalizeWebsite(raw: string | null): string | null {
@@ -67,7 +68,7 @@ export function TourDossier({ development: d }: { readonly development: Developm
             <h3>Откуда данные</h3>
             {facts.note && <p className="dev-tour__summary">{facts.note}</p>}
             <ul className="dev-tour__sources">
-              {facts.sources.map((s) => (
+              {[...documentsFor(d.slug), ...facts.sources].map((s) => (
                 <li key={s.url}>
                   <a href={s.url} target="_blank" rel="noopener noreferrer nofollow">
                     {s.label}
@@ -93,7 +94,16 @@ export function TourDossier({ development: d }: { readonly development: Developm
           )}
         </div>
 
-        <p className="dev-tour__disclaimer">{MODEL_DISCLAIMER}</p>
+        <p className="dev-tour__disclaimer">{MODEL_LEVEL[modelLevelFor(d.slug)].note}</p>
+        {modelLevelFor(d.slug) !== 'schematic' && (
+          <p className="dev-tour__disclaimer">
+            Контуры зданий: ©{' '}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+              участники OpenStreetMap
+            </a>{' '}
+            и чертежи из источников выше. Рельеф: Copernicus DEM GLO-30.
+          </p>
+        )}
       </div>
     </aside>
   );

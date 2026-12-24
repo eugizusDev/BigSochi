@@ -1,0 +1,44 @@
+{
+ "slug": "volna-residences",
+ "level": "schematic",
+ "documents": [
+  {
+   "title": "Сайт проекта: 4 корпуса, 8 га",
+   "url": "https://volnaresidences.ru/"
+  }
+ ],
+ "footprintSource": null,
+ "footprintNote": "No reliable footprint found.",
+ "origin": {
+  "lat": 43.449547,
+  "lng": 39.903889,
+  "precisionM": 1000
+ },
+ "buildings": [],
+ "facade": {
+  "base": "#e8e4dc",
+  "accent": "#8a6a48",
+  "glass": "#4f7690",
+  "roof": "flat",
+  "roofColor": "#d0ccc2",
+  "pattern": "balcony-bands",
+  "note": "На рендерах сайта: белые балконные ленты с деревом и стеклом, около 8 этажей; есть и 4-этажные корпуса у бассейна. Привязка рендеров к конкретным корпусам не подтверждена.",
+  "url": "https://volnaresidences.ru/"
+ },
+ "features": [],
+ "facts": {
+  "buildings": 4,
+  "floorsMin": null,
+  "floorsMax": null,
+  "siteAreaHa": 8,
+  "architect": null
+ },
+ "conflicts": [
+  "Генплан и контуры корпусов не найдены; в OpenStreetMap по адресу каталога только одноэтажная постройка.",
+  "Площадь: сайт проекта пишет 8 га, реклама 7 га, наши факты 7,2–10 га.",
+  "Этажность: наши факты 4–5, на части рендеров сайта около 8 этажей.",
+  "Адрес: каталог указывает ул. Ленина, 119, агрегаторы связывают Volna Resort (бывшая «Весна») с ул. Ленина, 219-А; координата под вопросом.",
+  "PDF по ссылке pd_nedvex.ru.pdf — это политика обработки данных, а не проектная декларация."
+ ],
+ "confidence": "No footprint; position doubtful."
+}

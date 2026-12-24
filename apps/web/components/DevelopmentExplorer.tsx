@@ -11,6 +11,7 @@ import {
   type PropertyClass,
   type SochiDistrict,
 } from '@bigsochi/domain';
+import { MODEL_LEVEL, modelLevelFor } from '../lib/developmentArchitecture';
 import { factsFor, formatBuildings } from '../lib/developmentFacts';
 
 const DevelopmentTourModal = dynamic(
@@ -135,7 +136,7 @@ export function DevelopmentExplorer({
     <div className="dev-explorer">
       <aside className="dev-explorer__panel" aria-label="Каталог новостроек">
         <header className="dev-explorer__head">
-          <p className="brand-tag">Карта жилья · условные 3D-модели</p>
+          <p className="brand-tag">Карта жилья · 3D-модели домов</p>
           <h1 className="dev-explorer__title brand-title">
             Новостройки <em>Большого Сочи</em>
           </h1>
@@ -229,6 +230,7 @@ export function DevelopmentExplorer({
                     onHover={setHoveredId}
                     onSelect={facts ? openTour : undefined}
                     onOpenTour={facts ? openTour : undefined}
+                    tourLabel={MODEL_LEVEL[modelLevelFor(d.slug)].label}
                     architectureLabel={(facts && formatBuildings(facts)) ?? undefined}
                   />
                 </li>

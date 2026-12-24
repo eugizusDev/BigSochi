@@ -7,7 +7,8 @@ import {
   PROPERTY_TYPE_LABEL,
   type DevelopmentWithDeveloper,
 } from '@bigsochi/domain';
-import { architectureFor } from '../../lib/developmentArchitecture';
+import { architectureFor, MODEL_LEVEL } from '../../lib/developmentArchitecture';
+import { loadPlan } from '../../lib/developmentPlans';
 import { mountDevelopmentTour, type TourController } from '../../lib/developmentTourScene';
 import { useModalFocus } from '../../lib/useModalFocus';
 import { TourDossier } from './TourDossier';
@@ -46,32 +47,37 @@ export function DevelopmentTourModal({ development: d, onClose }: DevelopmentTou
     const canvas = document.createElement('canvas');
     canvas.className = 'dev-tour__canvas';
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', `Условная 3D-модель: ${d.name}`);
+    canvas.setAttribute('aria-label', `${MODEL_LEVEL[arch.level].label}: ${d.name}`);
     stage.append(canvas);
 
     let ctrl: TourController | null = null;
-    try {
-      ctrl = mountDevelopmentTour(canvas, arch, {
-        onStopChange: setActiveStop,
-        onAutoTourChange: setAutoTour,
-      });
-      controllerRef.current = ctrl;
-      setWebglError(false);
+    let closed = false;
+    const start = async () => {
+      try {
+        const plan = await loadPlan(arch.slug);
+        if (closed) return;
+        ctrl = mountDevelopmentTour(canvas, arch, plan, {
+          onStopChange: setActiveStop,
+          onAutoTourChange: setAutoTour,
+        });
+        controllerRef.current = ctrl;
+        setWebglError(false);
 
-      // Start gentle auto-tour only when user does not prefer reduced motion.
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (!reduced) {
-        ctrl.setAutoTour(true);
+        // Start gentle auto-tour only when user does not prefer reduced motion.
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced) ctrl.setAutoTour(true);
+      } catch {
+        if (!closed) setWebglError(true);
       }
-    } catch {
-      setWebglError(true);
-    }
+    };
+    void start();
 
     // Follows the window and the data panel being shown or hidden.
     const observer = new ResizeObserver(() => ctrl?.resize());
     observer.observe(stage);
 
     return () => {
+      closed = true;
       observer.disconnect();
       ctrl?.dispose();
       canvas.remove();
@@ -135,7 +141,7 @@ export function DevelopmentTourModal({ development: d, onClose }: DevelopmentTou
         <div className="dev-tour__stage">
           {webglError ? (
             <div className="dev-tour__fallback">
-              <p>WebGL недоступен в этом браузере — данные об объекте доступны рядом.</p>
+              <p>3D-модель не открылась в этом браузере. Данные об объекте доступны рядом.</p>
             </div>
           ) : (
             <div ref={stageRef} className="dev-tour__viewport" />
@@ -144,7 +150,7 @@ export function DevelopmentTourModal({ development: d, onClose }: DevelopmentTou
           <header className="dev-tour__topbar">
             <div className="dev-tour__heading">
               <span className="dev-tour__eyebrow">
-                Условная 3D-модель · {PROPERTY_CLASS_LABEL[d.propertyClass]} · {PROPERTY_TYPE_LABEL[d.propertyType]}
+                {MODEL_LEVEL[arch.level].label} · {PROPERTY_CLASS_LABEL[d.propertyClass]} · {PROPERTY_TYPE_LABEL[d.propertyType]}
               </span>
               <h2 id="dev-tour-title" className="dev-tour__title">
                 {d.name}

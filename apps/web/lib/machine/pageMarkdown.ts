@@ -25,7 +25,8 @@ import { articleWordCount } from '../articleText';
 import { blogSeoFor } from '../blogSeo';
 import { computeStarterRoutes, type StarterRouteResult } from '../computeStarterRoutes';
 import { getDb } from '../db';
-import { MODEL_DISCLAIMER } from '../developmentArchitecture';
+import { documentsFor } from '../developmentDocuments';
+import { MODEL_LEVEL, modelLevelFor } from '../developmentArchitecture';
 import { FACTS_CHECKED_AT, factsFor, formatBuildings } from '../developmentFacts';
 import { loadPublishedDevelopments } from '../developments';
 import {
@@ -485,6 +486,7 @@ function renderDevelopmentEntry(dev: DevelopmentWithDeveloper, index: number): s
     `/plan?${encodeRouteState({ points: [{ lat, lng }], mode: 'car' })}`,
   );
   const building = factsFor(dev.slug);
+  const model = MODEL_LEVEL[modelLevelFor(dev.slug)];
   const tourUrl = absoluteUrl(`/developments?tour=${dev.slug}`);
 
   const facts = [
@@ -498,8 +500,8 @@ function renderDevelopmentEntry(dev: DevelopmentWithDeveloper, index: number): s
             : []),
           ...(building.architect ? [`- **Архитектура и дизайн**: ${building.architect}`] : []),
           ...(building.note ? [`- **Расхождения в источниках**: ${building.note}`] : []),
-          `- **Источники** (сверено ${FACTS_CHECKED_AT}): ${building.sources.map((s) => `[${s.label}](${s.url})`).join(', ')}`,
-          `- **Условная 3D-модель**: [открыть](${tourUrl}). ${MODEL_DISCLAIMER}`,
+          `- **Источники** (сверено ${FACTS_CHECKED_AT}): ${[...documentsFor(dev.slug), ...building.sources].map((s) => `[${s.label}](${s.url})`).join(', ')}`,
+          `- **${model.label}**: [открыть](${tourUrl}). ${model.note}`,
         ]
       : []),
     `- **Район и адрес**: ${dev.district}${dev.locality ? `, ${dev.locality}` : ''} — ${oneLine(dev.address)}`,

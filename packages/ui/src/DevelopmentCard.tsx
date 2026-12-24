@@ -15,6 +15,8 @@ export type DevelopmentCardProps = {
   readonly onHover?: (id: string | null) => void;
   readonly onSelect?: (slug: string) => void;
   readonly onOpenTour?: (slug: string) => void;
+  /** Says how well the 3D model is backed by documents. */
+  readonly tourLabel?: string;
   readonly architectureLabel?: string;
   readonly isActive?: boolean;
 };
@@ -27,6 +29,7 @@ export function DevelopmentCard({
   onHover,
   onSelect,
   onOpenTour,
+  tourLabel = 'Условная 3D-модель',
   architectureLabel,
   isActive = false,
 }: DevelopmentCardProps) {
@@ -118,7 +121,7 @@ export function DevelopmentCard({
             className="dev-card__tour-btn"
             onClick={() => onOpenTour(d.slug)}
           >
-            Условная 3D-модель
+            {tourLabel}
           </button>
         )}
         {/* 214-ФЗ escrow is the strongest buyer-protection signal on this

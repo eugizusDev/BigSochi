@@ -3,6 +3,7 @@
 // palette, pools and planting are illustrative and never published as facts.
 
 import { DEVELOPMENT_FACTS } from './developmentFacts';
+import levelsJson from './developmentModelLevels.generated.json';
 
 export type ArchitecturalTypology =
   | 'monolith_towers'
@@ -68,50 +69,72 @@ export type DevelopmentArchitecture = {
   readonly floorsMax: number;
   readonly palette: ArchitecturalPalette;
   readonly landscape: SiteLandscape;
+  readonly level: ModelLevel;
   readonly tourStops: readonly TourViewpoint[];
 };
 
-export const MODEL_DISCLAIMER =
-  'Модель условная: она показывает масштаб застройки. Форма и расположение корпусов, фасады, цвета, бассейны и озеленение не повторяют проект застройщика.';
+/** How far the model is backed by evidence; every model carries one. */
+export type ModelLevel = 'documented' | 'siteplan' | 'schematic';
 
-const TOUR_STOPS: readonly TourViewpoint[] = [
-  {
-    id: 'masterplan',
-    label: 'Общий вид',
-    caption: 'Условная расстановка корпусов на участке.',
-    azimuthDeg: 38,
-    elevationDeg: 34,
-    distanceScale: 1.38,
-    targetYFactor: 0.25,
+export const MODEL_LEVEL: Readonly<Record<ModelLevel, { readonly label: string; readonly note: string }>> = {
+  documented: {
+    label: '3D-модель по документам',
+    note: 'Контуры и расстановка корпусов взяты с чертежа проекта или из OpenStreetMap, этажность из проектных документов, рельеф реальный. Рисунок окон и балконов, оттенки фасадов, высота этажа и деревья приблизительные.',
   },
-  {
-    id: 'facade',
-    label: 'Высота',
-    caption: 'Масштаб корпусов по этажности. Фасады условные.',
-    azimuthDeg: -22,
-    elevationDeg: 13,
-    distanceScale: 0.78,
-    targetYFactor: 0.35,
+  siteplan: {
+    label: '3D-модель по карте',
+    note: 'Контуры корпусов взяты из OpenStreetMap или с изображений застройщика, рельеф реальный. Проектными документами модель полностью не подтверждена. Фасады, высота этажа и деревья приблизительные.',
   },
-  {
-    id: 'courtyard',
-    label: 'Двор',
-    caption: 'Условный двор: благоустройство показано для примера.',
-    azimuthDeg: 142,
-    elevationDeg: 18,
-    distanceScale: 0.85,
-    targetYFactor: 0.16,
+  schematic: {
+    label: 'Условная 3D-модель',
+    note: 'Модель условная: она показывает масштаб застройки. Форма и расположение корпусов, фасады, цвета, бассейны и озеленение не повторяют проект застройщика.',
   },
-  {
-    id: 'panorama',
-    label: 'Сверху',
-    caption: 'Вид сверху. Двигайте время, чтобы увидеть, как меняются тени.',
-    azimuthDeg: -125,
-    elevationDeg: 44,
-    distanceScale: 1.15,
-    targetYFactor: 0.45,
-  },
+};
+
+const LEVELS = levelsJson as Readonly<Record<string, ModelLevel>>;
+
+export function modelLevelFor(slug: string): ModelLevel {
+  return Object.hasOwn(LEVELS, slug) ? LEVELS[slug]! : 'schematic';
+}
+
+type StopText = Pick<TourViewpoint, 'label' | 'caption'>;
+type StopId = TourViewpoint['id'];
+
+const SCHEMATIC_TEXT: Readonly<Record<StopId, StopText>> = {
+  masterplan: { label: 'Общий вид', caption: 'Условная расстановка корпусов на участке.' },
+  facade: { label: 'Высота', caption: 'Масштаб корпусов по этажности. Фасады условные.' },
+  courtyard: { label: 'Двор', caption: 'Условный двор: благоустройство показано для примера.' },
+  panorama: { label: 'Сверху', caption: 'Вид сверху. Двигайте время, чтобы увидеть, как меняются тени.' },
+};
+
+const PLAN_TEXT: Readonly<Record<StopId, StopText>> = {
+  masterplan: { label: 'Общий вид', caption: 'Корпуса на своих местах и на реальном рельефе. Вид с юга.' },
+  facade: { label: 'Высота', caption: 'Высота корпусов по числу этажей. Рисунок фасада приблизительный.' },
+  courtyard: { label: 'С севера', caption: 'Та же застройка с северной стороны.' },
+  panorama: { label: 'Сверху', caption: 'Север вверху. Солнце и тени рассчитаны на 21 июня для этого места.' },
+};
+
+type StopView = Omit<TourViewpoint, 'label' | 'caption'>;
+
+const SCHEMATIC_VIEWS: readonly StopView[] = [
+  { id: 'masterplan', azimuthDeg: 38, elevationDeg: 34, distanceScale: 1.38, targetYFactor: 0.25 },
+  { id: 'facade', azimuthDeg: -22, elevationDeg: 13, distanceScale: 0.78, targetYFactor: 0.35 },
+  { id: 'courtyard', azimuthDeg: 142, elevationDeg: 18, distanceScale: 0.85, targetYFactor: 0.16 },
+  { id: 'panorama', azimuthDeg: -125, elevationDeg: 44, distanceScale: 1.15, targetYFactor: 0.45 },
 ];
+
+const PLAN_VIEWS: readonly StopView[] = [
+  { id: 'masterplan', azimuthDeg: 24, elevationDeg: 33, distanceScale: 1.9, targetYFactor: 0.2 },
+  { id: 'facade', azimuthDeg: -32, elevationDeg: 13, distanceScale: 1.35, targetYFactor: 0.4 },
+  { id: 'courtyard', azimuthDeg: 162, elevationDeg: 26, distanceScale: 1.6, targetYFactor: 0.2 },
+  { id: 'panorama', azimuthDeg: 0, elevationDeg: 74, distanceScale: 2.6, targetYFactor: 0.1 },
+];
+
+function tourStops(level: ModelLevel): readonly TourViewpoint[] {
+  const [views, text] =
+    level === 'schematic' ? [SCHEMATIC_VIEWS, SCHEMATIC_TEXT] : [PLAN_VIEWS, PLAN_TEXT];
+  return views.map((view) => ({ ...view, ...text[view.id] }));
+}
 
 const MODEL_SPECS: Readonly<Record<string, ModelSpec>> = {
   'zhk-kislorod': {
@@ -604,6 +627,7 @@ export function architectureFor(slug: string): DevelopmentArchitecture | undefin
   const spec = MODEL_SPECS[slug];
   const facts = DEVELOPMENT_FACTS[slug];
   if (!spec || !facts) return undefined;
+  const level = modelLevelFor(slug);
   const [floorsMin, floorsMax] = facts.floors ?? [spec.modelFloors ?? 1, spec.modelFloors ?? 1];
   return {
     slug,
@@ -613,6 +637,7 @@ export function architectureFor(slug: string): DevelopmentArchitecture | undefin
     floorsMax,
     palette: spec.palette,
     landscape: spec.landscape,
-    tourStops: TOUR_STOPS,
+    level,
+    tourStops: tourStops(level),
   };
 }

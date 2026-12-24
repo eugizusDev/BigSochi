@@ -1,0 +1,42 @@
+{
+ "slug": "benefit-sky-breeze",
+ "level": "schematic",
+ "documents": [
+  {
+   "title": "Официальный сайт Benefit Sky Breeze",
+   "url": "https://benefit-sochi.ru/"
+  }
+ ],
+ "footprintSource": null,
+ "footprintNote": "OSM has buildings at Paseka 1 and 3 (relations 7689062, 7689068) but their membership in the project is unconfirmed, so none are used.",
+ "origin": {
+  "lat": 43.6592135,
+  "lng": 40.3214769,
+  "precisionM": 150
+ },
+ "buildings": [],
+ "facade": {
+  "base": "#8a6242",
+  "accent": "#9a938a",
+  "glass": "#3b4650",
+  "roof": "pitched",
+  "roofColor": "#2e2f33",
+  "pattern": "balcony-bands",
+  "note": "Шале в альпийском стиле: дерево, каменный цоколь, тёмные скатные крыши, 4–5 уровней на рендерах.",
+  "url": "https://benefit-sochi.ru/"
+ },
+ "features": [],
+ "facts": {
+  "buildings": 6,
+  "floorsMin": null,
+  "floorsMax": null,
+  "siteAreaHa": null,
+  "architect": null
+ },
+ "conflicts": [
+  "Адрес расходится: сайт проекта указывает Горную Олимпийскую деревню Роза Хутор, ул. Пасека, 3, наш каталог — Эстосадок, ул. Медовея, 9 (в OpenStreetMap рядом есть и такой адрес). Координата каталога — условный центр посёлка; здесь взята точка объекта OpenStreetMap «ул. Пасека, 3».",
+  "Сайт говорит о шести корпусах, но генплана нет; какие здания деревни входят в проект, не установлено.",
+  "Этажность в тексте сайта не названа."
+ ],
+ "confidence": "Location moved to Paseka 3; footprints not assigned."
+}
