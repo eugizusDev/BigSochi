@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CityMap, DevelopmentCard } from '@bigsochi/ui';
 import {
   PROPERTY_CLASS_LABEL,
@@ -10,6 +11,12 @@ import {
   type PropertyClass,
   type SochiDistrict,
 } from '@bigsochi/domain';
+import { factsFor, formatBuildings } from '../lib/developmentFacts';
+
+const DevelopmentTourModal = dynamic(
+  () => import('./developments/DevelopmentTourModal').then((m) => m.DevelopmentTourModal),
+  { ssr: false },
+);
 
 export type DevelopmentExplorerProps = {
   readonly developments: readonly DevelopmentWithDeveloper[];
@@ -34,7 +41,36 @@ export function DevelopmentExplorer({
   const [district, setDistrict] = useState<SochiDistrict | null>(null);
   const [escrowOnly, setEscrowOnly] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [tourSlug, setTourSlug] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
+
+  // Restore deep-linked 3D tour from `?tour=<slug>` on initial mount.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const initialTour = params.get('tour');
+    if (initialTour && factsFor(initialTour) && developments.some((d) => d.slug === initialTour)) {
+      setTourSlug(initialTour);
+    }
+  }, [developments]);
+
+  const openTour = useCallback((slug: string) => {
+    setTourSlug(slug);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tour', slug);
+    window.history.replaceState(null, '', url.toString());
+  }, []);
+
+  const closeTour = useCallback(() => {
+    setTourSlug(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('tour');
+    window.history.replaceState(null, '', url.toString());
+  }, []);
+
+  const activeTourDevelopment = useMemo(
+    () => (tourSlug ? developments.find((d) => d.slug === tourSlug) ?? null : null),
+    [developments, tourSlug],
+  );
 
   // Derived during render rather than mirrored into state - the filtered set is
   // a pure function of the filters, and storing it would just be a cache to
@@ -99,8 +135,10 @@ export function DevelopmentExplorer({
     <div className="dev-explorer">
       <aside className="dev-explorer__panel" aria-label="Каталог новостроек">
         <header className="dev-explorer__head">
-          <p className="brand-tag">Карта жилья</p>
-          <h1 className="dev-explorer__title brand-title">Новостройки <em>Большого Сочи</em></h1>
+          <p className="brand-tag">Карта жилья · условные 3D-модели</p>
+          <h1 className="dev-explorer__title brand-title">
+            Новостройки <em>Большого Сочи</em>
+          </h1>
           {catalogAvailable ? (
             <p className="dev-explorer__lead">
               {filtered.length} из {developments.length} объектов
@@ -181,15 +219,21 @@ export function DevelopmentExplorer({
           </p>
         ) : (
           <ul className="dev-explorer__list" role="list" ref={listRef}>
-            {filtered.map((d) => (
-              <li key={d.id} data-development-id={d.id} id={d.slug}>
-                <DevelopmentCard
-                  development={d}
-                  isActive={hoveredId === d.id}
-                  onHover={setHoveredId}
-                />
-              </li>
-            ))}
+            {filtered.map((d) => {
+              const facts = factsFor(d.slug);
+              return (
+                <li key={d.id} data-development-id={d.id} id={d.slug}>
+                  <DevelopmentCard
+                    development={d}
+                    isActive={hoveredId === d.id}
+                    onHover={setHoveredId}
+                    onSelect={facts ? openTour : undefined}
+                    onOpenTour={facts ? openTour : undefined}
+                    architectureLabel={(facts && formatBuildings(facts)) ?? undefined}
+                  />
+                </li>
+              );
+            })}
           </ul>
         )}
       </aside>
@@ -206,6 +250,10 @@ export function DevelopmentExplorer({
           fitPadding={{ top: 60, right: 60, bottom: 60, left: 60 }}
         />
       </div>
+
+      {activeTourDevelopment && (
+        <DevelopmentTourModal development={activeTourDevelopment} onClose={closeTour} />
+      )}
     </div>
   );
 }
