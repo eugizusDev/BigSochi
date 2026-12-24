@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { findArticleBySlug, findPoisBySlugs } from '@bigsochi/db';
 import type { Poi, LngLat } from '@bigsochi/domain';
 import { getDb } from '../../../lib/db';
+import { BIGSOCHI_DESTINATION_ID, BIGSOCHI_ORG_ID } from '../../../lib/ecosystem';
 import { encodeRouteState } from '../../../lib/routeUrlState';
 import { insideRegion } from '../../../lib/airway';
 import { pluralRu, POINTS, STOPS } from '../../../lib/plural';
+import { publicPageAlternates } from '../../../lib/seoMeta';
 import { absoluteUrl, SITE_URL } from '../../../lib/siteUrl';
 import { safeJsonLd } from '../../../lib/jsonLd';
 import { blogSeoFor } from '../../../lib/blogSeo';
@@ -14,7 +16,11 @@ import { coverFor, photoUrl } from '../../../lib/photography';
 import { Plate } from '../../../components/Editorial';
 import { articleWordCount } from '../../../lib/articleText';
 import type { Section } from '../../../content/articles';
-import { ArticleSections, type ResolvedPoi, type PoiResolver } from '../../../components/blog/ArticleSections';
+import {
+  ArticleSections,
+  type ResolvedPoi,
+  type PoiResolver,
+} from '../../../components/blog/ArticleSections';
 
 // No generateStaticParams on purpose: prerendering articles as static HTML (the
 // build marks such routes SSG) strips the per-request CSP nonce from their
@@ -23,7 +29,6 @@ import { ArticleSections, type ResolvedPoi, type PoiResolver } from '../../../co
 // renders per-request; an unknown slug falls through to notFound() below.
 type Props = { params: Promise<{ slug: string }> };
 
-const ORG_ID = `${SITE_URL}/#organization`;
 const BLOG_ID = `${SITE_URL}/blog#blog`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -47,9 +52,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: article.title,
     description: article.excerpt,
     keywords: [...seo.keywords],
-    // Absolute canonical (resolved via metadataBase) - the single URL a crawler
-    // should index for this article, killing any query-string duplicates.
-    alternates: { canonical },
+    // Absolute canonical (resolved via metadataBase) + Markdown twin + RSS/JSON Feeds.
+    alternates: publicPageAlternates(canonical),
     openGraph: {
       type: 'article',
       images,
@@ -75,8 +79,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 // Russian month names - consistent with the index page.
 const MONTHS = [
-  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
 ] as const;
 
 function formatDate(iso: string): string {
@@ -141,13 +155,17 @@ export default async function ArticlePage({ params }: Props) {
   const poiResolver = await buildPoiResolver(sections);
 
   const seo = blogSeoFor(slug);
-  const stops = sections.flatMap(s => s.kind === 'itinerary' ? s.stops : []);
+  const stops = sections.flatMap((s) => (s.kind === 'itinerary' ? s.stops : []));
   const totalStops = stops.length;
-  const located = stops.flatMap(s => {
-    const point = s.poiSlug && poiResolver?.get(s.poiSlug)?.point;
-    return point ? [{ point, label: s.title }] : [];
-  }).slice(0, 10);
-  const lngLatWaypoints = located.map(s => s.point);
+  const located = stops
+    .flatMap((s) => {
+      const resolved = s.poiSlug ? poiResolver?.get(s.poiSlug) : undefined;
+      return resolved
+        ? [{ point: resolved.point, elevationM: resolved.elevationM, label: s.title }]
+        : [];
+    })
+    .slice(0, 10);
+  const lngLatWaypoints = located.map((s) => s.point);
   const canFly = located.length > 1 && lngLatWaypoints.every(insideRegion);
   const mode = ['Маршруты', 'Природа'].includes(seo.section) ? 'car' : 'foot';
   const query = new URLSearchParams(encodeRouteState({ points: lngLatWaypoints, mode }));
@@ -164,14 +182,22 @@ export default async function ArticlePage({ params }: Props) {
   const modified =
     article.updatedAt instanceof Date ? article.updatedAt.toISOString() : article.publishedAt;
 
-  // A @graph of three linked entities rather than three separate <script> tags:
-  //   Article       - the rich-result payload (author/publisher/dates/word count)
-  //   BreadcrumbList - the Главная > Блог > title trail Google renders in SERPs
-  // The Article carries a Speakable block (voice/AI-answer eligibility) and an
-  // `about` node tying it to the Sochi destination entity, plus `isPartOf` the
-  // Blog and `publisher`/`author` referencing the sitewide Organization @id so
-  // the crawler folds them into one knowledge-graph node instead of inventing a
-  // new org per article.
+  // Linked entity @graph:
+  //   Article        - rich-result payload + Speakable + GEO `mentions` Places
+  //                    carrying real WGS-84 coordinates and elevation meters
+  //   BreadcrumbList - Главная > Журнал > title trail
+  const mentionedPlaces = located.map((stop) => ({
+    '@type': 'Place',
+    name: stop.label,
+    containedInPlace: { '@id': BIGSOCHI_DESTINATION_ID },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: stop.point.lat,
+      longitude: stop.point.lng,
+      ...(stop.elevationM !== null ? { elevation: `${Math.round(stop.elevationM)} m` } : {}),
+    },
+  }));
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -187,12 +213,13 @@ export default async function ArticlePage({ params }: Props) {
         timeRequired: `PT${article.readingMinutes}M`,
         articleSection: seo.section,
         keywords: seo.keywords.join(', '),
-        author: { '@type': 'Organization', '@id': ORG_ID, name: 'BigSochi' },
-        publisher: { '@id': ORG_ID },
+        author: { '@type': 'Organization', '@id': BIGSOCHI_ORG_ID, name: 'BigSochi' },
+        publisher: { '@id': BIGSOCHI_ORG_ID },
         mainEntityOfPage: { '@type': 'WebPage', '@id': url },
         isPartOf: { '@type': 'Blog', '@id': BLOG_ID, name: 'Журнал BigSochi' },
         image: absoluteUrl(photoUrl(coverFor(slug))),
-        about: [{ '@type': 'TouristDestination', name: 'Большой Сочи' }],
+        about: [{ '@id': BIGSOCHI_DESTINATION_ID }],
+        ...(mentionedPlaces.length > 0 ? { mentions: mentionedPlaces } : {}),
         speakable: {
           '@type': 'SpeakableSpecification',
           cssSelector: ['.article__title', '.article__excerpt'],
@@ -233,13 +260,21 @@ export default async function ArticlePage({ params }: Props) {
           <nav className="crumbs" aria-label="Хлебные крошки">
             <ol className="crumbs__list">
               <li className="crumbs__item">
-                <Link href="/" className="crumbs__link">Главная</Link>
+                <Link href="/" className="crumbs__link">
+                  Главная
+                </Link>
               </li>
-              <li className="crumbs__item" aria-hidden="true">/</li>
+              <li className="crumbs__item" aria-hidden="true">
+                /
+              </li>
               <li className="crumbs__item">
-                <Link href="/blog" className="crumbs__link">Журнал</Link>
+                <Link href="/blog" className="crumbs__link">
+                  Журнал
+                </Link>
               </li>
-              <li className="crumbs__item" aria-hidden="true">/</li>
+              <li className="crumbs__item" aria-hidden="true">
+                /
+              </li>
               {/* The current crumb is the ARTICLE TITLE, matching position 3 of
                   the BreadcrumbList JSON-LD. Google strips the breadcrumb rich
                   result when the visible trail and the structured trail
@@ -266,17 +301,27 @@ export default async function ArticlePage({ params }: Props) {
 
           <h1 className="article__title">{article.title}</h1>
           <p className="article__excerpt">{article.excerpt}</p>
-          {canFly && <div className="journal-links">
-            <a href={plannerHref}>На карте · {located.length} {pluralRu(located.length, POINTS)}</a>
-            <a href={`/polet/?${query}`}>Пролететь с беркутом &rarr;</a>
-          </div>}
+          {canFly && (
+            <div className="journal-links">
+              <a href={plannerHref}>
+                На карте · {located.length} {pluralRu(located.length, POINTS)}
+              </a>
+              <a href={`/polet/?${query}`}>Пролететь с беркутом &rarr;</a>
+            </div>
+          )}
           <Plate photo={coverFor(slug)} />
         </header>
 
-        {outline.length >= 2 && <details className="journal-outline">
-          <summary>Содержание</summary>
-          {outline.map(o => <a href={`#part-${o.i}`} key={o.i}>{o.title}</a>)}
-        </details>}
+        {outline.length >= 2 && (
+          <details className="journal-outline">
+            <summary>Содержание</summary>
+            {outline.map((o) => (
+              <a href={`#part-${o.i}`} key={o.i}>
+                {o.title}
+              </a>
+            ))}
+          </details>
+        )}
         <div className="article__body">
           <ArticleSections sections={sections} poiResolver={poiResolver} />
         </div>
@@ -297,8 +342,7 @@ export default async function ArticlePage({ params }: Props) {
             // Say what was dropped rather than quietly shipping a shorter route.
             <p className="article__plan-cta-note">
               В планировщик переносятся {lngLatWaypoints.length} из {totalStops}{' '}
-              {pluralRu(totalStops, STOPS)} — у остальных пока нет однозначной
-              точки в каталоге.
+              {pluralRu(totalStops, STOPS)} — у остальных пока нет однозначной точки в каталоге.
             </p>
           )}
         </aside>

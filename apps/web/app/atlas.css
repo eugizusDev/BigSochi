@@ -309,6 +309,35 @@
 .feat-data { padding: 0; border: 0; }
 .feat-data__title, .photo-credits .brand-title, .photo-credits li, .rb-row { scroll-margin-top: calc(var(--header-h) + 24px); }
 .feat-source { box-shadow: none; border: var(--rule-top); background: var(--snow); }
+.feat-faq { margin-block: var(--space-section); }
+.feat-faq__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 5vw;
+  margin-top: 24px;
+}
+.feat-faq__item {
+  border-top: var(--rule-top);
+  padding: clamp(20px, 2vw, 32px) 0;
+}
+.feat-faq__question {
+  margin: 0 0 10px;
+  font: 510 clamp(19px, 1.55vw, 26px)/1.25 var(--font-text);
+  letter-spacing: -.032em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.feat-faq__answer {
+  margin: 0;
+  max-width: 64ch;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--stone);
+  text-wrap: pretty;
+}
+@media (max-width: 840px) {
+  .feat-faq__list { grid-template-columns: minmax(0, 1fr); }
+}
 .photo-credits { margin-block: var(--space-section); }
 .photo-credits .brand-title { font-size: clamp(36px, 4vw, 70px); }
 .photo-credits p { color: var(--stone); max-width: 60ch; }

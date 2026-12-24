@@ -22,6 +22,7 @@ SHARED = ROOT / "infra/shared"
 PUBLIC = ROOT / "apps/web/public"
 TILES = ROOT / "services/tiles/data"
 SITE = "https://sochi.domavoice.ru"
+INDEXNOW_KEY = "7b4e9c2a1d8f4063a5c1e9d2b704f836"
 HTTP = build_opener(ProxyHandler({}))
 
 
@@ -84,7 +85,7 @@ def catalog_tracks(dest: Path, component: str, engine: str) -> None:
     print(f"Catalogue tracks: {len(lines)}")
 
 
-def snapshot(dest: Path, engine: str) -> None:
+def snapshot(dest: Path, engine: str, postgres_container: str = "bigsochi-postgres-1") -> None:
     sitemap = fetch("/sitemap.xml")
     for location in ElementTree.fromstring(sitemap).findall(".//{*}loc"):
         path = urlparse(location.text).path or "/"
@@ -101,9 +102,18 @@ def snapshot(dest: Path, engine: str) -> None:
             catalog_tracks(dest, component, engine)
         save(dest / "pages" / f"{name}.html", html)
         save(dest / "pages" / f"{name}.rsc", component)
+        md_path = "/index.md" if path in ("", "/") else f"{path}.md"
+        markdown = fetch(md_path)
+        if not markdown.startswith("---\n"):
+            raise ValueError(f"Failed to render Markdown twin {md_path}")
+        save(dest / "pages" / f"{name}.md", markdown)
     save(dest / "sitemap.xml", sitemap.replace("</urlset>", f"<url><loc>{SITE}/polet/</loc></url></urlset>"))
-    for filename in ("llms.txt", "robots.txt"):
+    llms_txt = fetch("/llms.txt")
+    save(dest / "llms.txt", llms_txt)
+    save(dest / ".well-known/llms.txt", llms_txt)
+    for filename in ("llms-full.txt", "feed.xml", "feed.json", "robots.txt"):
         save(dest / filename, fetch("/" + filename))
+    save(dest / f"{INDEXNOW_KEY}.txt", INDEXNOW_KEY)
     for name in ("pois", "developments"):
         save(dest / "atlas" / (name + ".json"), fetch("/api/" + name))
     # Export an explicit allowlist. Do not copy drafts, admin accounts, or SQL backups.
@@ -113,7 +123,7 @@ def snapshot(dest: Path, engine: str) -> None:
         UNION ALL
         SELECT id::text, name, kind::text, st_x(geom), st_y(geom), 'place', 'standard', null FROM place
     ) t"""
-    data = subprocess.check_output(["docker", "exec", "bigsochi-postgres-1", "psql", "-XAt",
+    data = subprocess.check_output(["docker", "exec", postgres_container, "psql", "-XAt",
                                     "-U", "bigsochi", "-d", "bigsochi", "-c", sql])
     places = json.loads(data)
     save(dest / "atlas/search.json", json.dumps(places, ensure_ascii=False, separators=(",", ":")))
@@ -250,6 +260,7 @@ def main() -> None:
     parser.add_argument("--java", default="java", help="Path to JDK 17+ java executable")
     parser.add_argument("--local-port", type=int, help="Use a local Next build instead of Docker")
     parser.add_argument("--graphhopper-url", default="http://127.0.0.1:8989", help="Same graph as the Next build")
+    parser.add_argument("--postgres-container", default="bigsochi-postgres-1", help="Docker container running bigsochi Postgres")
     parser.add_argument("--skip", nargs="*", choices=["graph", "pages", "assets", "game", "package"], default=[])
     args = parser.parse_args()
     if args.local_port:
@@ -261,7 +272,7 @@ def main() -> None:
     for network in (dest / "atlas").glob("*.net"):
         connected_roads(network)
     if "pages" not in args.skip:
-        snapshot(dest, args.graphhopper_url)
+        snapshot(dest, args.graphhopper_url, args.postgres_container)
     if "assets" not in args.skip:
         assets(dest, bool(args.local_port))
     favicon(dest)

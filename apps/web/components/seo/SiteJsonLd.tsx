@@ -1,47 +1,100 @@
-import { SITE_URL } from '../../lib/siteUrl';
+import {
+  BIGSOCHI_DESTINATION_ID,
+  BIGSOCHI_ORG_ID,
+  BIGSOCHI_WEBSITE_ID,
+  DOMAVOICE_BRAND_URL,
+  DOMAVOICE_PRO_PORTAL_ID,
+  DOMAVOICE_PRO_URL,
+  PARENT_ORG_ID,
+} from '../../lib/ecosystem';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { SITE_URL, absoluteUrl } from '../../lib/siteUrl';
 
-// Sitewide structured data, rendered once in the public layout. Two graphs:
-//
-//   Organization - the ENTITY the whole site is about. This is what a search
-//     engine (and an AI answer engine) resolves "BigSochi" to. Giving it a
-//     stable @id that other JSON-LD blocks reference (article publisher, place
-//     provider) is what lets the crawler build a single knowledge-graph node
-//     instead of treating every page's publisher as a new unknown org.
-//
-//   WebSite - carries the SearchAction (sitelinks search box eligibility) and
-//     names the site in the language it serves. inLanguage ru is a real signal
-//     for a Russian-market site whose primary engine is Yandex.
-//
-// Both use @id anchors on SITE_URL so cross-references are unambiguous.
 export function SiteJsonLd() {
-  const orgId = `${SITE_URL}/#organization`;
-  const siteId = `${SITE_URL}/#website`;
-
   const graph = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'Organization',
-        '@id': orgId,
-        name: 'BigSochi',
-        url: SITE_URL,
+        '@id': PARENT_ORG_ID,
+        name: 'Домавойс',
+        alternateName: 'DomaVoice',
+        url: DOMAVOICE_BRAND_URL,
         description:
-          'Интерактивная карта и планировщик маршрутов по Большому Сочи: маршруты с учётом рельефа, профили высот и каталог проверенных мест от моря до вершин.',
-        // The destination the org is about - a strong geographic entity signal
-        // that ties every page to the Sochi place node in the knowledge graph.
+          'Цифровой паспорт квартиры и дома, справочники приёмки новостроек по 214-ФЗ и региональные геоинформационные сервисы экосистемы Домавойс.',
+        subOrganization: [
+          { '@id': BIGSOCHI_ORG_ID },
+          {
+            '@type': 'Organization',
+            '@id': DOMAVOICE_PRO_PORTAL_ID,
+            name: 'Домавойс Про',
+            alternateName: 'DomaVoice Pro',
+            url: DOMAVOICE_PRO_URL,
+          },
+        ],
+      },
+      {
+        '@type': 'Organization',
+        '@id': BIGSOCHI_ORG_ID,
+        name: 'BigSochi',
+        alternateName: 'Домавойс Сочи',
+        url: SITE_URL,
+        parentOrganization: { '@id': PARENT_ORG_ID },
+        logo: {
+          '@type': 'ImageObject',
+          url: absoluteUrl('/brand/v1/icon-512.png'),
+          width: 512,
+          height: 512,
+        },
+        description:
+          'Интерактивная карта и планировщик маршрутов по Большому Сочи: 3D-рельеф, тени гор, профили высот, полевой журнал, каталог проверенных мест и слой новостроек по 214-ФЗ.',
         areaServed: {
           '@type': 'AdministrativeArea',
           name: 'Большой Сочи',
+          containedInPlace: {
+            '@type': 'AdministrativeArea',
+            name: 'Краснодарский край, Россия',
+          },
+          geo: {
+            '@type': 'GeoShape',
+            box: '43.3 38.9 44.1 40.4',
+          },
         },
+        knowsAbout: [
+          'Маршруты Большого Сочи с набором высоты и расчётом солнечных теней',
+          'Красная Поляна и Роза Хутор',
+          'Федеральная территория Сириус и Олимпийский парк',
+          'Водопады, пещеры и смотровые площадки Западного Кавказа',
+          'Новостройки Сочи и продажи по 214-ФЗ с эскроу-счетами',
+        ],
+      },
+      {
+        '@type': 'TouristDestination',
+        '@id': BIGSOCHI_DESTINATION_ID,
+        name: 'Большой Сочи',
+        description:
+          'Курортный и горный регион протяжённостью более 100 км вдоль Чёрного моря до вершин Западного Кавказа: Центральный Сочи, Хоста, Мацеста, Адлер, Сириус, Дагомыс, Лазаревское и Красная Поляна.',
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: 43.58548,
+          longitude: 39.72311,
+        },
+        touristType: [
+          'Пеший туризм и горный треккинг',
+          'Пляжный и семейный отдых',
+          'Горнолыжный спорт',
+          'Автомобильные и велосипедные путешествия',
+        ],
       },
       {
         '@type': 'WebSite',
-        '@id': siteId,
+        '@id': BIGSOCHI_WEBSITE_ID,
         url: SITE_URL,
         name: 'BigSochi',
+        alternateName: 'BigSochi — путеводитель по Большому Сочи',
         inLanguage: 'ru-RU',
-        publisher: { '@id': orgId },
+        publisher: { '@id': BIGSOCHI_ORG_ID },
+        about: { '@id': BIGSOCHI_DESTINATION_ID },
         potentialAction: {
           '@type': 'SearchAction',
           target: {
@@ -57,8 +110,6 @@ export function SiteJsonLd() {
   return (
     <script
       type="application/ld+json"
-      // safeJsonLd guards the </script> break-out; the content is our own
-      // static copy, no user data.
       dangerouslySetInnerHTML={{ __html: safeJsonLd(graph) }}
     />
   );

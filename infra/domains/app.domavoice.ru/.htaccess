@@ -1,0 +1,21 @@
+AddDefaultCharset UTF-8
+
+# Enforce strict search/AI deindexing across the entire authenticated client app
+# even if external links point directly to an app route.
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Cache-Control "private, no-store"
+</IfModule>
+
+<Files "llms.txt">
+  ForceType text/plain
+  <IfModule mod_headers.c>
+    Header always set Cache-Control "public, max-age=3600"
+  </IfModule>
+</Files>
+
+RewriteEngine On
+RewriteRule ^\.well-known/llms\.txt$ /llms.txt [L]

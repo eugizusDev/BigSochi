@@ -10,10 +10,17 @@ import type { Poi, PoiCategory } from '@bigsochi/domain';
 import { Plate } from '../../../components/Editorial';
 import { categoryPhoto, photoUrl } from '../../../lib/photography';
 import { getDb } from '../../../lib/db';
+import {
+  BIGSOCHI_DESTINATION_ID,
+  BIGSOCHI_ORG_ID,
+  BIGSOCHI_WEBSITE_ID,
+} from '../../../lib/ecosystem';
+import { safeJsonLd } from '../../../lib/jsonLd';
 import { getCategoryEntry } from '../../../lib/placeCategories';
 import { routeHeadline } from '../../../lib/routeEditorial';
 import { pluralRu, PLACES } from '../../../lib/plural';
-import { absoluteUrl } from '../../../lib/siteUrl';
+import { publicPageAlternates } from '../../../lib/seoMeta';
+import { SITE_URL, absoluteUrl } from '../../../lib/siteUrl';
 import { PlacesList } from '../../../components/places/PlacesList';
 
 // Rendered per-request via the global force-dynamic in app/layout.tsx (the nonce
@@ -100,40 +107,48 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const count = await loadCount(entry.category);
+  const description = entry.copy.metaDescription(count);
+  const image = photoUrl(categoryPhoto(category));
+
   return {
     title: `${entry.copy.h1}${count > 0 ? ` (${count.toLocaleString('ru-RU')})` : ''}`,
-    description: entry.copy.metaDescription(count),
-    alternates: { canonical: `/places/${entry.slug}` },
+    description,
+    alternates: publicPageAlternates(`/places/${entry.slug}`),
     openGraph: {
       title: entry.copy.h1,
-      images: [photoUrl(categoryPhoto(category))],
-      description: entry.copy.metaDescription(count),
+      images: [image],
+      description,
       url: `/places/${entry.slug}`,
+      siteName: 'BigSochi',
+      locale: 'ru_RU',
       type: 'website',
     },
+    twitter: {
+      card: 'summary_large_image',
+      title: entry.copy.h1,
+      description,
+      images: [image],
+    },
   };
-}
-
-// Serialise structured data safely: JSON.stringify escapes all special chars;
-// the replace below closes the </script> injection hole that survives JSON.
-function safeJsonLd(value: unknown): string {
-  return JSON.stringify(value).replace(/<\/script>/gi, '<\\/script>');
 }
 
 function buildJsonLd(
   category: PoiCategory,
   label: string,
+  intro: string,
   pois: readonly Poi[],
   count: number,
 ): Record<string, unknown> {
-  // schema.org ItemList of TouristAttraction gives AI search engines a
-  // structured citation surface without requiring a proprietary API.
+  // schema.org CollectionPage + ItemList of TouristAttraction + BreadcrumbList
+  // gives AI search & answer engines a structured citation surface without
+  // requiring a proprietary API.
   //
   // NO per-POI `url`: /places/<category>/<slug> detail pages do not exist yet
   // (tracked as item 9 in docs/design/IMPLEMENTATION-STATUS.md). Emitting them
   // anyway would hand crawlers a list of 404s and cost trust on the exact
-  // surface this markup exists to win. `elevation` is included instead - it is
-  // real data we hold, and it is the differentiator worth being cited for.
+  // surface this markup exists to win. `elevation` and `containedInPlace` are
+  // included instead - real data we hold, worth being cited for.
+  const catUrl = absoluteUrl(`/places/${category}`);
   const items = pois.map((poi, index) => ({
     '@type': 'ListItem',
     position: index + 1,
@@ -141,6 +156,7 @@ function buildJsonLd(
       '@type': 'TouristAttraction',
       name: poi.name,
       ...(poi.description !== null && { description: poi.description }),
+      containedInPlace: { '@id': BIGSOCHI_DESTINATION_ID },
       geo: {
         '@type': 'GeoCoordinates',
         // GeoJSON coordinates are [lng, lat]; schema.org GeoCoordinates is lat then lng.
@@ -153,12 +169,42 @@ function buildJsonLd(
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    url: absoluteUrl(`/places/${category}`),
-    name: label,
-    description: `Каталог: ${count} объектов категории "${label}" в Большом Сочи`,
-    numberOfItems: count,
-    itemListElement: items,
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${catUrl}#page`,
+        url: catUrl,
+        name: label,
+        description: intro,
+        inLanguage: 'ru-RU',
+        isPartOf: { '@id': BIGSOCHI_WEBSITE_ID },
+        about: { '@id': BIGSOCHI_DESTINATION_ID },
+        publisher: { '@id': BIGSOCHI_ORG_ID },
+        mainEntity: { '@id': `${catUrl}#list` },
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['.brand-title', '.places-cat__intro'],
+        },
+      },
+      {
+        '@type': 'ItemList',
+        '@id': `${catUrl}#list`,
+        url: catUrl,
+        name: label,
+        description: `Каталог: ${count} объектов категории "${label}" в Большом Сочи`,
+        numberOfItems: count,
+        itemListElement: items,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${catUrl}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Главная', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Места', item: absoluteUrl('/places') },
+          { '@type': 'ListItem', position: 3, name: label, item: catUrl },
+        ],
+      },
+    ],
   };
 }
 
@@ -182,7 +228,13 @@ export default async function CategoryPage({ params }: Props) {
   const linkedRoutesByPoi = await loadLinkedRoutes(pois);
 
   const pageSize = 60;
-  const jsonLd = buildJsonLd(entry.category, entry.copy.h1, pois.slice(0, pageSize), count);
+  const jsonLd = buildJsonLd(
+    entry.category,
+    entry.copy.h1,
+    entry.copy.intro,
+    pois.slice(0, pageSize),
+    count,
+  );
 
   return (
     <main className="page places-cat">
@@ -194,7 +246,9 @@ export default async function CategoryPage({ params }: Props) {
 
       <header className="atlas-spread">
         <div>
-          <a className="brand-tag atlas-back" href="/places">← Все места</a>
+          <a className="brand-tag atlas-back" href="/places">
+            ← Все места
+          </a>
           <h1 className="brand-title">{entry.copy.h1}</h1>
           <p className="places-cat__intro">{entry.copy.intro}</p>
           {count > 0 && (
@@ -216,13 +270,13 @@ export default async function CategoryPage({ params }: Props) {
         // This h2 is structural, not decorative: PoiCard titles are <h3>, so
         // without a level-2 above them the outline jumps h1 -> h3 on every card.
         <section aria-labelledby="places-list-heading">
-          <h2 id="places-list-heading" className="sr-only">Места в категории</h2>
+          <h2 id="places-list-heading" className="sr-only">
+            Места в категории
+          </h2>
           <PlacesList pois={pois} pageSize={pageSize} linkedRoutesByPoi={linkedRoutesByPoi} />
         </section>
       ) : !unavailable ? (
-        <p className="places-cat__empty">
-          В этой категории пока нет опубликованных объектов.
-        </p>
+        <p className="places-cat__empty">В этой категории пока нет опубликованных объектов.</p>
       ) : null}
     </main>
   );

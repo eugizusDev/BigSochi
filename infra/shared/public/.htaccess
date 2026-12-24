@@ -1,7 +1,40 @@
 DirectoryIndex index.php index.html
+AddDefaultCharset UTF-8
+
+<IfModule mod_mime.c>
+  AddType text/markdown .md
+  AddType application/rss+xml .rss
+</IfModule>
+
+<Files "feed.xml">
+  ForceType application/rss+xml
+  <IfModule mod_headers.c>
+    Header set X-Robots-Tag "noindex, follow"
+    Header set Cache-Control "public, max-age=3600"
+  </IfModule>
+</Files>
+
+<Files "feed.json">
+  ForceType application/feed+json
+  <IfModule mod_headers.c>
+    Header set X-Robots-Tag "noindex, follow"
+    Header set Cache-Control "public, max-age=3600"
+  </IfModule>
+</Files>
+
+<FilesMatch "^llms(-full)?\.txt$">
+  ForceType text/plain
+  <IfModule mod_headers.c>
+    Header set X-Robots-Tag "noindex, follow"
+    Header set Cache-Control "public, max-age=3600"
+  </IfModule>
+</FilesMatch>
+
 RewriteEngine On
 RewriteRule ^(atlas|pages)(/|$) - [F,L]
 RewriteRule ^sochi-[a-zA-Z0-9_-]+\.zip$ - [F,L]
+RewriteRule ^rss\.xml$ /feed.xml [R=308,L]
+RewriteRule ^\.well-known/llms\.txt$ /llms.txt [L]
 RewriteRule ^$ index.php [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

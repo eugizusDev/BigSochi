@@ -5,8 +5,16 @@ import { poiTone } from '@bigsochi/ui/poiVisual';
 import { Panorama } from '../../components/Editorial';
 import { categoryPhoto, photoUrl } from '../../lib/photography';
 import { getDb } from '../../lib/db';
+import {
+  BIGSOCHI_DESTINATION_ID,
+  BIGSOCHI_ORG_ID,
+  BIGSOCHI_WEBSITE_ID,
+} from '../../lib/ecosystem';
+import { safeJsonLd } from '../../lib/jsonLd';
 import { CATEGORY_ENTRIES, collectionNames } from '../../lib/placeCategories';
 import { pluralRu, PLACES } from '../../lib/plural';
+import { publicPageAlternates } from '../../lib/seoMeta';
+import { SITE_URL, absoluteUrl } from '../../lib/siteUrl';
 
 // Rendered per-request via the global force-dynamic in app/layout.tsx (the nonce
 // CSP forbids static output). Every figure here is a live catalogue count, so
@@ -21,12 +29,28 @@ export async function generateMetadata(): Promise<Metadata> {
     total > 0
       ? `${total.toLocaleString('ru-RU')} ${pluralRu(total, PLACES)}`
       : 'Каталог мест';
+  const description = `${scale} Большого Сочи: водопады, пещеры, смотровые площадки, рестораны и музеи. Выберите категорию и исследуйте регион с координатами и профилями высот.`;
 
   return {
     // Bare title - layout template appends " - BigSochi".
     title: 'Места Большого Сочи — каталог по категориям',
-    description: `${scale} Большого Сочи: водопады, пещеры, смотровые площадки, рестораны и музеи. Выберите категорию и исследуйте регион с координатами и профилями высот.`,
-    alternates: { canonical: '/places' },
+    description,
+    alternates: publicPageAlternates('/places'),
+    openGraph: {
+      type: 'website',
+      siteName: 'BigSochi',
+      locale: 'ru_RU',
+      url: '/places',
+      title: 'Места Большого Сочи — каталог по категориям',
+      description,
+      images: [photoUrl('beach')],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'Места Большого Сочи — каталог по категориям',
+      description,
+      images: [photoUrl('beach')],
+    },
   };
 }
 
@@ -75,74 +99,125 @@ export default async function PlacesIndexPage() {
   const visible = CATEGORY_ENTRIES.filter((e) => (counts.get(e.category) ?? 0) > 0);
   const totalPois = [...counts.values()].reduce((s, n) => s + n, 0);
   const dbUnavailable = counts.size === 0;
+  const shownCategories = dbUnavailable ? CATEGORY_ENTRIES : visible;
+
+  const placesUrl = absoluteUrl('/places');
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${placesUrl}#page`,
+        url: placesUrl,
+        name: 'Места Большого Сочи — каталог по категориям',
+        inLanguage: 'ru-RU',
+        isPartOf: { '@id': BIGSOCHI_WEBSITE_ID },
+        about: { '@id': BIGSOCHI_DESTINATION_ID },
+        publisher: { '@id': BIGSOCHI_ORG_ID },
+        mainEntity: {
+          '@type': 'ItemList',
+          '@id': `${placesUrl}#categories`,
+          numberOfItems: shownCategories.length,
+          itemListElement: shownCategories.map((entry, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: entry.copy.h1,
+            url: absoluteUrl(`/places/${entry.slug}`),
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${placesUrl}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Главная', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Места', item: placesUrl },
+        ],
+      },
+    ],
+  };
 
   return (
-    <main className="page places-index">
-      <Panorama section="Каталог мест" photo="beach" title={<>Места <em>Большого Сочи</em></>}>
-        {dbUnavailable ? (
-          <p className="places-index__lead places-index__lead--warn">
-            Каталог временно недоступен - данные о количестве мест не загружены.
-            Выберите категорию, чтобы посмотреть содержимое.
-          </p>
-        ) : (
-          <p>
-            {totalPois.toLocaleString('ru-RU')} {pluralRu(totalPois, PLACES)} в каталоге · {visible.length} категорий.
-            От пляжей у порта до троп Кавказа.
-          </p>
-        )}
-      </Panorama>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+      />
+      <main className="page places-index">
+        <Panorama section="Каталог мест" photo="beach" title={<>Места <em>Большого Сочи</em></>}>
+          {dbUnavailable ? (
+            <p className="places-index__lead places-index__lead--warn">
+              Каталог временно недоступен - данные о количестве мест не загружены. Выберите
+              категорию, чтобы посмотреть содержимое.
+            </p>
+          ) : (
+            <p>
+              {totalPois.toLocaleString('ru-RU')} {pluralRu(totalPois, PLACES)} в каталоге ·{' '}
+              {visible.length} категорий. От пляжей у порта до троп Кавказа.
+            </p>
+          )}
+        </Panorama>
 
-      <ul className="places-index__grid" role="list">
-        {(dbUnavailable ? CATEGORY_ENTRIES : visible).map((entry) => {
-          const count = counts.get(entry.category) ?? 0;
-          const tone = poiTone(entry.category);
-          const color = TONE_COLOR[tone] ?? TONE_COLOR['built'];
-          const icon = CATEGORY_ICON[entry.category] ?? CATEGORY_ICON['other'];
-          const label = collectionNames[entry.category];
+        <ul className="places-index__grid" role="list">
+          {shownCategories.map((entry) => {
+            const count = counts.get(entry.category) ?? 0;
+            const tone = poiTone(entry.category);
+            const color = TONE_COLOR[tone] ?? TONE_COLOR['built'];
+            const icon = CATEGORY_ICON[entry.category] ?? CATEGORY_ICON['other'];
+            const label = collectionNames[entry.category];
 
-          return (
-            <li key={entry.slug}>
-              <Link
-                href={`/places/${entry.slug}`}
-                prefetch={false}
-                className="places-tile"
-                style={{ '--places-tone': color } as React.CSSProperties}
-                aria-label={`${label} — ${count > 0 ? `${count.toLocaleString('ru-RU')} ${pluralRu(count, PLACES)}` : 'смотреть'}`}
-              >
-                <span className="tile-photo">
-                  <img width="160" height="120" loading="lazy" src={photoUrl(categoryPhoto(entry.slug), true)} alt="" />
-                </span>
-                <span className="places-tile__icon" aria-hidden="true">
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="22"
-                    height="22"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d={icon} />
-                  </svg>
-                </span>
-
-                <span className="places-tile__body">
-                  <span className="places-tile__label">{label}</span>
-                  <span className="places-tile__intro">{entry.copy.h1}</span>
-                </span>
-
-                {count > 0 && (
-                  <span className="places-tile__count" aria-hidden="true">
-                    {count.toLocaleString('ru-RU')}
+            return (
+              <li key={entry.slug}>
+                <Link
+                  href={`/places/${entry.slug}`}
+                  prefetch={false}
+                  className="places-tile"
+                  style={{ '--places-tone': color } as React.CSSProperties}
+                  aria-label={`${label} — ${count > 0 ? `${count.toLocaleString('ru-RU')} ${pluralRu(count, PLACES)}` : 'смотреть'}`}
+                >
+                  <span className="tile-photo">
+                    <img
+                      width="160"
+                      height="120"
+                      loading="lazy"
+                      src={photoUrl(categoryPhoto(entry.slug), true)}
+                      alt=""
+                    />
                   </span>
-                )}
-                <span className="tile-arrow" aria-hidden="true">↗</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </main>
+                  <span className="places-tile__icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="22"
+                      height="22"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d={icon} />
+                    </svg>
+                  </span>
+
+                  <span className="places-tile__body">
+                    <span className="places-tile__label">{label}</span>
+                    <span className="places-tile__intro">{entry.copy.h1}</span>
+                  </span>
+
+                  {count > 0 && (
+                    <span className="places-tile__count" aria-hidden="true">
+                      {count.toLocaleString('ru-RU')}
+                    </span>
+                  )}
+                  <span className="tile-arrow" aria-hidden="true">
+                    ↗
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </main>
+    </>
   );
 }

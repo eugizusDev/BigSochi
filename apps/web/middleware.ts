@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { BASEMAP_ORIGINS } from '@bigsochi/domain';
 import { SESSION_COOKIE, verifySessionToken } from './lib/auth';
+import { INDEXNOW_KEY } from './lib/ecosystem';
+import {
+  buildHtmlDiscoveryLinks,
+  matchMarkdownTwinRequest,
+  matchPublicHtmlRoute,
+  prefersMarkdown,
+  resolveCategoryAliasRedirect,
+} from './lib/machine/negotiation';
 
 // CSP lives here, not in next.config headers(), for two reasons:
 //
@@ -67,7 +75,41 @@ function resolveTilesOrigin(): string {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Admin guard. Everything under /admin except the login page requires a valid
+  // 0. IndexNow verification key file (`/<INDEXNOW_KEY>.txt`) for Yandex & Bing/ChatGPT Search.
+  if (pathname === `/${INDEXNOW_KEY}.txt`) {
+    return new NextResponse(INDEXNOW_KEY, {
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'public, max-age=86400',
+        'x-robots-tag': 'noindex',
+      },
+    });
+  }
+
+  // 1. Standard well-known alias for llms.txt crawlers.
+  if (pathname === '/.well-known/llms.txt') {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = '/llms.txt';
+    return NextResponse.rewrite(rewriteUrl);
+  }
+
+  // 2. Canonicalize Russian category slug aliases (/places/vodopady -> /places/waterfall).
+  const aliasTarget = resolveCategoryAliasRedirect(pathname);
+  if (aliasTarget) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = aliasTarget;
+    return NextResponse.redirect(redirectUrl, 308);
+  }
+
+  // 3. Direct Markdown twin requests (/index.md, /routes.md, /blog/<slug>.md, ...).
+  const directMd = matchMarkdownTwinRequest(pathname);
+  if (directMd) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = `/machine/md/${directMd.internalSegments.join('/')}`;
+    return NextResponse.rewrite(rewriteUrl);
+  }
+
+  // 4. Admin guard. Everything under /admin except the login page requires a valid
   // signed session. This is checked BEFORE the CSP work so an unauthenticated
   // request is redirected without ever rendering a protected page. The server
   // actions behind these pages re-check independently (requireAdmin) - a gate in
@@ -80,6 +122,17 @@ export async function middleware(request: NextRequest) {
       url.search = pathname === '/admin' ? '' : `?from=${encodeURIComponent(pathname)}`;
       return NextResponse.redirect(url);
     }
+  }
+
+  // 5. Agentic HTTP Content Negotiation (`Accept: text/markdown`).
+  // Never intercept React Server Component flight requests (`RSC: 1` or `?_rsc=`).
+  const isRscRequest =
+    request.headers.get('rsc') === '1' || request.nextUrl.searchParams.has('_rsc');
+  const publicTwin = matchPublicHtmlRoute(pathname);
+  if (publicTwin && !isRscRequest && prefersMarkdown(request.headers.get('accept'))) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = `/machine/md/${publicTwin.internalSegments.join('/')}`;
+    return NextResponse.rewrite(rewriteUrl);
   }
 
   const nonce = crypto.randomUUID();
@@ -97,6 +150,16 @@ export async function middleware(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
+
+  // Advertise machine-readable twins, llms.txt, and syndication feeds on public
+  // HTML surfaces, and mark `Accept` in `Vary` so caches separate HTML vs Markdown.
+  if (publicTwin) {
+    response.headers.append('Vary', 'Accept');
+    if (!isRscRequest) {
+      response.headers.set('Link', buildHtmlDiscoveryLinks(publicTwin.markdownPath));
+    }
+  }
+
   return response;
 }
 

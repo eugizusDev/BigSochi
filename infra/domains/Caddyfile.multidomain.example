@@ -1,0 +1,104 @@
+# DomaVoice 4-Domain Production Caddyfile Reference
+# Domains:
+#   - domavoice.ru       (Parent brand portal — indexable + agentic reading)
+#   - sochi.domavoice.ru (BigSochi regional hub — full Next.js + PMTiles + RSS/JSON/Markdown twins)
+#   - pro.domavoice.ru   (B2B partner portal — public landing indexable, /cabinet/* noindex)
+#   - app.domavoice.ru   (Client web app — strict noindex, public /llms.txt pointer)
+#
+# TLS Note for .RU domains (2026):
+#   Mount issued TLS certificates (e.g. GlobalSign / REG.RU CA / commercial wildcard
+#   `*.domavoice.ru` + `domavoice.ru`) under `/etc/caddy/certs/` because Let's Encrypt
+#   and ZeroSSL restrict `.ru` issuance as of June 2026.
+
+{
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+(common_security) {
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# 1. Parent Brand Portal
+domavoice.ru, www.domavoice.ru {
+	tls /etc/caddy/certs/domavoice.pem /etc/caddy/certs/domavoice.key
+	encode zstd gzip
+
+	@www host www.domavoice.ru
+	redir @www https://domavoice.ru{uri} 308
+
+	route {
+		import common_security
+		header Link "</llms.txt>; rel=\"llms-txt\"; type=\"text/plain\", <https://sochi.domavoice.ru/llms.txt>; rel=\"related\"; type=\"text/plain\"; title=\"BigSochi\""
+		reverse_proxy brand-web:3000
+	}
+}
+
+# 2. Greater Sochi Regional Geo-Hub (BigSochi — this repository)
+sochi.domavoice.ru {
+	tls /etc/caddy/certs/domavoice.pem /etc/caddy/certs/domavoice.key
+	encode zstd gzip
+
+	route {
+		import common_security
+
+		handle /tiles/* {
+			reverse_proxy tiles:8080 {
+				header_up Range {http.request.header.Range}
+				health_uri /
+				health_interval 15s
+				health_timeout 5s
+			}
+			header Cache-Control "public, max-age=86400, immutable"
+			header Access-Control-Allow-Origin "*"
+			header Access-Control-Allow-Headers "Range, Content-Type"
+			header Access-Control-Expose-Headers "Content-Length, Content-Range"
+		}
+
+		# Next.js middleware handles Accept: text/markdown content negotiation,
+		# *.md twins, /llms.txt, /llms-full.txt, /feed.xml, /feed.json, and Link headers.
+		handle {
+			reverse_proxy web:3000 {
+				health_uri /api/health
+				health_interval 15s
+				health_timeout 5s
+			}
+		}
+	}
+}
+
+# 3. B2B Partner & Developer Portal
+pro.domavoice.ru {
+	tls /etc/caddy/certs/domavoice.pem /etc/caddy/certs/domavoice.key
+	encode zstd gzip
+
+	route {
+		import common_security
+
+		@private_b2b path /cabinet/* /auth/* /billing/* /admin/* /api/*
+		header @private_b2b X-Robots-Tag "noindex, nofollow, noarchive"
+		header @private_b2b Cache-Control "private, no-store"
+
+		reverse_proxy pro-web:3000
+	}
+}
+
+# 4. Authenticated Client App Contour
+app.domavoice.ru {
+	tls /etc/caddy/certs/domavoice.pem /etc/caddy/certs/domavoice.key
+	encode zstd gzip
+
+	route {
+		import common_security
+		header X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+
+		reverse_proxy app-web:3000
+	}
+}
