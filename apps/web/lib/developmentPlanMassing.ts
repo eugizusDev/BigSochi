@@ -175,11 +175,13 @@ function buildTerrain({ terrain }: DevelopmentPlan, ground: THREE.Material, side
   const floor = Math.min(...heights) - 8;
   const step = (half * 2) / cells;
   const line = Array.from({ length: cells + 1 }, (_, i) => -half + i * step);
+  const back = [...line].reverse();
+  // Counter-clockwise, so that every side faces outwards.
   const edges: readonly (readonly PlanPoint[])[] = [
-    line.map((x) => [x, half] as const),
+    back.map((x) => [x, half] as const),
     line.map((x) => [x, -half] as const),
     line.map((y) => [half, y] as const),
-    line.map((y) => [-half, y] as const),
+    back.map((y) => [-half, y] as const),
   ];
   const positions = edges.flatMap((edge) =>
     edge.slice(1).flatMap(([bx, by], i) => {

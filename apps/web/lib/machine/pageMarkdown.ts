@@ -25,7 +25,7 @@ import { articleWordCount } from '../articleText';
 import { blogSeoFor } from '../blogSeo';
 import { computeStarterRoutes, type StarterRouteResult } from '../computeStarterRoutes';
 import { getDb } from '../db';
-import { documentsFor } from '../developmentDocuments';
+import { sourcesFor } from '../developmentDocuments';
 import { MODEL_LEVEL, modelLevelFor } from '../developmentArchitecture';
 import { FACTS_CHECKED_AT, factsFor, formatBuildings } from '../developmentFacts';
 import { loadPublishedDevelopments } from '../developments';
@@ -500,7 +500,7 @@ function renderDevelopmentEntry(dev: DevelopmentWithDeveloper, index: number): s
             : []),
           ...(building.architect ? [`- **Архитектура и дизайн**: ${building.architect}`] : []),
           ...(building.note ? [`- **Расхождения в источниках**: ${building.note}`] : []),
-          `- **Источники** (сверено ${FACTS_CHECKED_AT}): ${[...documentsFor(dev.slug), ...building.sources].map((s) => `[${s.label}](${s.url})`).join(', ')}`,
+          `- **Источники** (сверено ${FACTS_CHECKED_AT}): ${sourcesFor(dev.slug).map((s) => `[${s.label}](${s.url})`).join(', ')}`,
           `- **${model.label}**: [открыть](${tourUrl}). ${model.note}`,
         ]
       : []),

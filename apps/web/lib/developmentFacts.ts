@@ -191,7 +191,7 @@ export const DEVELOPMENT_FACTS: Readonly<Record<string, DevelopmentFacts>> = {
     floors: [6, 8],
     siteAreaHa: 6,
     architect: 'архитектурное бюро Megabudka',
-    note: 'Указаны апартаментные корпуса. По разрешению на участке 6 га стоят также гостиница и конференц-центр, они есть на модели.',
+    note: 'Указаны апартаментные корпуса. По разрешению на участке 6 га стоят также гостиница и конференц-центр, они есть на модели. Высота отдельных секций взята с карты OpenStreetMap, подиума — с фотографий.',
     sources: [
       src('РБК Стиль', 'https://style.rbc.ru/life/618d2c959a79471bd67497a8'),
       src('MYBURG', 'https://sochi.myburg.ru/novostroyki/mantera-seaview-residence/'),

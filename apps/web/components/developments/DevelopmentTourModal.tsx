@@ -35,6 +35,8 @@ export function DevelopmentTourModal({ development: d, onClose }: DevelopmentTou
   const [activeStop, setActiveStop] = useState(0);
   const [autoTour, setAutoTour] = useState(false);
   const [sunHour, setSunHour] = useState(14.5);
+  // The slider works before the model has loaded.
+  const sunHourRef = useRef(sunHour);
   const [webglError, setWebglError] = useState(false);
   const [dossierOpen, setDossierOpen] = useState(true);
   useModalFocus(dialogRef, closeRef);
@@ -60,6 +62,7 @@ export function DevelopmentTourModal({ development: d, onClose }: DevelopmentTou
           onStopChange: setActiveStop,
           onAutoTourChange: setAutoTour,
         });
+        ctrl.setSunHour(sunHourRef.current);
         controllerRef.current = ctrl;
         setWebglError(false);
 
@@ -115,6 +118,7 @@ export function DevelopmentTourModal({ development: d, onClose }: DevelopmentTou
   };
 
   const handleSunChange = (val: number) => {
+    sunHourRef.current = val;
     setSunHour(val);
     controllerRef.current?.setSunHour(val);
   };

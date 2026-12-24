@@ -130,9 +130,19 @@ const PLAN_VIEWS: readonly StopView[] = [
   { id: 'panorama', azimuthDeg: 0, elevationDeg: 74, distanceScale: 2.6, targetYFactor: 0.1 },
 ];
 
+const MAP_TEXT: Readonly<Record<StopId, StopText>> = {
+  ...PLAN_TEXT,
+  masterplan: {
+    label: 'Общий вид',
+    caption: 'Расстановка корпусов по карте или изображению застройщика, рельеф реальный. Вид с юга.',
+  },
+};
+
+const LEVEL_TEXT = { documented: PLAN_TEXT, siteplan: MAP_TEXT, schematic: SCHEMATIC_TEXT } as const;
+
 function tourStops(level: ModelLevel): readonly TourViewpoint[] {
-  const [views, text] =
-    level === 'schematic' ? [SCHEMATIC_VIEWS, SCHEMATIC_TEXT] : [PLAN_VIEWS, PLAN_TEXT];
+  const views = level === 'schematic' ? SCHEMATIC_VIEWS : PLAN_VIEWS;
+  const text = LEVEL_TEXT[level];
   return views.map((view) => ({ ...view, ...text[view.id] }));
 }
 

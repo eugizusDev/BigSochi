@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { architectureFor, modelLevelFor } from './developmentArchitecture';
-import { documentsFor } from './developmentDocuments';
+import { documentsFor, sourcesFor } from './developmentDocuments';
 import { DEVELOPMENT_FACTS, factsFor } from './developmentFacts';
 import { groundAt, insideRing, loadPlan, type DevelopmentPlan, type PlanPoint } from './developmentPlans';
 
@@ -28,6 +28,13 @@ describe('model level', () => {
       expect(architectureFor(slug)!.level).toBe(level);
       // "By documents" is a promise: a document with a link must stand behind it.
       if (level === 'documented') expect(documentsFor(slug).length, slug).toBeGreaterThan(0);
+    }
+  });
+
+  it('lists every source once', () => {
+    for (const slug of slugs) {
+      const urls = sourcesFor(slug).map((s) => s.url);
+      expect(new Set(urls).size, slug).toBe(urls.length);
     }
   });
 
