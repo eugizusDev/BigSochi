@@ -1,0 +1,301 @@
+/* Sun tool: the time slider, and shade on the elevation charts. */
+
+/* One column over the bottom of the map: the sun, then a profile or a section. */
+.tool-dock {
+  position: absolute;
+  right: 1rem;
+  /* Clears the map credits. */
+  bottom: 2.25rem;
+  /* Starts after the planner panel, 340 px wide. */
+  left: calc(340px + 1.75rem);
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.tool-dock > * {
+  pointer-events: auto;
+}
+.tool-dock > :is(.dock, .cut-panel) {
+  position: relative;
+  inset: auto;
+}
+.stage--wide[data-region='true'] .tool-dock {
+  display: none;
+}
+
+.sun-panel {
+  display: grid;
+  grid-template-columns: auto minmax(180px, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--glass-light);
+  color: var(--ink);
+  border: 1px solid var(--paper);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.sun-panel__when {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sun-panel__time {
+  min-width: 6.2em;
+  font: 600 20px/1.1 var(--font-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sun-panel__time small {
+  display: block;
+  color: var(--stone);
+  font: 500 12px/1.3 var(--font-text);
+}
+.sun-panel__when input {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: 500 14px/1 var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+.sun-panel__slider {
+  position: relative;
+  height: 48px;
+}
+.sun-panel__slider input {
+  position: absolute;
+  inset: 0 0 14px;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+/* The day is the bright part of the track. */
+.sun-panel__slider input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--ink) var(--rise),
+    var(--sun) var(--rise) var(--set),
+    var(--ink) var(--set)
+  );
+}
+.sun-panel__slider input::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--ink) var(--rise),
+    var(--sun) var(--rise) var(--set),
+    var(--ink) var(--set)
+  );
+}
+.sun-panel__slider input::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  border: 3px solid var(--snow);
+  border-radius: 50%;
+  background: var(--sea);
+  box-shadow: 0 2px 8px rgb(6 12 18 / 0.4);
+  appearance: none;
+}
+.sun-panel__slider input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--snow);
+  border-radius: 50%;
+  background: var(--sea);
+  box-shadow: 0 2px 8px rgb(6 12 18 / 0.4);
+}
+.sun-panel :is(input, button):focus-visible {
+  outline: 3px solid var(--sea);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.sun-panel__slider span {
+  position: absolute;
+  bottom: 0;
+  color: var(--stone);
+  font: 500 12px/1.2 var(--font-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.sun-panel__rise {
+  left: var(--rise);
+}
+.sun-panel__set {
+  left: var(--set);
+}
+.sun-panel__close {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--edge);
+  border-radius: var(--capsule);
+  background: transparent;
+  color: inherit;
+  font: 500 13px/1 var(--font-text);
+  cursor: pointer;
+}
+.sun-panel__close-sign {
+  display: none;
+}
+.sun-panel__close:hover {
+  background: var(--wash);
+}
+.sun-panel__words {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 20px;
+}
+.sun-panel__verdict {
+  margin: 0;
+  font: 600 14px/1.35 var(--font-text);
+}
+.sun-panel__note {
+  margin: 0;
+  color: var(--stone);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.shade-bands rect {
+  fill: #10223a;
+  opacity: 0.42;
+}
+.shade-bands rect[data-light='dark'] {
+  opacity: 0.72;
+}
+
+.stage--wide[data-basemap='hud'] .sun-panel {
+  background: rgb(13 18 23 / 0.82);
+  color: #eef3f7;
+  border-color: rgb(255 255 255 / 0.14);
+  color-scheme: dark;
+}
+.stage--wide[data-basemap='hud'] .sun-panel :is(small, span, .sun-panel__note) {
+  color: #a5b5c0;
+}
+.stage--wide[data-basemap='hud'] .sun-panel__slider {
+  --ink: #3a4854;
+}
+.stage--wide[data-basemap='hud'] .sun-panel :is(input, button) {
+  border-color: rgb(255 255 255 / 0.24);
+  outline-color: var(--sun);
+}
+.stage--wide[data-basemap='hud'] .sun-panel__close:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+/* On a dark chart shade cannot be darker: it is drawn as the cold side. */
+.stage--wide[data-basemap='hud'] .shade-bands rect {
+  fill: #5d8bff;
+}
+.stage--wide[data-basemap='hud'] .shade-bands rect[data-light='dark'] {
+  fill: #3a5fc0;
+}
+
+/* No room for the briefing next to the taller column. */
+@media (max-height: 900px) {
+  .stage--wide[data-sun='true'] .briefing {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .tool-dock {
+    right: 8px;
+    /* Above the folded sheet, which peeks 12 % of the screen. */
+    bottom: calc(12dvh + 8px);
+    left: 8px;
+  }
+  .sun-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    padding: 8px 12px;
+  }
+  .sun-panel__slider {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .sun-panel__time {
+    min-width: 0;
+  }
+  .sun-panel__time small {
+    display: inline;
+  }
+  .sun-panel__when {
+    justify-content: space-between;
+  }
+  .sun-panel__close {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 20px;
+  }
+  .sun-panel__close-word {
+    display: none;
+  }
+  .sun-panel__close-sign {
+    display: inline;
+  }
+  .sun-panel__when input {
+    padding: 0 6px;
+    /* Smaller text makes iOS zoom into the field. */
+    font-size: 16px;
+  }
+  /* With a section open there is room for the time alone. */
+  .stage--wide[data-section='true'] .sun-panel .sun-panel__words {
+    display: none;
+  }
+  .stage--wide[data-sun='true'] .maplibregl-ctrl-bottom-left {
+    display: none;
+  }
+  .stage--wide[data-sun='true'] .mapctl__offline .offline--ready {
+    display: none;
+  }
+  .relief-tools button {
+    padding-inline: 10px;
+  }
+  .relief-tools--open .relief-tools__more {
+    min-width: 44px;
+    font-size: 20px;
+  }
+}
+@media (min-width: 781px) and (max-height: 525px) {
+  .tool-dock {
+    bottom: 6px;
+  }
+  /* A phone on its side: the slider gets a row of its own, words come second. */
+  .sun-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 6px 12px;
+  }
+  .sun-panel__slider {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .sun-panel__verdict {
+    font-size: 13px;
+  }
+  .stage--wide[data-sun='true'] .mapctl__offline {
+    display: none;
+  }
+  .sun-panel__note {
+    display: none;
+  }
+}

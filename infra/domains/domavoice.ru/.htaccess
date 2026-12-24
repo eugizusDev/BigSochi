@@ -1,0 +1,24 @@
+AddDefaultCharset UTF-8
+
+<IfModule mod_mime.c>
+  AddType text/markdown .md
+  AddType application/rss+xml .rss
+</IfModule>
+
+<FilesMatch "^llms(-full)?\.txt$">
+  ForceType text/plain
+  <IfModule mod_headers.c>
+    Header set X-Robots-Tag "noindex, follow"
+    Header set Cache-Control "public, max-age=3600"
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header append Vary "Accept"
+  Header add Link "</llms.txt>; rel=\"llms-txt\"; type=\"text/plain\", <https://sochi.domavoice.ru/llms.txt>; rel=\"related\"; type=\"text/plain\"; title=\"BigSochi Regional Hub\""
+</IfModule>
+
+RewriteEngine On
+RewriteRule ^\.well-known/llms\.txt$ /llms.txt [L]

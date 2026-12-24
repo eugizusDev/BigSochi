@@ -1,0 +1,41 @@
+{
+ "slug": "zk-lesochi",
+ "level": "schematic",
+ "documents": [
+  {
+   "title": "Официальный сайт ЗК «Лесочи»",
+   "url": "https://xn----8sbh2aqgvi.xn--p1ai/"
+  }
+ ],
+ "footprintSource": null,
+ "footprintNote": "No reliable footprint found.",
+ "origin": {
+  "lat": 43.6992682,
+  "lng": 39.758709,
+  "precisionM": 300
+ },
+ "buildings": [],
+ "facade": {
+  "base": "#3d3a42",
+  "accent": "#e8e6e2",
+  "glass": "#3a4a58",
+  "roof": "pitched",
+  "roofColor": "#2f3540",
+  "pattern": "punched-windows",
+  "note": "Трёхэтажные блокированные дома: тёмный кирпич, белый цоколь, тёмная металлическая мансардная кровля.",
+  "url": "https://xn----8sbh2aqgvi.xn--p1ai/"
+ },
+ "features": [],
+ "facts": {
+  "buildings": 19,
+  "floorsMin": null,
+  "floorsMax": null,
+  "siteAreaHa": null,
+  "architect": null
+ },
+ "conflicts": [
+  "Генплан на сайте не опубликован, в OpenStreetMap домов комплекса нет (только отдельные старые постройки).",
+  "Число домов (19) взято из каталога и проектными документами не подтверждено; сайт говорит о 190 таунхаусах."
+ ],
+ "confidence": "No footprints."
+}

@@ -1,0 +1,31 @@
+AddDefaultCharset UTF-8
+
+<IfModule mod_mime.c>
+  AddType text/markdown .md
+</IfModule>
+
+<FilesMatch "^llms(-full)?\.txt$">
+  ForceType text/plain
+  <IfModule mod_headers.c>
+    Header set X-Robots-Tag "noindex, follow"
+    Header set Cache-Control "public, max-age=3600"
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header append Vary "Accept"
+  Header add Link "</llms.txt>; rel=\"llms-txt\"; type=\"text/plain\", <https://sochi.domavoice.ru/developments.md>; rel=\"related\"; type=\"text/markdown\"; title=\"Sochi Developments Dataset\""
+</IfModule>
+
+RewriteEngine On
+RewriteRule ^\.well-known/llms\.txt$ /llms.txt [L]
+
+# Enforce X-Robots-Tag noindex on private B2B workspace routes.
+RewriteCond %{REQUEST_URI} ^/(cabinet|auth|billing|admin)(/|$)
+RewriteRule ^ - [E=NOINDEX_B2B:1]
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=NOINDEX_B2B
+</IfModule>

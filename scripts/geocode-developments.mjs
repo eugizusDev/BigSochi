@@ -118,12 +118,34 @@ async function loadCache(force) {
   }
 }
 
+// A footprint traced for the 3D tour marks the real buildings; an address query
+// often lands on a neighbour or on the wrong end of a long avenue.
+async function tracedLocation(slug) {
+  const file = join(ROOT, 'data', 'development-plans', `${slug}.json`);
+  if (!existsSync(file)) return null;
+  const { level, origin } = JSON.parse(await readFile(file, 'utf8'));
+  if (level === 'schematic') return null;
+  return {
+    lng: origin.lng,
+    lat: origin.lat,
+    precision: PRECISION.EXACT,
+    matchedQuery: `data/development-plans/${slug}.json`,
+  };
+}
+
 async function resolveAll(items, kind, cache, stats) {
   const out = [];
   for (const item of items) {
     const query = kind === 'developer' ? item.officeQuery : item.addressQuery;
     const fallback = kind === 'developer' ? null : item.fallbackQuery;
     const cacheKey = `${kind}:${item.slug}:${query}`;
+
+    const traced = kind === 'development' ? await tracedLocation(item.slug) : null;
+    if (traced) {
+      stats[PRECISION.EXACT] += 1;
+      out.push({ kind, slug: item.slug, query, geo: traced });
+      continue;
+    }
 
     const cached = cache.get(cacheKey);
     if (cached) {

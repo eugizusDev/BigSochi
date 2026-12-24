@@ -87,7 +87,11 @@
 			header Access-Control-Expose-Headers "Content-Length, Content-Range"
 		}
 
-		# --- Next.js application ---
+		# --- Next.js application (HTML + RSC + Agent Markdown + RSS/JSON Feeds) ---
+		# Accept header flows upstream untouched so Next.js middleware can perform
+		# RFC 9110 content negotiation (`Accept: text/markdown`) and emit `Vary: Accept`.
+		# For the full 4-domain DomaVoice topology (domavoice.ru, app.domavoice.ru,
+		# pro.domavoice.ru, sochi.domavoice.ru), see infra/domains/Caddyfile.multidomain.example.
 		handle {
 			reverse_proxy web:3000 {
 				health_uri /api/health

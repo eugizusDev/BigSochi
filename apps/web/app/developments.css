@@ -306,15 +306,41 @@
 }
 
 .dev-card__address {
-  margin: 0 0 0.625rem;
+  margin: 0 0 0.5rem;
   font-size: 0.75rem;
   color: var(--color-muted);
+}
+
+.dev-card__arch {
+  margin: 0 0 0.625rem;
+  font-size: 0.78rem;
+  color: var(--pine, #00635d);
+  font-weight: 500;
 }
 
 .dev-card__foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dev-card__tour-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--ink, #142831);
+  background: var(--ink, #142831);
+  color: var(--snow, #fffaf0);
+  font: 550 0.84rem/1 var(--font-text, Inter, sans-serif);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.dev-card__tour-btn:hover {
+  background: var(--pine, #00635d);
+  border-color: var(--pine, #00635d);
+  color: var(--snow, #fffaf0);
 }
 
 .dev-card__badge {
@@ -429,17 +455,9 @@
 
 /* --- Planner layer toggle ------------------------------------------------ */
 
-/* Floats over the planner map at the BOTTOM of the existing top-right stack.
-   Measured, not guessed: that column already holds the basemap switcher, the
-   zoom group, the offline-pack button and the geolocate control, whose lowest
-   edge sits ~117px below the map's top. Anything higher overlaps them.
-   Glass, because docs/design/01 s.3 reserves that treatment for surfaces
-   ABOVE the map. */
+/* In the same stack as the offline pack so changes in status never cover it. */
 .dev-layer-toggle {
-  position: absolute;
-  top: 7.75rem;
-  right: 0.75rem;
-  z-index: 3;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -469,9 +487,9 @@
 }
 
 .dev-layer-toggle--on {
-  color: #fff;
-  background: #831843;
-  border-color: #831843;
+  color: var(--snow);
+  background: var(--sea);
+  border-color: var(--sea);
 }
 
 /* Colour swatch doubles as the legend: this hue is the developments layer. */
@@ -494,13 +512,51 @@
   opacity: 0.7;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 1040px), (max-height: 525px) {
   .dev-layer-toggle {
-    top: auto;
-    bottom: 0.75rem;
-    left: 0.75rem;
-    right: auto;
+    /* Compact planner layouts have the same control in their layer list. */
+    display: none;
   }
+}
+
+.dev-explorer__panel { padding: clamp(18px, 2vw, 36px); box-shadow: none; }
+.dev-explorer__title.brand-title { font-size: clamp(32px, 2.45vw, 52px); margin-bottom: 16px; }
+.dev-explorer__title em { display: block; }
+.dev-explorer__lead { font-size: 15px; }
+.dev-filters {
+  padding: 20px 0;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+}
+.dev-filters .dev-chip { font-size: 13px; padding-inline: 12px; transform: none; }
+.dev-chip__count { opacity: 1; font-size: 12px; }
+.dev-filters__toggle, .dev-filters__reset { min-height: 44px; }
+.dev-explorer__list { gap: 0; }
+.dev-card, .dev-card:hover {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  padding-block: 20px;
+}
+.dev-card:hover { background: var(--wash); }
+.dev-explorer__list .dev-card--active, .dev-explorer__list li:target .dev-card {
+  background: var(--snow);
+  border-color: var(--ink);
+}
+.dev-explorer__list li:target .dev-card { box-shadow: inset 0 3px var(--sun); }
+.dev-card__title { font: 530 22px/1.2 var(--font-text); letter-spacing: -.035em; }
+.dev-card__price { color: var(--pine); font-variant-numeric: tabular-nums; }
+.dev-card__stars { color: var(--stone); }
+.dev-explorer__list > li { scroll-margin-top: calc(var(--header-h) + 8px); }
+@media (min-width: 901px) {
+  .dev-explorer { grid-template-columns: clamp(392px, 32vw, 600px) minmax(0, 1fr); }
 }
 
 /* --- Responsive ---------------------------------------------------------- */
@@ -515,7 +571,7 @@
      scrolled past, and a 60vh pane is still a usable map. */
   .dev-explorer__map {
     order: -1;
-    height: 60vh;
+    height: clamp(315px, 44dvh, 510px);
   }
 
   .dev-explorer__panel {

@@ -13,7 +13,7 @@ export type OfflineRoutesProps = {
   readonly currentRoute: ComputedRoute | null;
   // Loading a saved pack replaces the plan in the parent - the parent decides
   // what to clear (scrub, isochrone) around it.
-  readonly onLoad: (pack: { readonly waypoints: readonly Waypoint[]; readonly mode: TravelMode }) => void;
+  readonly onLoad: (pack: SavedRoutePack) => void;
 };
 
 const MODE_LABEL: Readonly<Record<TravelMode, string>> = {
@@ -37,7 +37,7 @@ function defaultPackName(waypoints: readonly Waypoint[]): string {
 }
 
 function formatKm(m: number): string {
-  return `${(m / 1000).toFixed(1)} км`;
+  return `${(m / 1000).toFixed(1).replace('.', ',')} км`;
 }
 
 function formatDate(iso: string): string {
@@ -203,7 +203,7 @@ export function OfflineRoutes({
                 <button
                   type="button"
                   className="offline-routes__action"
-                  onClick={() => onLoad({ waypoints: pack.waypoints, mode: pack.mode })}
+                  onClick={() => onLoad(pack)}
                   aria-label={`Открыть маршрут ${pack.name}`}
                   title="Открыть маршрут"
                 >

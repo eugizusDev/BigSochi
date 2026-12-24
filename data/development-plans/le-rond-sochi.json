@@ -1,0 +1,210 @@
+{
+ "slug": "le-rond-sochi",
+ "level": "siteplan",
+ "documents": [
+  {
+   "title": "Официальный сайт Cosmos Stay Le Rond",
+   "url": "https://lerond.cosmosgroup.ru/"
+  }
+ ],
+ "footprintSource": {
+  "label": "OpenStreetMap",
+  "url": "https://www.openstreetmap.org/way/53056988"
+ },
+ "footprintNote": "OSM outline of \"Cosmos Stay\", Leningradskaya 7A (website tag matches the hotel site); expected error 2-4 m. Neighbouring 7A k1-k6 buildings (4-5 floors) not included.",
+ "origin": {
+  "lat": 43.6558376,
+  "lng": 39.6583606,
+  "precisionM": 3
+ },
+ "buildings": [
+  {
+   "id": "1",
+   "kind": "hotel",
+   "floors": 10,
+   "floorsNote": "catalogue says 10, developer photos show about 10 levels and guest reviews mention the 9th floor; OSM says 8",
+   "footprint": [
+    [
+     5.5,
+     -25.4
+    ],
+    [
+     -6.6,
+     -22.5
+    ],
+    [
+     -10.1,
+     -28.8
+    ],
+    [
+     -22.7,
+     -19.3
+    ],
+    [
+     -24.8,
+     -3.2
+    ],
+    [
+     -18.0,
+     -3.6
+    ],
+    [
+     -12.7,
+     7.1
+    ],
+    [
+     -15.6,
+     11.7
+    ],
+    [
+     -6.9,
+     17.8
+    ],
+    [
+     13.4,
+     16.6
+    ],
+    [
+     21.8,
+     8.5
+    ],
+    [
+     17.0,
+     5.3
+    ],
+    [
+     20.2,
+     -6.3
+    ],
+    [
+     27.2,
+     -6.0
+    ],
+    [
+     26.4,
+     -15.9
+    ],
+    [
+     21.8,
+     -24.2
+    ],
+    [
+     14.1,
+     -29.8
+    ],
+    [
+     19.0,
+     -40.8
+    ],
+    [
+     31.0,
+     -32.4
+    ],
+    [
+     38.6,
+     -22.3
+    ],
+    [
+     41.9,
+     -8.7
+    ],
+    [
+     39.8,
+     5.2
+    ],
+    [
+     34.3,
+     16.2
+    ],
+    [
+     25.4,
+     24.8
+    ],
+    [
+     33.0,
+     35.4
+    ],
+    [
+     22.9,
+     41.2
+    ],
+    [
+     0.7,
+     44.5
+    ],
+    [
+     -11.4,
+     42.0
+    ],
+    [
+     -8.3,
+     31.0
+    ],
+    [
+     -30.9,
+     17.0
+    ],
+    [
+     -38.4,
+     -5.1
+    ],
+    [
+     -45.3,
+     -4.6
+    ],
+    [
+     -44.9,
+     -13.4
+    ],
+    [
+     -37.5,
+     -30.0
+    ],
+    [
+     -27.3,
+     -40.5
+    ],
+    [
+     -24.0,
+     -35.7
+    ],
+    [
+     -4.8,
+     -44.0
+    ],
+    [
+     7.1,
+     -44.3
+    ],
+    [
+     6.1,
+     -31.4
+    ]
+   ]
+  }
+ ],
+ "facade": {
+  "base": "#f2f0ea",
+  "accent": "#b9b4aa",
+  "glass": "#5d7f92",
+  "roof": "flat",
+  "roofColor": "#d5d2ca",
+  "pattern": "balcony-bands",
+  "note": "Белые волнообразные балконные ленты по этажам, боковые части уступами.",
+  "url": "https://lerond.cosmosgroup.ru/"
+ },
+ "features": [],
+ "facts": {
+  "buildings": 1,
+  "floorsMin": 10,
+  "floorsMax": 10,
+  "siteAreaHa": 4.5,
+  "architect": null
+ },
+ "conflicts": [
+  "Координата в наших данных указывает не на этот отель, а на 27-этажную гостиницу «Дагомыс» (ул. Ленинградская, 7). Cosmos Stay Le Rond стоит по адресу 7А.",
+  "Этажность: в OpenStreetMap 8, в наших фактах и описаниях 10.",
+  "Неясно, относятся ли соседние корпуса 7А к1–к6 к комплексу; в модель они не включены."
+ ],
+ "confidence": "High identification; storeys from catalogue/photos."
+}

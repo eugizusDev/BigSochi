@@ -1,0 +1,334 @@
+{
+ "slug": "polyana-pik",
+ "level": "siteplan",
+ "documents": [
+  {
+   "title": "Сайт проекта: координаты участка и рендеры",
+   "url": "https://polyanapeak-hilton.ru/"
+  }
+ ],
+ "footprintSource": {
+  "label": "OpenStreetMap contributors (ODbL)",
+  "url": "https://www.openstreetmap.org/relation/17249141"
+ },
+ "footprintNote": "OSM outlines of the construction site \"Пик Отель\" (ул. Защитников Кавказа, 77), tagged as under construction. Seven small chalets north of it have no storeys in OSM and are omitted. Expected error 5 m.",
+ "origin": {
+  "lat": 43.683322,
+  "lng": 40.218158,
+  "precisionM": 6
+ },
+ "buildings": [
+  {
+   "id": "1",
+   "kind": "hotel",
+   "floors": 9,
+   "floorsNote": "OpenStreetMap: 9 уровней",
+   "footprint": [
+    [
+     -123.3,
+     -22.0
+    ],
+    [
+     -86.5,
+     -31.1
+    ],
+    [
+     -72.4,
+     -18.9
+    ],
+    [
+     -90.8,
+     1.2
+    ],
+    [
+     -84.1,
+     28.2
+    ],
+    [
+     -59.9,
+     30.5
+    ],
+    [
+     -57.1,
+     41.3
+    ],
+    [
+     -73.3,
+     59.2
+    ],
+    [
+     -102.4,
+     62.4
+    ]
+   ]
+  },
+  {
+   "id": "2",
+   "kind": "hotel",
+   "floors": 9,
+   "floorsNote": "OpenStreetMap building:part: 9, 8, 7 и 1 уровень",
+   "footprint": [
+    [
+     9.4,
+     27.7
+    ],
+    [
+     2.9,
+     9.9
+    ],
+    [
+     23.9,
+     1.6
+    ],
+    [
+     15.2,
+     -33.8
+    ],
+    [
+     63.8,
+     -48.8
+    ],
+    [
+     63.5,
+     -53.2
+    ],
+    [
+     85.3,
+     -54.9
+    ],
+    [
+     89.5,
+     -2.5
+    ],
+    [
+     91.4,
+     -2.6
+    ],
+    [
+     92.7,
+     13.7
+    ],
+    [
+     69.8,
+     29.1
+    ],
+    [
+     -10.0,
+     59.2
+    ],
+    [
+     -15.3,
+     44.9
+    ],
+    [
+     -24.7,
+     48.5
+    ],
+    [
+     -30.2,
+     32.7
+    ],
+    [
+     -35.3,
+     34.9
+    ],
+    [
+     -47.1,
+     -19.3
+    ],
+    [
+     -23.1,
+     -24.6
+    ],
+    [
+     -15.1,
+     11.4
+    ],
+    [
+     -6.6,
+     33.7
+    ]
+   ],
+   "parts": [
+    {
+     "floors": 9,
+     "footprint": [
+      [
+       61.8,
+       7.8
+      ],
+      [
+       63.5,
+       31.5
+      ],
+      [
+       -10.0,
+       59.2
+      ],
+      [
+       -17.9,
+       37.9
+      ]
+     ]
+    },
+    {
+     "floors": 7,
+     "footprint": [
+      [
+       -24.7,
+       48.5
+      ],
+      [
+       -30.2,
+       32.7
+      ],
+      [
+       -35.3,
+       34.9
+      ],
+      [
+       -47.1,
+       -19.3
+      ],
+      [
+       -23.1,
+       -24.6
+      ],
+      [
+       -15.1,
+       11.4
+      ],
+      [
+       -6.6,
+       33.7
+      ],
+      [
+       -17.9,
+       37.9
+      ],
+      [
+       -15.3,
+       44.9
+      ]
+     ]
+    },
+    {
+     "floors": 8,
+     "footprint": [
+      [
+       63.8,
+       -48.8
+      ],
+      [
+       63.5,
+       -53.2
+      ],
+      [
+       85.3,
+       -54.9
+      ],
+      [
+       89.5,
+       -2.5
+      ],
+      [
+       91.4,
+       -2.6
+      ],
+      [
+       92.7,
+       13.7
+      ],
+      [
+       69.8,
+       29.1
+      ]
+     ]
+    },
+    {
+     "floors": 1,
+     "footprint": [
+      [
+       9.4,
+       27.7
+      ],
+      [
+       2.9,
+       9.9
+      ],
+      [
+       23.9,
+       1.6
+      ],
+      [
+       15.2,
+       -33.8
+      ],
+      [
+       63.8,
+       -48.8
+      ],
+      [
+       69.8,
+       29.1
+      ],
+      [
+       63.5,
+       31.5
+      ],
+      [
+       61.8,
+       7.8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "P",
+   "kind": "podium",
+   "floors": 2,
+   "floorsNote": "OpenStreetMap: 2 уровня надземных и 1 подземный",
+   "footprint": [
+    [
+     14.7,
+     -77.4
+    ],
+    [
+     67.9,
+     -82.0
+    ],
+    [
+     68.9,
+     -66.2
+    ],
+    [
+     16.8,
+     -50.2
+    ]
+   ]
+  }
+ ],
+ "facade": {
+  "base": "#e4ded2",
+  "accent": "#9a6b43",
+  "glass": "#4c6470",
+  "roof": "pitched",
+  "roofColor": "#4a4744",
+  "pattern": "balcony-bands",
+  "note": "Render: multi-section blocks with gabled ends, balcony bands, timber-clad glazed podium",
+  "url": "https://polyanapeak-hilton.ru/"
+ },
+ "features": [],
+ "facts": {
+  "buildings": 2,
+  "floorsMin": 7,
+  "floorsMax": 9,
+  "siteAreaHa": 5.0,
+  "architect": "Татеос Бардахчиев, Алиса Шмелева (аб2.0)"
+ },
+ "conflicts": [
+  "Опубликовано 2 корпуса 9–13 этажей; в OpenStreetMap секции 7–9 этажей и подиум 1–2 этажа."
+ ],
+ "confidence": "OSM outlines and storeys, no declaration or expertise found."
+}

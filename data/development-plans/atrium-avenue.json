@@ -1,0 +1,103 @@
+{
+ "slug": "atrium-avenue",
+ "level": "siteplan",
+ "documents": [],
+ "footprintSource": {
+  "label": "OpenStreetMap",
+  "url": "https://www.openstreetmap.org/way/53084831"
+ },
+ "footprintNote": "OSM outline of the building at Yana Fabritsiusa 33; expected error 2-4 m.",
+ "origin": {
+  "lat": 43.5767179,
+  "lng": 39.7479209,
+  "precisionM": 3
+ },
+ "buildings": [
+  {
+   "id": "1",
+   "kind": "hotel",
+   "floors": 8,
+   "floorsNote": "OSM building:levels=8; no declaration or permit seen; GID.HOUSE states 6",
+   "footprint": [
+    [
+     -11.1,
+     9.4
+    ],
+    [
+     -15.0,
+     7.2
+    ],
+    [
+     -17.3,
+     6.8
+    ],
+    [
+     -27.1,
+     -18.3
+    ],
+    [
+     -15.4,
+     -22.8
+    ],
+    [
+     -14.6,
+     -20.7
+    ],
+    [
+     6.6,
+     -29.0
+    ],
+    [
+     25.5,
+     19.3
+    ],
+    [
+     18.8,
+     22.0
+    ],
+    [
+     19.1,
+     22.8
+    ],
+    [
+     13.0,
+     25.2
+    ],
+    [
+     12.7,
+     24.4
+    ],
+    [
+     -1.2,
+     29.9
+    ],
+    [
+     -5.7,
+     23.5
+    ]
+   ]
+  }
+ ],
+ "facade": {
+  "base": "#e9e7e2",
+  "accent": "#cfccc4",
+  "glass": "#5f86b3",
+  "roof": "flat",
+  "roofColor": "#d8d6d0",
+  "pattern": "vertical-fins",
+  "note": "Белый фасад с вертикальными декоративными пилонами, высокие окна в чёрных рамах, верхний этаж стеклянный.",
+  "url": "https://gid.house/novostrojka/atrium-avenue-atrium-avenyu-415"
+ },
+ "features": [],
+ "facts": {
+  "buildings": 1,
+  "floorsMin": 8,
+  "floorsMax": 8,
+  "siteAreaHa": null,
+  "architect": null
+ },
+ "conflicts": [
+  "Этажность расходится: в OpenStreetMap 8 этажей, GID.HOUSE и наши факты указывают 6. Проектный документ не найден; возможно, разница объясняется мансардным и цокольным уровнями, но это не подтверждено."
+ ],
+ "confidence": "Footprint good; storey count unresolved (8 OSM vs 6 catalogue)."
+}

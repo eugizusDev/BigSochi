@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MotionValue } from 'motion/react';
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
 import {
@@ -8,6 +9,7 @@ import {
   pointAtProgress,
   formatPriceRub,
   PROPERTY_CLASS_LABEL,
+  isDarkBasemap,
   type Poi,
   type PoiCategory,
   type LngLat,
@@ -16,8 +18,18 @@ import {
   type Isochrone,
   type DevelopmentWithDeveloper,
 } from '@bigsochi/domain';
-import { gradientStops, revealGradient, casingRevealGradient, routeGradient } from './elevation';
+import {
+  gradientStops,
+  revealGradient,
+  casingRevealGradient,
+  routeGradient,
+  telemetryAtProgress,
+} from './elevation';
 import { buildBasemapStyle } from './basemapStyle';
+import { regionControl } from './regionControl';
+import { createStyleGate } from './styleGate';
+import { trackPlayback, type PlaybackTelemetry } from './trackPlayback';
+import { createTelemetryBadge, type TelemetryBadgeHandle } from './mapTelemetryBadge';
 import { poiTone } from './poiVisual';
 import { CAMERA } from './motionTokens';
 import { ensureIsochroneLayers, showIsochrone, clearIsochrone } from './isochroneLayers';
@@ -44,12 +56,18 @@ import {
   overviewRouteAt,
   type OverviewRoute,
 } from './overviewRoutes';
+import { registerDemProtocol } from './relief/demProtocol';
+import { NO_RELIEF, useRelief, type ReliefView } from './relief/useRelief';
+import type { SunState } from './relief/useSunShade';
+import type { SectionEnds } from './relief/section';
+import { startRouteFlight } from './flight/routeFlight';
 
 // Register the pmtiles:// protocol once per module, not per mount: MapLibre
 // keeps a global protocol registry, and re-adding it on every map instance
 // leaks handlers. Tiles are read from a single archive via HTTP Range.
 let protocolRegistered = false;
 function ensurePmtilesProtocol(): void {
+  registerDemProtocol();
   if (protocolRegistered) {
     return;
   }
@@ -58,6 +76,7 @@ function ensurePmtilesProtocol(): void {
 }
 
 const ROUTE_SOURCE = 'route';
+const GLOW_LAYER = 'route-glow';
 const CASING_LAYER = 'route-casing';
 const LINE_LAYER = 'route-line';
 const REVEAL_MS = 1200;
@@ -67,8 +86,7 @@ const CASING_LEAD = 0.08;
 // Deliberately NO maxBounds / minZoom. The satellite (Esri) and terrain
 // (OpenTopoMap) basemaps are GLOBAL, so pinning the camera to the Sochi extract
 // walls the user off from panning out to look around - the exact restriction we
-// do not want. Only the schematic vector tiles are Sochi-only; beyond them the
-// map shows the raster basemap or empty space, which is acceptable. maxZoom just
+// do not want. The schematic includes a second, regional overview. maxZoom just
 // caps zoom-in at the deepest tile detail; FIT_MAX_ZOOM caps fitBounds so a
 // short route does not slam the camera to street level.
 const MAX_ZOOM = 18;
@@ -91,35 +109,48 @@ const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
 //   flag can stay false forever and gate away every update.
 //
 // What addSource/addLayer actually require is that the style has been parsed,
-// which is exactly what the first `load` signals. After that the map accepts
-// layers indefinitely, and setData on an existing source needs no gate at all.
-// So: latch `load` once, then apply directly.
-// Returns a canceller for the still-waiting case. Whether to use it depends on
+// which is what `style.load` signals. `load` also waits for every tile in view:
+// ten seconds and more on a slow network with no route on the map. After that
+// the map accepts layers indefinitely, and setData needs no gate at all.
+// So: createStyleGate opens on `style.load`, closes while a basemap switch rebuilds
+// the style, and `run` applies directly whenever it is open.
+// It returns a canceller for the still-waiting case. Whether to use it depends on
 // what the callback closes over: a callback reading a ref is safe to let run
 // late (it will pick up the newest data), while one capturing a value must be
 // cancelled or it would apply superseded data.
-function runWhenReady(
-  map: maplibregl.Map,
-  readyRef: { current: boolean },
-  fn: () => void,
-): () => void {
-  if (readyRef.current) {
-    fn();
-    return () => {};
-  }
-  const onLoad = () => {
-    readyRef.current = true;
-    fn();
-  };
-  map.once('load', onLoad);
-  return () => map.off('load', onLoad);
-}
-
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function ensureRouteLayers(map: maplibregl.Map): void {
+function setBaseVisibility(map: maplibregl.Map, hidden: readonly string[]) {
+  const sets = [
+    ['roads', 'road', 'road-casing', 'road-label', 'trails', 'region-roads'],
+    ['rivers', 'waterway', 'water', 'region-lakes', 'region-rivers'],
+    ['buildings', 'building'],
+    [
+      'labels',
+      'place-label-city',
+      'place-label-town',
+      'place-label-village',
+      'place-label-hamlet',
+      'place-label-suburb',
+      'sea-label',
+    ],
+    ['relief', 'ridge', 'hillshade'],
+  ];
+  for (const [key, ...ids] of sets) {
+    const visibility = key && hidden.includes(key) ? 'none' : 'visible';
+    for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
+  }
+}
+
+function ensureRouteLayers(map: maplibregl.Map, dark: boolean): void {
   if (map.getSource(ROUTE_SOURCE)) {
+    if (map.getLayer(GLOW_LAYER)) {
+      map.setPaintProperty(GLOW_LAYER, 'line-opacity', dark ? 0.36 : 0);
+    }
+    if (map.getLayer('route-direction')) {
+      map.setPaintProperty('route-direction', 'text-halo-color', dark ? '#080d11' : '#134150');
+    }
     return;
   }
   map.addSource(ROUTE_SOURCE, {
@@ -129,19 +160,48 @@ function ensureRouteLayers(map: maplibregl.Map): void {
     data: { type: 'FeatureCollection', features: [] },
   });
   map.addLayer({
+    id: GLOW_LAYER,
+    type: 'line',
+    source: ROUTE_SOURCE,
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-width': 18, 'line-blur': 7, 'line-opacity': dark ? 0.36 : 0 },
+  });
+  map.addLayer({
     id: CASING_LAYER,
     type: 'line',
     source: ROUTE_SOURCE,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-width': 6, 'line-opacity': 0.9 },
+    paint: { 'line-width': 10, 'line-opacity': 0.97 },
   });
   map.addLayer({
     id: LINE_LAYER,
     type: 'line',
     source: ROUTE_SOURCE,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-width': 4 },
+    paint: { 'line-width': 6 },
   });
+  if (map.getStyle().glyphs) {
+    map.addLayer({
+      id: 'route-direction',
+      type: 'symbol',
+      source: ROUTE_SOURCE,
+      layout: {
+        'symbol-placement': 'line',
+        'symbol-spacing': 95,
+        'text-field': '›',
+        'text-font': ['Klokantech Noto Sans Bold'],
+        'text-size': 24,
+        'text-keep-upright': false,
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+      },
+      paint: {
+        'text-color': '#ffffff',
+        'text-halo-color': dark ? '#080d11' : '#134150',
+        'text-halo-width': 1.7,
+      },
+    });
+  }
 }
 
 // Returns the subset of pois that pass the category whitelist. When cats is
@@ -273,13 +333,18 @@ export type CityMapProps = {
   // Many-routes overview (komoot/discover). Independent of `route`, which stays
   // the single elevation-gradient track used by the planner.
   readonly overviewRoutes?: readonly OverviewRoute[];
+  readonly overviewCursor?: MotionValue<number | null>;
+  readonly overviewTelemetry?: PlaybackTelemetry;
   readonly onSelectOverviewRoute?: (id: string) => void;
   // Bumping this refits the camera to the overview set. A plain array-identity
   // dep would refit on every hover (the array is rebuilt when `isActive`
   // changes), yanking the map away from where the user had panned it.
   readonly overviewFitKey?: string;
+  // Follow the eagle along the single overview route. Needs `relief.tilt`.
+  readonly overviewFlight?: boolean;
   readonly initialCenter?: readonly [number, number];
   readonly initialZoom?: number;
+  readonly onRegionChange?: (active: boolean) => maplibregl.PaddingOptions;
   readonly pois?: readonly Poi[];
   // Developments overlay ("застройщики"). Independent of `pois`: a separate
   // source, a separate icon family and its own toggle, so a page can show
@@ -289,7 +354,10 @@ export type CityMapProps = {
   readonly onSelectDevelopment?: (slug: string) => void;
   readonly highlightDevelopmentId?: string | null;
   readonly route?: ComputedRoute | null;
+  readonly aerial?: boolean;
+  readonly hiddenLayers?: readonly string[];
   readonly waypoints?: readonly LngLat[];
+  readonly focusPoint?: LngLat;
   readonly onClickPoint?: (point: LngLat) => void;
   readonly onSelectPoi?: (poiId: string) => void;
   readonly highlightPoiId?: string | null;
@@ -304,23 +372,103 @@ export type CityMapProps = {
   // object pads asymmetrically. The planner passes a large `left` because its
   // control panel floats over the map's left edge.
   readonly fitPadding?: number | maplibregl.PaddingOptions;
+  // 3D terrain, contour lines and the free A-B section (relief/).
+  readonly relief?: ReliefView;
+  readonly onCutChange?: (cut: SectionEnds) => void;
+  readonly onSunState?: (state: SunState) => void;
 };
+
+// Leave space for the layer switch, zoom buttons and attribution.
+function overviewPadding(map: maplibregl.Map) {
+  return map.getContainer().clientHeight < 240
+    ? { top: 72, right: 61, bottom: 40, left: 22 }
+    : { top: 84, right: 68, bottom: 58, left: 28 };
+}
+
+// The width at which the credits of the region, city and terrain data fit on one
+// line. On a narrower map they cover the scale and the last bend of the route.
+// Let the native disclosure open them on demand.
+const CREDITS_PX = 860;
+function fitCredits(map: maplibregl.Map) {
+  const container = map.getContainer();
+  let narrow = false;
+  const update = () => {
+    const next = container.clientWidth < CREDITS_PX;
+    if (next === narrow) return;
+    const credits = container.querySelector<HTMLDetailsElement>('details.maplibregl-ctrl-attrib');
+    if (!credits) return;
+    narrow = next;
+    credits.open = !narrow;
+    credits.classList.toggle(
+      'maplibregl-compact-show',
+      !narrow && credits.classList.contains('maplibregl-compact'),
+    );
+  };
+  map.once('load', update);
+  map.on('resize', update);
+}
+
+/** Puts a single place in the middle of the map that the panels leave free. */
+function framePlace(
+  map: maplibregl.Map,
+  place: LngLat,
+  padding: NonNullable<CityMapProps['fitPadding']>,
+  camera: { readonly zoom?: number; readonly duration: number },
+): void {
+  const offset: [number, number] =
+    typeof padding === 'number'
+      ? [0, 0]
+      : [
+          ((padding.left ?? 0) - (padding.right ?? 0)) / 2,
+          ((padding.top ?? 0) - (padding.bottom ?? 0)) / 2,
+        ];
+  map.easeTo({ center: [place.lng, place.lat], offset, ...camera });
+}
+
+function frameTracks(
+  map: maplibregl.Map,
+  tracks: readonly (ComputedRoute | OverviewRoute)[],
+  padding: number | maplibregl.PaddingOptions,
+  animate: boolean,
+  level = false,
+) {
+  const bounds = new maplibregl.LngLatBounds();
+  for (const track of tracks) {
+    for (const point of track.geometry.coordinates) bounds.extend(point as [number, number]);
+  }
+  if (bounds.isEmpty()) return;
+  map.fitBounds(bounds, {
+    padding,
+    maxZoom: FIT_MAX_ZOOM,
+    ...(level && { pitch: 0, bearing: 0 }),
+    duration:
+      animate && !prefersReducedMotion() ? CAMERA.easeFocus.duration : CAMERA.reduced.duration,
+    essential: CAMERA.easeFocus.essential,
+  });
+}
 
 export function CityMap({
   tilesUrl,
   basemap = 'schematic',
   overviewRoutes,
+  overviewCursor,
+  overviewTelemetry,
   onSelectOverviewRoute,
   overviewFitKey,
+  overviewFlight = false,
   initialCenter = [39.92, 43.6],
   initialZoom = 10,
+  onRegionChange,
   pois = [],
   developments = [],
   showDevelopments = false,
   onSelectDevelopment,
   highlightDevelopmentId = null,
   route = null,
+  aerial = false,
+  hiddenLayers,
   waypoints = [],
+  focusPoint,
   onClickPoint,
   onSelectPoi,
   highlightPoiId = null,
@@ -328,18 +476,25 @@ export function CityMap({
   isochrone = null,
   visibleCategories,
   fitPadding = 80,
+  relief = NO_RELIEF,
+  onCutChange,
+  onSunState,
 }: CityMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   // Set when WebGL is unavailable. Every other effect already guards on
   // mapRef.current being null, so they become no-ops without further changes.
   const [unavailable, setUnavailable] = useState(false);
-  // Latched on the map's first `load`. See runWhenReady for why this exists
+  // Opened by the map's `style.load`. See createStyleGate for why this exists
   // rather than calling map.isStyleLoaded() at each use site.
-  const styleReady = useRef(false);
+  const [styleGate] = useState(createStyleGate);
+  const scaleBar = useRef<maplibregl.ScaleControl | null>(null);
+  const hiddenRef = useRef(hiddenLayers);
+  hiddenRef.current = hiddenLayers;
   const revealFrame = useRef<number>(0);
   const poiElements = useRef<Map<string, HTMLElement>>(new Map());
   const scrubMarker = useRef<maplibregl.Marker | null>(null);
+  const scrubBadge = useRef<TelemetryBadgeHandle | null>(null);
   // At most one POI description popup is open at a time.
   const poiPopup = useRef<maplibregl.Popup | null>(null);
   // Which development the open popup belongs to, or null when the popup is
@@ -350,6 +505,8 @@ export function CityMap({
   const routeMetrics = useRef<{ distances: number[]; totalM: number } | null>(null);
   const routeRef = useRef<ComputedRoute | null>(route);
   routeRef.current = route;
+  const aerialRef = useRef(aerial);
+  aerialRef.current = aerial;
   const poisRef = useRef<readonly Poi[]>(pois);
   poisRef.current = pois;
   const developmentsRef = useRef<readonly DevelopmentWithDeveloper[]>(developments);
@@ -372,6 +529,8 @@ export function CityMap({
   // live value here lets a page change its panel inset without remounting.
   const fitPaddingRef = useRef(fitPadding);
   fitPaddingRef.current = fitPadding;
+  const focusPointRef = useRef(focusPoint);
+  focusPointRef.current = focusPoint;
   const overviewRef = useRef<readonly OverviewRoute[] | undefined>(overviewRoutes);
   overviewRef.current = overviewRoutes;
   const overviewSelectRef = useRef<typeof onSelectOverviewRoute>(onSelectOverviewRoute);
@@ -382,7 +541,8 @@ export function CityMap({
   // would look like the route was rebuilt.
   const applyRoute = useRef((map: maplibregl.Map, animate: boolean) => {
     cancelAnimationFrame(revealFrame.current);
-    ensureRouteLayers(map);
+    const dark = isDarkBasemap(basemapRef.current);
+    ensureRouteLayers(map, dark);
     const current = routeRef.current;
     const source = map.getSource(ROUTE_SOURCE) as GeoJSONSource | undefined;
     if (!current) {
@@ -395,41 +555,44 @@ export function CityMap({
     // Cached once per route so scrubbing never re-walks the geometry.
     routeMetrics.current = cumulativeDistances(current.geometry);
 
-    const stops = gradientStops(current.profile);
+    const air = aerialRef.current;
+    const stops: [number, string][] = air
+      ? [
+          [0, '#ffe58e'],
+          [0.55, '#ffb338'],
+          [1, '#ff7d24'],
+        ]
+      : gradientStops(current.profile);
+    const halo = (p: number) =>
+      air
+        ? revealGradient(
+            [
+              [0, '#153c4c'],
+              [1, '#153c4c'],
+            ],
+            p,
+          )
+        : casingRevealGradient(p, dark ? '#070c10' : '#ffffff');
+    const glow = (p: number) => revealGradient(stops, p);
+    if (animate) frameTracks(map, [current], fitPaddingRef.current, true);
+
     if (!animate || prefersReducedMotion()) {
-      map.setPaintProperty(LINE_LAYER, 'line-gradient', routeGradient(current.profile));
-      map.setPaintProperty(CASING_LAYER, 'line-gradient', casingRevealGradient(1));
+      const fullLine = air ? revealGradient(stops, 1) : routeGradient(current.profile);
+      map.setPaintProperty(LINE_LAYER, 'line-gradient', fullLine);
+      if (map.getLayer(GLOW_LAYER)) map.setPaintProperty(GLOW_LAYER, 'line-gradient', fullLine);
+      map.setPaintProperty(CASING_LAYER, 'line-gradient', halo(1));
       return;
     }
-
-    const coords = current.geometry.coordinates;
-    const first = coords[0];
-    if (first) {
-      const bounds = coords.reduce(
-        (b, c) => b.extend(c as [number, number]),
-        new maplibregl.LngLatBounds(first as [number, number], first as [number, number]),
-      );
-      map.fitBounds(bounds, {
-        // Asymmetric on the planner so the floating panel does not cover the track.
-        padding: fitPaddingRef.current,
-        // Cap the zoom so a short in-town route does not slam to building level.
-        maxZoom: FIT_MAX_ZOOM,
-        // Reduced motion means arrive, do not travel (docs/design/03 s.6).
-        duration: prefersReducedMotion() ? CAMERA.reduced.duration : CAMERA.easeFocus.duration,
-        essential: CAMERA.easeFocus.essential,
-      });
-    }
-
     const start = performance.now();
     const frame = (now: number) => {
       const t = Math.min((now - start) / REVEAL_MS, 1);
       const eased = easeOutCubic(t);
-      map.setPaintProperty(
-        CASING_LAYER,
-        'line-gradient',
-        casingRevealGradient(Math.min(eased + CASING_LEAD, 1)),
-      );
-      map.setPaintProperty(LINE_LAYER, 'line-gradient', revealGradient(stops, eased));
+      const lineExpr = revealGradient(stops, eased);
+      map.setPaintProperty(CASING_LAYER, 'line-gradient', halo(Math.min(eased + CASING_LEAD, 1)));
+      if (map.getLayer(GLOW_LAYER)) {
+        map.setPaintProperty(GLOW_LAYER, 'line-gradient', glow(eased));
+      }
+      map.setPaintProperty(LINE_LAYER, 'line-gradient', lineExpr);
       if (t < 1) {
         revealFrame.current = requestAnimationFrame(frame);
       }
@@ -493,6 +656,11 @@ export function CityMap({
       .addTo(map);
   });
 
+  const whenReady = useCallback(
+    (_map: maplibregl.Map, run: () => void) => styleGate.run(run),
+    [styleGate],
+  );
+
   // Create the map once. MapLibre touches WebGL/DOM, so this only runs client-side.
   useEffect(() => {
     const container = containerRef.current;
@@ -516,6 +684,17 @@ export function CityMap({
         center: [initialCenter[0], initialCenter[1]],
         zoom: initialZoom,
         maxZoom: MAX_ZOOM,
+        locale: {
+          'Map.Title': 'Карта Большого Сочи',
+          'AttributionControl.ToggleAttribution': 'Источники карты',
+          'NavigationControl.ZoomIn': 'Приблизить',
+          'NavigationControl.ZoomOut': 'Отдалить',
+          'NavigationControl.ResetBearing': 'Повернуть на север',
+          'GeolocateControl.FindMyLocation': 'Моё местоположение',
+          'GeolocateControl.LocationNotAvailable': 'Местоположение недоступно',
+          'ScaleControl.Meters': 'м',
+          'ScaleControl.Kilometers': 'км',
+        },
       });
     } catch (err) {
       console.error('[CityMap] WebGL unavailable, map disabled:', err);
@@ -540,7 +719,9 @@ export function CityMap({
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+    scaleBar.current = new maplibregl.ScaleControl({ unit: 'metric' });
+    map.addControl(scaleBar.current, 'bottom-left');
+    fitCredits(map);
 
     // GeolocateControl tracks the user's position. Permission denial is handled
     // by MapLibre internally (the button enters an error state and stops
@@ -554,6 +735,15 @@ export function CityMap({
       // Permission denied or position unavailable - map stays usable.
     });
     map.addControl(geolocate, 'top-right');
+    let regionActive = false;
+    if (onRegionChange)
+      map.addControl(
+        regionControl((active) => {
+          regionActive = active;
+          return onRegionChange(active);
+        }),
+        'top-right',
+      );
 
     map.on('click', (e) => {
       // A click that landed on a POI is handled by the layer listeners below;
@@ -689,8 +879,36 @@ export function CityMap({
       map.getCanvas().style.cursor = '';
     });
 
+    // Rotation swaps the sheet for a side panel. Refit once MapLibre has
+    // resized, without replaying the line reveal or reacting to the keyboard.
+    let width = container.clientWidth;
+    let height = container.clientHeight;
+    let resizeFrame = 0;
+    map.on('resize', (event) => {
+      const plateResized = overviewRef.current && height !== container.clientHeight;
+      if (width === container.clientWidth && !plateResized) return;
+      width = container.clientWidth;
+      height = container.clientHeight;
+      cancelAnimationFrame(resizeFrame);
+      if ('plateFit' in event) return;
+      resizeFrame = requestAnimationFrame(() => {
+        if (regionActive || flying.current) return;
+        const current = routeRef.current;
+        if (current) frameTracks(map, [current], fitPaddingRef.current, false);
+        else if (overviewRef.current)
+          frameTracks(map, overviewRef.current, overviewPadding(map), false);
+        else if (focusPointRef.current)
+          framePlace(map, focusPointRef.current, fitPaddingRef.current, { duration: 0 });
+      });
+    });
+    map.on('style.load', styleGate.open);
+    // A phone drops the WebGL context of a page it puts in the background. The
+    // map then has no style until it restores the context, and brings its own back.
+    map.on('webglcontextlost', styleGate.close);
     mapRef.current = map;
     return () => {
+      styleGate.reset();
+      cancelAnimationFrame(resizeFrame);
       cancelAnimationFrame(revealFrame.current);
       cancelAnimationFrame(hoverRaf);
       poiPopup.current?.remove();
@@ -701,6 +919,19 @@ export function CityMap({
     // Intentionally mount-once; the basemap is swapped by the effect below.
   }, []);
 
+  // After the effect that creates the map, so the first run already sees it.
+  const restoreRelief = useRelief({
+    mapRef,
+    whenReady,
+    isReady: styleGate.isOpen,
+    scaleBar,
+    basemap,
+    relief,
+    padding: fitPadding,
+    onCutChange,
+    onSunState,
+  });
+
   // Basemap switch. setStyle discards every custom source and layer, so the
   // route has to be re-applied once the new style is live.
   useEffect(() => {
@@ -709,6 +940,9 @@ export function CityMap({
       return;
     }
     basemapRef.current = basemap;
+    styleGate.close();
+    // The style cannot be diffed while terrain still holds one of its sources.
+    map.setTerrain(null);
     map.setStyle(buildBasemapStyle(tilesUrl, basemap));
     map.once('styledata', () => {
       // setStyle wipes every custom source and layer, so BOTH overlays have to
@@ -725,11 +959,25 @@ export function CityMap({
         setDevelopmentHighlight(map, developmentHighlightRef.current);
       }
       applyRoute.current(map, false);
+      if (hiddenRef.current) setBaseVisibility(map, hiddenRef.current);
       if (overviewRef.current) {
-        setOverviewRoutes(map, overviewRef.current);
+        setOverviewRoutes(
+          map,
+          overviewRef.current,
+          isDarkBasemap(basemapRef.current) ? 'dark' : 'light',
+        );
       }
+      restoreRelief(map, basemapRef.current);
+      styleGate.open();
     });
-  }, [basemap, tilesUrl]);
+  }, [basemap, tilesUrl, restoreRelief]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && hiddenLayers) {
+      return styleGate.run(() => setBaseVisibility(map, hiddenLayers));
+    }
+  }, [hiddenLayers]);
 
   // Standard and anchor tiers live in GPU layers; only "gem" POIs get HTML
   // markers (pulse halo), which keeps the DOM-marker count within budget.
@@ -749,6 +997,15 @@ export function CityMap({
       const [lng, lat] = poi.location.coordinates;
       return new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
     });
+    let hidden: boolean | undefined;
+    const showGems = () => {
+      const next = map.getZoom() < 9;
+      if (next === hidden) return;
+      hidden = next;
+      for (const el of elements.values()) el.hidden = next;
+    };
+    showGems();
+    map.on('zoom', showGems);
 
     const run = () => {
       // Pass only the filtered subset so the GeoJSON sources hold exactly the
@@ -761,10 +1018,11 @@ export function CityMap({
     // change before 'load' fires leaves the stale closure queued: it would then
     // run ensurePoiLayers with superseded data and call setPoiHighlight after
     // the newer effect already cleared the marker map.
-    const cancelPendingLoad = runWhenReady(map, styleReady, run);
+    const cancelPendingLoad = styleGate.run(run);
 
     return () => {
       cancelPendingLoad();
+      map.off('zoom', showGems);
       for (const marker of markers) {
         marker.remove();
       }
@@ -782,10 +1040,7 @@ export function CityMap({
     // A popup pinned to a development that the new filter excludes would hover
     // over empty map, its pin gone. Retract it before redrawing the layer.
     const openId = openDevelopmentId.current;
-    if (
-      openId !== null &&
-      (!showDevelopments || !developments.some((d) => d.id === openId))
-    ) {
+    if (openId !== null && (!showDevelopments || !developments.some((d) => d.id === openId))) {
       poiPopup.current?.remove();
       poiPopup.current = null;
       openDevelopmentId.current = null;
@@ -799,7 +1054,7 @@ export function CityMap({
     // Cancelled on cleanup for the same reason as the POI effect: a queued
     // callback capturing a superseded `developments` array would otherwise
     // apply stale data after a newer effect has already run.
-    const cancelPendingLoad = runWhenReady(map, styleReady, run);
+    const cancelPendingLoad = styleGate.run(run);
     return cancelPendingLoad;
   }, [developments, showDevelopments]);
 
@@ -825,23 +1080,66 @@ export function CityMap({
     }
   }, [highlightPoiId, pois]);
 
-  // Start/end waypoint markers for the route builder.
+  // A single named place has no route bounds. Centre it in the visible area
+  // between the panel and map controls without moving the camera on map taps.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) {
+    if (!map || !focusPoint) return;
+    // The padding is read, not watched: opening a panel changes it, not the place.
+    framePlace(map, focusPoint, fitPaddingRef.current, {
+      zoom: Math.max(14, map.getZoom()),
+      duration: map.loaded() && !prefersReducedMotion() ? CAMERA.easeFocus.duration : 0,
+    });
+  }, [focusPoint]);
+
+  // Keep the preview cursor and its waypoint badges on the same lifecycle.
+  const preview = overviewRoutes?.length === 1 ? overviewRoutes[0]?.geometry : undefined;
+  useEffect(() => {
+    const map = mapRef.current;
+    // Over terrain each HTML marker reads the depth buffer back on every camera
+    // step, which stalls the GPU. The flight draws the same stops itself.
+    if (!map || overviewFlight) {
       return;
     }
     const markers = waypoints.map((w, i) => {
       const el = document.createElement('div');
       el.className = `waypoint waypoint--${i === 0 ? 'start' : 'end'}`;
+      el.textContent = String.fromCharCode(65 + i);
       return new maplibregl.Marker({ element: el }).setLngLat([w.lng, w.lat]).addTo(map);
     });
+    const stopPlayback =
+      preview && overviewCursor
+        ? trackPlayback(map, preview, overviewCursor, markers, overviewTelemetry)
+        : undefined;
     return () => {
+      stopPlayback?.();
       for (const marker of markers) {
         marker.remove();
       }
     };
-  }, [waypoints]);
+  }, [waypoints, preview, overviewCursor, overviewTelemetry, overviewFlight]);
+
+  const flying = useRef(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !overviewFlight || !preview || !overviewCursor) return;
+    let land: (() => void) | undefined;
+    flying.current = true;
+    const immediate = !styleGate.isOpen();
+    const cancel = styleGate.run(() => {
+      land = startRouteFlight(map, {
+        track: preview,
+        telemetry: overviewTelemetry,
+        cursor: overviewCursor,
+        stops: waypoints,
+        immediate,
+      });
+    });
+    return () => {
+      cancel();
+      land?.();
+    };
+  }, [overviewFlight, preview, overviewCursor, overviewTelemetry, waypoints, styleGate]);
 
   // Route rendering + reveal ("transparent gradient tail" - MapLibre has no
   // line-trim-offset; see docs/design/02 section 3).
@@ -851,11 +1149,12 @@ export function CityMap({
       return;
     }
     const run = () => applyRoute.current(map, true);
-    runWhenReady(map, styleReady, run);
+    const cancel = styleGate.run(run);
     return () => {
+      cancel();
       cancelAnimationFrame(revealFrame.current);
     };
-  }, [route]);
+  }, [route, aerial]);
 
   // Overview routes: the whole candidate set drawn at once.
   //
@@ -871,40 +1170,36 @@ export function CityMap({
     }
     // Once the source exists, setData needs nothing from the style - so only
     // the very first application has to wait.
-    if (hasOverviewLayers(map)) {
-      setOverviewRoutes(map, overviewRoutes);
+    const theme = isDarkBasemap(basemapRef.current) ? 'dark' : 'light';
+    if (styleGate.isOpen() && hasOverviewLayers(map)) {
+      setOverviewRoutes(map, overviewRoutes, theme);
       return;
     }
-    runWhenReady(map, styleReady, () => setOverviewRoutes(map, overviewRef.current ?? []));
+    styleGate.run(() =>
+      setOverviewRoutes(
+        map,
+        overviewRef.current ?? [],
+        isDarkBasemap(basemapRef.current) ? 'dark' : 'light',
+      ),
+    );
   }, [overviewRoutes]);
 
-  // Camera fit for the overview set, driven by an explicit key so that merely
-  // changing which route is active (hover, selection) never moves the map.
+  // Camera fit for the chosen set. Hover never changes the fit key.
   useEffect(() => {
     const map = mapRef.current;
     const routes = overviewRef.current;
     if (!map || overviewFitKey === undefined || !routes || routes.length === 0) {
       return;
     }
-    const coords = routes.flatMap((r) => r.geometry.coordinates);
-    const first = coords[0];
-    if (!first) {
-      return;
-    }
-    const bounds = coords.reduce(
-      (b, c) => b.extend(c as [number, number]),
-      new maplibregl.LngLatBounds(first as [number, number], first as [number, number]),
-    );
-    // Called directly: fitBounds is pure camera work and needs no source, layer
-    // or settled style. Gating it on style-ready was what froze the camera when
-    // the external DEM source never finished loading.
-    map.fitBounds(bounds, {
-      padding: { top: 60, right: 60, bottom: 60, left: 60 },
-      maxZoom: FIT_MAX_ZOOM,
-      duration: prefersReducedMotion() ? CAMERA.reduced.duration : CAMERA.easeFocus.duration,
-      essential: CAMERA.easeFocus.essential,
-    });
-  }, [overviewFitKey]);
+    if (overviewFlight) return;
+    const landing = flying.current;
+    flying.current = false;
+    // The profile appearing/disappearing changes the canvas height. Flush the
+    // new size before fitting, rather than centring on the old canvas.
+    if (map.getCanvas().clientHeight !== map.getContainer().clientHeight)
+      map.resize({ plateFit: true });
+    frameTracks(map, routes, overviewPadding(map), true, landing);
+  }, [overviewFitKey, overviewFlight]);
 
   // Isochrone overlay: fade-in plus a two-cycle edge pulse (motion scenario B).
   useEffect(() => {
@@ -921,7 +1216,7 @@ export function CityMap({
       }
       cancelPulse = showIsochrone(map, isochrone, prefersReducedMotion());
     };
-    runWhenReady(map, styleReady, run);
+    styleGate.run(run);
     return () => {
       cancelPulse?.();
     };
@@ -937,19 +1232,31 @@ export function CityMap({
     if (!route || scrubProgress === null) {
       scrubMarker.current?.remove();
       scrubMarker.current = null;
+      scrubBadge.current = null;
       return;
     }
     const point = pointAtProgress(route.geometry, scrubProgress, routeMetrics.current ?? undefined);
     if (!point) {
       return;
     }
-    if (!scrubMarker.current) {
-      const el = document.createElement('div');
-      el.className = 'scrub-marker';
-      scrubMarker.current = new maplibregl.Marker({ element: el }).setLngLat(point).addTo(map);
-      return;
+    if (!scrubMarker.current || !scrubBadge.current) {
+      const badge = createTelemetryBadge('scrub-marker');
+      scrubBadge.current = badge;
+      scrubMarker.current = new maplibregl.Marker({
+        element: badge.root,
+        subpixelPositioning: true,
+      })
+        .setLngLat(point)
+        .addTo(map);
+    } else {
+      scrubMarker.current.setLngLat(point);
     }
-    scrubMarker.current.setLngLat(point);
+    const sample = telemetryAtProgress(route.profile, scrubProgress);
+    if (sample) {
+      scrubBadge.current.update(sample);
+    } else {
+      scrubBadge.current.update({ distanceM: scrubProgress * route.distanceM });
+    }
   }, [route, scrubProgress]);
 
   if (unavailable) {
@@ -957,9 +1264,9 @@ export function CityMap({
       <div className="map-unavailable" role="status" data-testid="city-map-unavailable">
         <p className="map-unavailable__title">Карта недоступна</p>
         <p className="map-unavailable__text">
-          Браузер не смог запустить WebGL - без него векторная карта не работает.
-          Включите аппаратное ускорение в настройках браузера или откройте сайт на
-          другом устройстве. Остальные функции планировщика доступны.
+          Браузер не смог запустить WebGL - без него векторная карта не работает. Включите
+          аппаратное ускорение в настройках браузера или откройте сайт на другом устройстве.
+          Остальные функции планировщика доступны.
         </p>
       </div>
     );

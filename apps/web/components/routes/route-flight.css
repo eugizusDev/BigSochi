@@ -1,0 +1,133 @@
+/* The eagle over the selected route (packages/ui/src/flight). */
+.eagle,
+.eagle-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+  will-change: transform;
+}
+.eagle {
+  --span: clamp(132px, 25cqw, 224px);
+}
+.eagle__bird {
+  width: var(--span);
+  aspect-ratio: 2;
+  margin: calc(var(--span) / -4) 0 0 calc(var(--span) / -2);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 3px 5px #09222c59);
+}
+.eagle-shadow {
+  z-index: 2;
+}
+.eagle-shadow::before {
+  content: '';
+  display: block;
+  width: 92px;
+  height: 26px;
+  margin: -13px 0 0 -46px;
+  background: radial-gradient(closest-side, #09222c8c, transparent);
+}
+.eagle-return {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  z-index: 5;
+  min-height: 44px;
+  padding: 0 20px;
+  transform: translateX(-50%);
+  border: 0;
+  border-radius: 22px;
+  color: var(--sea);
+  background: var(--sun);
+  font: 520 14px/1 var(--font-text);
+  cursor: pointer;
+}
+.rb-stage .rb-map-wrap {
+  container-type: size;
+}
+.rb-stage .eagle-stop,
+.eagle-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform;
+}
+.eagle-mark {
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--sun);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--sea), inset 0 0 0 2px var(--sea);
+}
+.rb-takeover {
+  position: absolute;
+  left: 14px;
+  /* Clear of the map credits, which may span the whole width. */
+  bottom: 44px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  color: var(--snow);
+  background: var(--sea);
+  font: 520 14px/1 var(--font-text);
+  text-decoration: none;
+}
+.rb-view {
+  flex-shrink: 0;
+  display: inline-flex;
+  margin-left: auto;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px #fffaf036;
+}
+.rb-view button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  color: var(--mist);
+  background: none;
+  font: 520 13px/1 var(--font-text);
+  cursor: pointer;
+}
+.rb-view button[aria-pressed='true'] {
+  color: var(--sea);
+  background: var(--sun);
+}
+:is(.rb-view button, .rb-takeover, .eagle-return):focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  /* The return button takes this corner, and turns the view back as well. */
+  .rb-stage .maplibregl-ctrl-group:has(> .maplibregl-ctrl-compass) {
+    display: none;
+  }
+  .eagle-return {
+    right: 14px;
+    left: auto;
+    transform: none;
+  }
+  .rb-console-head:has(.rb-view) {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding-top: 6px;
+  }
+  .rb-console-head:has(.rb-view) .rb-selected {
+    flex: 1 0 100%;
+  }
+  .rb-view {
+    margin-left: 0;
+  }
+}

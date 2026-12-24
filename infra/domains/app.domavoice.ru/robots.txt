@@ -1,0 +1,9 @@
+# Client application contour (app.domavoice.ru): authenticated user sessions,
+# personal workspaces, and dynamic state must NEVER enter public search indexes.
+# Discovery crawlers are allowed to read /llms.txt so AI agents get redirected
+# to the authoritative public knowledge hubs (domavoice.ru and sochi.domavoice.ru).
+
+User-agent: *
+Allow: /llms.txt
+Allow: /.well-known/llms.txt
+Disallow: /

@@ -1,0 +1,52 @@
+{
+ "slug": "gk-neskuchnyy-sad",
+ "level": "schematic",
+ "documents": [
+  {
+   "title": "Разрешение на строительство № RU-23-309-8389-2021 с изменениями (гостиничный комплекс по ул. Ленина)",
+   "url": "https://3fb882b9-b5a2-4b63-b99c-8b7755fb94e5.selstorage.ru/media/documents/files/8b69af93b072202dffa7a0cee9421e5a306bdc2a.pdf"
+  },
+  {
+   "title": "Проектная декларация № 23-002400 от 13.05.2025",
+   "url": "https://3fb882b9-b5a2-4b63-b99c-8b7755fb94e5.selstorage.ru/media/documents/files/1e7f65ff1fb304c0091a3625fc503e32ed2df23d.pdf"
+  }
+ ],
+ "footprintSource": {
+  "label": "OpenStreetMap (ODbL)",
+  "url": "https://www.openstreetmap.org/way/1043557498"
+ },
+ "footprintNote": "OSM outlines inside the area mapped as GK Greenmont. No project site plan was found, so completeness and the match of outlines to corpus 1 and 2 are NOT verified; developer renders show four parallel wings and a zigzag wing that do not clearly match. Total outline about 8000 m2 against about 9300 m2 of typical floor derived from permit areas. Outline error 3-5 m.",
+ "buildings": [],
+ "features": [],
+ "facade": {
+  "base": "#cfc3ae",
+  "accent": "#6b5645",
+  "glass": "#56707f",
+  "roof": "flat",
+  "roofColor": "#9a978f",
+  "pattern": "punched-windows",
+  "note": "Developer renders: light beige and brown stone-like cladding, dark tall lower floors, set-back upper floors with terraces",
+  "url": "https://neometria.ru/sochi/complex-greenmont"
+ },
+ "facts": {
+  "buildings": 2,
+  "floorsMin": 10,
+  "floorsMax": 10,
+  "siteAreaHa": 4.38,
+  "architect": "ООО «Югтехинвенст» (2021, название по скану), ИП Логвинов А.В. (2022)"
+ },
+ "conflicts": [
+  "Комплекс переименован: «Нескучный сад» теперь называется Greenmont.",
+  "Разрешение: 2 корпуса по 11 этажей, один из них подземный, то есть 10 надземных; это совпадает с опубликованными 10 этажами.",
+  "Площадь участка по разрешению 4,38 га, опубликовано 4,5 га.",
+  "Контуры на карте OpenStreetMap (4 здания) не удалось сопоставить с двумя корпусами по документам: генплан не найден, модель может быть неполной.",
+  "На двух контурах OpenStreetMap указано 12 этажей, по разрешению их 10 надземных.",
+  "Корректировки разрешения дают разные площади застройки (17 420 и 17 952 кв. м, вероятно с подземной частью)."
+ ],
+ "confidence": "Low to medium for geometry, high for storeys and building count.",
+ "origin": {
+  "lat": 43.465196,
+  "lng": 39.903095,
+  "precisionM": 4
+ }
+}

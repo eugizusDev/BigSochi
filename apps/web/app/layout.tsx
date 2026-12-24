@@ -1,17 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { headers } from 'next/headers';
-import { Unbounded, Inter } from 'next/font/google';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import '../public/brand/v1/identity.css';
 import './globals.css';
-// Page-scoped styles live separately so globals.css stays the design-token and
-// shared-component layer rather than growing a section per route.
 import './pages.css';
-// The mobile layer is imported LAST on purpose: every rule in it is inside a
-// max-width media query, so it can only ever affect phones, and importing it
-// last lets it win cascade ties without a single !important. See the header
-// comment in mobile.css for the full rationale.
 import './mobile.css';
+import './chrome.css';
+import './atlas.css';
+import './instruments.css';
 import { Providers } from './providers';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
@@ -19,22 +16,8 @@ import { ServiceWorkerRegister } from '../components/ServiceWorkerRegister';
 import { SiteJsonLd } from '../components/seo/SiteJsonLd';
 import { SITE_URL } from '../lib/siteUrl';
 
-// Two families, per docs/design/01 section 4. Both carry Cyrillic - the
-// product's place names are Russian, so a Latin-only display face was never an
-// option. Unbounded gives the headline the geometric, slightly severe character
-// the "Modern Alpine Narrative" direction asks for; Inter carries UI and body.
-const display = Unbounded({
-  subsets: ['cyrillic', 'latin'],
-  weight: ['600', '700'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const text = Inter({
-  subsets: ['cyrillic', 'latin'],
-  variable: '--font-text',
-  display: 'swap',
-});
+const siteTitle = 'BigSochi — путеводитель по Большому Сочи';
+const images = [{ url: '/hero/flight-v1/share.jpg', width: 1200, height: 630, alt: 'Беркут над Кавказским хребтом' }];
 
 export const metadata: Metadata = {
   // metadataBase makes every relative canonical / OG url in the app resolve to
@@ -46,13 +29,14 @@ export const metadata: Metadata = {
     // Per-page titles get " - BigSochi" appended automatically; the home page
     // uses the default. This keeps the brand in every SERP title without each
     // page restating it.
-    default: 'BigSochi - туристический хаб Большого Сочи',
-    template: '%s - BigSochi',
+    default: siteTitle,
+    template: '%s | BigSochi',
   },
   description:
     'Интерактивная карта Большого Сочи: маршруты с учётом рельефа, профили высот и проверенные точки притяжения.',
   applicationName: 'BigSochi',
-  manifest: '/manifest.webmanifest',
+  manifest: '/manifest.webmanifest?v=atlas1',
+  icons: { icon: '/brand/v1/icon-192.png', apple: '/brand/v1/icon-192.png' },
   // NO canonical default here: a layout-level canonical is INHERITED by every
   // child that does not override it, so `/routes`, `/places`, `/features` would
   // all claim `/` as their canonical and be consolidated into the home page.
@@ -62,13 +46,15 @@ export const metadata: Metadata = {
     siteName: 'BigSochi',
     locale: 'ru_RU',
     url: SITE_URL,
-    title: 'BigSochi - туристический хаб Большого Сочи',
+    title: siteTitle,
+    images,
     description:
       'Интерактивная карта Большого Сочи: маршруты с учётом рельефа, профили высот и каталог мест от моря до вершин.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BigSochi - туристический хаб Большого Сочи',
+    title: siteTitle,
+    images,
     description:
       'Интерактивная карта Большого Сочи: маршруты с учётом рельефа и каталог мест от моря до вершин.',
   },
@@ -96,7 +82,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0b7285',
+  themeColor: '#09222c',
   // viewportFit=cover extends the page under the iOS notch / home-indicator so
   // env(safe-area-inset-*) becomes non-zero and our layout can honor it. Without
   // this, insets are always 0 and content sits in an ugly white bar. width=device-width
@@ -127,7 +113,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const pathname = (await headers()).get('x-pathname') ?? '';
   const isAdmin = pathname.startsWith('/admin');
   return (
-    <html lang="ru" className={`${display.variable} ${text.variable}`}>
+    <html lang="ru">
+      <head>
+        <link rel="preload" href="/brand/v1/inter-cyr.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/brand/v1/inter.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/brand/v1/unbounded.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       {/* Browser extensions (ad blockers, antivirus) inject attributes such as
           bis_register and __processed_<uuid>__ into <body> before React
           hydrates, which React reports as a mismatch. This suppresses the

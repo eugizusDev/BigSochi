@@ -14,6 +14,10 @@ export type DevelopmentCardProps = {
   // Hover wiring for the card <-> map highlight link.
   readonly onHover?: (id: string | null) => void;
   readonly onSelect?: (slug: string) => void;
+  readonly onOpenTour?: (slug: string) => void;
+  /** Says how well the 3D model is backed by documents. */
+  readonly tourLabel?: string;
+  readonly architectureLabel?: string;
   readonly isActive?: boolean;
 };
 
@@ -24,6 +28,9 @@ export function DevelopmentCard({
   development: d,
   onHover,
   onSelect,
+  onOpenTour,
+  tourLabel = 'Условная 3D-модель',
+  architectureLabel,
   isActive = false,
 }: DevelopmentCardProps) {
   const priceFrom = formatPriceRub(d.priceFromRub);
@@ -105,7 +112,18 @@ export function DevelopmentCard({
 
       <p className="dev-card__address">{d.address}</p>
 
+      {architectureLabel && <p className="dev-card__arch">{architectureLabel}</p>}
+
       <footer className="dev-card__foot">
+        {onOpenTour && (
+          <button
+            type="button"
+            className="dev-card__tour-btn"
+            onClick={() => onOpenTour(d.slug)}
+          >
+            {tourLabel}
+          </button>
+        )}
         {/* 214-ФЗ escrow is the strongest buyer-protection signal on this
             market, so it earns a badge rather than a line in a fact list. */}
         {d.escrow214 && (

@@ -80,9 +80,9 @@ export const STARTER_ROUTES: readonly StarterRoute[] = [
       'Короткий выезд из центра Адлера к Олимпийскому парку: трасса Формулы-1, факел и набережная у моря.',
     mode: 'car',
     points: [
-      { lng: 39.719, lat: 43.591 }, // Riviera Beach - Adler seafront start
-      { lng: 39.976, lat: 43.479 }, // Skypark - midway landmark
-      { lng: 39.956, lat: 43.4058 }, // Olympic Park
+      { lng: 39.92309, lat: 43.42666 }, // Adler centre
+      { lng: 39.94233, lat: 43.41528 }, // Approach from the Mzymta
+      { lng: 39.96034, lat: 43.40359 }, // Road access, outside the pedestrian park
     ],
   },
   {
@@ -92,7 +92,7 @@ export const STARTER_ROUTES: readonly StarterRoute[] = [
       'Горный серпантин по долине реки Мзымта: от побережья до горнолыжного курорта на высоте 560 м.',
     mode: 'car',
     points: [
-      { lng: 39.956, lat: 43.4058 }, // Olympic Park - sea-level start
+      { lng: 39.7232, lat: 43.5804 }, // Sochi sea terminal
       { lng: 40.2065, lat: 43.6797 }, // Krasnaya Polyana - village stop
       { lng: 40.302, lat: 43.6602 }, // Rosa Khutor - final destination
     ],

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BigSochi · Брендбук</title>
+<link rel="stylesheet" href="../../apps/web/public/brand/v1/identity.css">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; font: 16px/1.55 var(--font-text); background: var(--paper); color: var(--ink) }
+section { padding: clamp(40px,6.25vw,120px) var(--gutter); border-bottom: 1px solid var(--rule) }
+header, .row, nav { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px }
+nav { justify-content:flex-start; gap:10px 24px; font-size:14px }
+a { text-underline-offset:5px; color:inherit }
+.dark { background:var(--sea); color:var(--snow); border:0 }
+.dark .brand-tag { color:var(--sun) }
+.brand-word { display:inline-flex; align-items:center; gap:.5em; font-size:22px }
+.brand-word img { width:2.1em }
+.cover { min-height:86svh; display:grid; align-content:space-between; gap:60px; background:linear-gradient(85deg,var(--veil),transparent 130%),url("../../apps/web/public/hero/flight-v1/share.jpg") 65% center/cover }
+.cover h1 { font-size:clamp(54px,9vw,148px) }
+.cover em { display:block }
+.brand-title { margin:24px 0 36px }
+.two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:36px 6vw; align-items:center }
+.plate { padding:42px 12px; text-align:center; border:1px solid var(--rule) }
+.plate .brand-word { font-size:clamp(20px,3vw,52px) }
+.plate:not(.dark) img { filter:brightness(.18) }
+.brand-tag { color:var(--pine) }
+h3, h4 { font-weight:520; letter-spacing:-.04em; font-size:clamp(24px,2.4vw,36px); line-height:1.12; margin:0 0 16px }
+p { max-width:60ch; margin:12px 0; text-wrap:pretty }
+small { font:500 13px/1.5 var(--font-text); color:var(--stone) }
+.dark small, .dark p { color:var(--mist) }
+.palette { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--rule); border:1px solid var(--rule) }
+.palette div { display:grid; align-content:end; min-height:clamp(130px,13vw,230px); padding:20px; font-size:clamp(16px,1.8vw,32px); letter-spacing:-.035em }
+.palette span { font-size:13px; letter-spacing:0; font-variant-numeric:tabular-nums }
+.types>* { padding:16px 0; border-top:1px solid var(--rule); display:grid; grid-template-columns: 2fr 1fr; gap:16px; align-items:center; margin:0 }
+.types .brand-title { font-size:clamp(32px,4.2vw,72px); text-wrap:wrap }
+.types small { letter-spacing:0 }
+.samples { display:flex; flex-wrap:wrap; gap:12px; padding:24px 0 }
+.stage { position:relative; background:var(--sea); margin:0; overflow:hidden; color:var(--snow) }
+.stage img { display:block; width:100%; aspect-ratio:1.7; object-fit:cover; transition:transform var(--enter) }
+.stage:hover img { transform:scale(1.04) }
+.stage figcaption { position:absolute; inset:auto 0 0; padding:40% 6% 6%; background:linear-gradient(transparent,var(--veil)); font-size:clamp(19px,2vw,34px); letter-spacing:-.04em }
+.dark .brand-action:focus-visible { outline-color:var(--snow) }
+.motion { display:block; width:100%; margin-bottom:12px; color:var(--sun); background:var(--sea) url("../../apps/web/public/brand/v1/journal-relief.webp") center / 100% 100% no-repeat }
+.motion path { stroke-dasharray:1; stroke-dashoffset:0 }
+.trail { margin:0; font-variant-numeric:tabular-nums }
+.trail-cover { padding:22px; background:linear-gradient(0deg,#09222cea,transparent 70%),url("../../apps/web/public/brand/v1/photo/waterfall.webp") center 35%/cover }
+.trail-cover .row { align-items:flex-start }
+.trail-cover svg { width:32%; color:var(--sun); filter:drop-shadow(0 1px 3px var(--sea)) }
+.trail-cover h3 { margin:36px 0 0 }
+.trail-console { padding:16px 22px 10px }
+.trail-console output { font-size:14px; color:var(--sun) }
+.trail-console .row { gap:4px 12px }
+.trail-console #peak { display:flex; align-items:center; gap:6px; min-height:44px; padding:0; border:0; background:none; color:var(--sun); cursor:pointer; font-size:14px }
+.trail-console #peak:hover { color:var(--snow) }
+.trail-seek { position:relative; margin:8px 0 }
+.trail-seek svg { display:block; width:100%; height:64px; color:var(--sun) }
+.trail-seek input { position:absolute; inset:0 -8px; width:calc(100% + 16px); height:100%; opacity:0; margin:0; cursor:ew-resize }
+.trail-seek:focus-within { outline:2px solid var(--snow); outline-offset:3px }
+#trail .list small { display:block; margin-top:12px }
+@media(prefers-reduced-motion:no-preference) {
+  .motion.run path { animation:trace var(--enter) }
+  @keyframes trace { from { stroke-dashoffset:1 } }
+}
+.scale { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; padding:16px 0 }
+.scale span { width:34px; text-align:center; border-top:solid var(--pine); font-size:13px; padding-top:8px }
+.list p { padding:14px 0; border-top:1px solid var(--rule); margin:0 }
+button { font:inherit }
+@media(max-width:740px) {
+  .two { grid-template-columns:1fr }
+  .palette { grid-template-columns:1fr 1fr }
+  .palette div { padding:12px }
+  .types>* { grid-template-columns:1fr }
+  .cover { min-height:680px }
+}
+@page { size: 320mm 200mm; margin:0 }
+@media print {
+  * { print-color-adjust:exact; -webkit-print-color-adjust:exact }
+  section { width:320mm; height:199.5mm; min-height:0; break-after:page; padding:15mm 19mm; border:0 }
+  section:last-child { break-after:auto }
+  .cover { height:199.5mm }
+  .brand-title { font-size:60px }
+  nav, #replay { display:none }
+  .types>* { padding:12px 0 }
+}
+</style>
+</head>
+<body>
+<section class="cover dark" id="start">
+  <header><span class="brand-word"><img src="../../apps/web/public/brand/v1/peaks.svg" alt="">BigSochi</span><span class="brand-tag">Брендбук · 01</span></header>
+  <h1 class="brand-title">От моря <em>до вершин</em></h1>
+  <div><p>Путеводитель и планировщик по Большому Сочи</p>
+  <nav><a href="#logo">Знак</a><a href="#color">Палитра</a><a href="#type">Шрифт</a><a href="#ui">Интерфейс</a><a href="#motion">Движение</a><a href="#trail">Маршруты</a><a href="#story">Редакция</a></nav></div>
+</section>
+<section id="logo">
+  <header class="brand-tag">01 / Знак<span>Большой Сочи</span></header>
+  <h2 class="brand-title">Горы <em>и солнце</em></h2>
+  <div class="two">
+    <div class="plate dark"><span class="brand-word"><img src="../../apps/web/public/brand/v1/peaks.svg" alt="">BigSochi</span></div>
+    <div class="plate"><span class="brand-word"><img src="../../apps/web/public/brand/v1/peaks.svg" alt="">BigSochi</span></div>
+    <div><h3>Одна линия горизонта</h3><p>Две вершины и солнце. Пишем BigSochi слитно. На тёмном фоне используем светлую версию с золотым диском, на бумаге — одноцветную.</p></div>
+    <div><h3>Пропорции</h3><p>Сетка 48 × 36. Между знаком и названием — половина кегля. Вокруг — минимум диаметр солнца. От 28 px в паре, от 20 px отдельно.</p><small>Без обводки, вытягивания и дополнительных теней.</small></div>
+  </div>
+</section>
+<section id="color">
+  <header class="brand-tag">02 / Палитра<span>Свет и глубина</span></header>
+  <h2 class="brand-title">Море, солнце <em>и бумага</em></h2>
+  <div class="palette">
+    <div style="background:var(--sea);color:var(--snow)">Море<span>#09222C · сцена</span></div>
+    <div style="background:var(--sun);color:var(--sea)">Солнце<span>#FFDA91 · маршрут</span></div>
+    <div style="background:var(--snow)">Снег<span>#FFFAF0 · свет</span></div>
+    <div style="background:var(--mist)">Туман<span>#CBD6D6 · подпись</span></div>
+    <div style="background:var(--paper)">Бумага<span>#F4F2E9 · чтение</span></div>
+    <div style="background:var(--ink);color:var(--paper)">Чернила<span>#142831 · текст</span></div>
+  </div>
+  <p>Контраст: снег на море — 15,8:1; солнце на море — 12,3:1; чернила на бумаге — 13,6:1.</p>
+  <small>Хвоя #00635D — ссылка и фокус · Залив #185D73 — информация · Глина #A43725 — предупреждение</small>
+</section>
+<section id="type">
+  <header class="brand-tag">03 / Типографика<span>Кириллица</span></header>
+  <h2 class="brand-title">Два голоса <em>заголовка</em></h2>
+  <div class="types">
+    <div><span class="brand-word">BigSochi</span><small>Unbounded 600 · только название</small></div>
+    <div><span class="brand-title">С земли <em>и с воздуха</em></span><small>Inter 500 + Cormorant Garamond Italic 500 · 40–92 px</small></div>
+    <div><h3>По тропе к Агурским водопадам</h3><small>Inter 500 · 24–42 px</small></div>
+    <div><p>От Дендрария поднимитесь на Большой Ахун. С вершины видны береговая линия Сочи и отроги Кавказа.</p><small>Inter 400 · 16–22 px / 1,55 · до 68 знаков в строке</small></div>
+    <div><span class="brand-tag">Профиль высот</span><small>Inter 600 · 11–14 px · трекинг 0,15 em</small></div>
+    <div><span style="font-variant-numeric:tabular-nums">44,0 км &nbsp; / &nbsp; 48 с &nbsp; / &nbsp; 1 033 м</span><small>Табличные цифры · единицы без точки</small></div>
+  </div>
+</section>
+<section id="ui">
+  <header class="brand-tag">04 / Интерфейс<span>Сетка и состояния</span></header>
+  <h2 class="brand-title">Действие <em>на виду</em></h2>
+  <div class="two">
+    <div>
+      <h3>Шаг 8 px</h3>
+      <div class="scale"><span style="border-width:4px">4</span><span style="border-width:8px">8</span><span style="border-width:16px">16</span><span style="border-width:24px">24</span><span style="border-width:32px">32</span><span style="border-width:48px">48</span><span style="border-width:64px">64</span><span style="border-width:96px">96</span></div>
+      <p>Поля 6,25% экрана, минимум 18 px. Тонкая линия между рядами. Прямой угол у фото, 8 px у полей, 16 px у панелей, 24 px у выдвижного листа.</p>
+      <div class="samples">
+        <a class="brand-action" href="https://sochi.domavoice.ru/plan">Открыть карту</a>
+        <button class="brand-action brand-action--line" id="toggle" aria-pressed="false">+ Дендрарий</button>
+        <button disabled class="brand-action">Сохранить</button>
+      </div>
+      <small>Активная зона от 44 px. Наведение меняет цвет, клавиша Tab показывает обводку, нажатие затемняет фон. Выбор сохраняет подпись.</small>
+    </div>
+    <figure class="stage"><img src="../../apps/web/public/hero/flight-v1/peaks.webp" alt="Кавказские горы"><figcaption>Сочи с высоты беркута</figcaption></figure>
+  </div>
+</section>
+<section class="dark" id="motion">
+  <header class="brand-tag">05 / Движение<span>Маршрут и отклик</span></header>
+  <h2 class="brand-title">За линией <em>полёта</em></h2>
+  <div class="two">
+    <div>
+      <h3>Путь задаёт человек</h3>
+      <p>Одна позиция прокрутки управляет движением камеры, линии и профиля высот. Обратная прокрутка возвращает в предыдущую точку.</p>
+      <p>В журнале фотография уступает место рельефу за 300 мс. За следующие мгновения проявляется путь. При сокращённом движении читатель сразу видит весь маршрут.</p>
+      <small>Смена состояния 150 мс · отклик 300 мс · появление 600 мс · титр 1,2 с · взлёт 2,4 с</small>
+    </div>
+    <div>
+      <svg class="motion" viewBox="1080 710 1330 885" role="img" fill="none" stroke="currentColor" stroke-width="5" aria-label="Путь от Ривьеры до Красной Поляны на рельефе Большого Сочи">
+        <path pathLength="1" d="M1294.2,1170.7 L1318,1197.4 L1329.9,1207.9 L1402.5,1243.7 L1436,1256.5 L1466.4,1264.6 L1493.6,1267.5 L1514.8,1265.3 L1562,1247.5 L1657,1205.4 L2171.7,966.7"/>
+        <g fill="currentColor" stroke="var(--sea)" stroke-width="4"><circle cx="1294.2" cy="1170.7" r="13"/><circle cx="1339.2" cy="1213" r="8"/><circle cx="1518.4" cy="1264.4" r="8"/><circle cx="2171.7" cy="966.7" r="13"/></g>
+      </svg>
+      <div class="row"><small>Ривьера — Красная Поляна · рельеф SRTM</small><button class="brand-action brand-action--sun" id="replay">Показать путь</button></div>
+    </div>
+  </div>
+</section>
+<section id="trail">
+  <header class="brand-tag">06 / Маршруты<span>Карточка и профиль</span></header>
+  <h2 class="brand-title">По линии <em>тропы</em></h2>
+  <div class="two">
+    <figure class="trail dark">
+      <div class="trail-cover">
+        <div class="row"><span class="brand-tag">01 / Пешком</span>
+          <svg viewBox="0 0 268 152" aria-hidden="true">
+            <polyline id="outline" stroke="currentColor" fill="none" stroke-width="4" stroke-linejoin="round"/>
+            <circle id="bead" r="8" fill="var(--snow)" stroke="var(--sea)" stroke-width="3"/>
+          </svg>
+        </div>
+        <h3>Агурские водопады</h3>
+      </div>
+      <figcaption class="trail-console">
+        <div class="row"><button id="peak" type="button" aria-label="Показать высшую точку: 664 м">
+          <svg width="18" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M1 14 7 4l3 5 4-7 5 12ZM7 14l3-5" stroke-linejoin="round"/>
+          </svg>Макс. 664 м</button><output for="scrub" id="reading"></output></div>
+        <div class="trail-seek">
+          <svg viewBox="0 0 500 72" preserveAspectRatio="none" aria-hidden="true">
+            <polygon id="slope" fill="currentColor" opacity=".18"/>
+            <polyline id="silhouette" stroke="var(--mist)" stroke-width="1.5" fill="none"/>
+            <path id="summit" d="M0 -5 5 0 0 5 -5 0Z" fill="var(--sea)" stroke="currentColor" stroke-width="1.5"/>
+            <path id="needle" stroke="currentColor"/>
+            <circle id="altitude" r="5" fill="currentColor"/>
+          </svg>
+          <input type="range" id="scrub" aria-label="Положение на маршруте" min="0" max="100" value="47">
+        </div>
+      </figcaption>
+    </figure>
+    <div class="list">
+      <h3>Как прочитать подъём</h3>
+      <p>Проведите по профилю высот. Белая точка на фотографии покажет ваше положение на тропе. Нажмите на значок горы, чтобы найти высшую точку пути.</p>
+      <p><b>В карточке.</b> Листайте найденные маршруты стрелками или свайпом по снимку. Новый кадр раскрывается за 600 мс, весь путь можно пройти за 14 секунд.</p>
+      <p><b>На карте.</b> Пройденный отрезок отмечаем золотом. В планировщике кнопка «400 км» показывает побережье и горы в радиусе 200 км от Сочи.</p>
+      <small>Путь: GraphHopper, © <a href="https://www.openstreetmap.org/copyright">участники OpenStreetMap</a>. Фото: <a href="https://commons.wikimedia.org/?curid=25030264">Alexander V. Solomin</a>, кадрирование и тонирование, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</small>
+    </div>
+  </div>
+</section>
+<section id="story">
+  <header class="brand-tag">07 / Редакция<span>Место и история</span></header>
+  <h2 class="brand-title">Сначала <em>место</em></h2>
+  <div class="two">
+    <div class="list">
+      <p><b>Журнал.</b> Слева — вступление, справа — снимок с авторской подписью или рельеф того же маршрута. При смене вида рамка и положение текста сохраняются.</p>
+      <p><b>Каталог.</b> Показываем, где находится объект, на какой он высоте и в какие маршруты входит.</p>
+      <p><b>Карта.</b> Сначала точки, затем расстояние, время и профиль высот. Сообщаем, если расчёт недоступен.</p>
+      <p><b>Полёт.</b> Золотая линия ведёт к следующему маяку. Время в игре всегда отделяем от времени в пути.</p>
+    </div>
+    <div>
+      <h3>«Откройте маршрут на карте»</h3>
+      <p>Обращаемся на «вы». Действие называем глаголом. Пишем «набор высоты», «точка на карте» и «путь по воздуху».</p>
+      <small>Обложка: <a href="https://commons.wikimedia.org/?curid=106600391">Александр Байдуков</a>, <a href="https://commons.wikimedia.org/?curid=142133890">© Giles Laurent, gileslaurent.com</a>. Кадрирование, маски и цветокоррекция, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Горы: <a href="https://commons.wikimedia.org/?curid=96063019">Oleg Afonin</a>, кадрирование, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>.</small>
+      <div class="samples"><a class="brand-action" href="https://sochi.domavoice.ru/">BigSochi</a><a class="brand-action brand-action--line" href="#start">К началу</a></div>
+    </div>
+  </div>
+</section>
+<script>
+const toggle = document.querySelector('#toggle');
+toggle.onclick = () => {
+  const active = toggle.getAttribute('aria-pressed') !== 'true';
+  toggle.setAttribute('aria-pressed',String(active));
+  toggle.textContent = (active ? '✓ ' : '+ ') + 'Дендрарий';
+  toggle.classList.toggle('brand-action--line', !active);
+};
+const line = document.querySelector('.motion');
+document.querySelector('#replay').onclick = () => {
+  line.getAnimations({subtree:true}).forEach(a => a.cancel());
+  line.classList.remove('run');
+  requestAnimationFrame(() => requestAnimationFrame(() => line.classList.add('run')));
+};
+// agursky-waterfalls-loop: north-up x/y and metres at 1% distance intervals.
+const samples = [
+  [10,8,72],[10,12,56],[10,16,31],[9,20,7],[13,23,12],[17,25,20],[22,24,9],[24,22,9],[28,25,30],[32,28,45],
+  [34,32,61],[38,34,63],[39,38,57],[43,41,65],[48,44,79],[50,47,79],[55,49,79],[59,51,85],[64,53,76],[67,56,69],
+  [71,60,82],[73,63,64],[77,65,55],[81,68,40],[85,71,21],[90,74,33],[94,76,43],[98,78,46],[102,82,56],[106,85,22],
+  [109,83,15],[110,78,20],[112,75,33],[112,71,41],[116,67,40],[120,64,37],[123,62,53],[128,62,101],[129,59,154],[134,59,174],
+  [138,60,191],[143,62,221],[148,63,274],[152,62,320],[156,63,374],[157,60,445],[159,56,531],[163,54,603],[168,56,636],[172,59,663],
+  [176,62,664],[181,63,662],[185,64,662],[190,67,630],[193,70,593],[198,72,560],[202,74,511],[206,76,476],[211,78,430],[214,81,373],
+  [217,85,318],[219,88,187],[216,91,224],[219,95,194],[221,99,133],[224,103,96],[220,105,98],[222,107,70],[223,111,44],[221,115,34],
+  [220,119,21],[218,123,14],[215,128,12],[218,130,21],[219,131,45],[221,127,60],[223,126,96],[222,130,98],[226,131,123],[228,134,155],
+  [229,135,152],[232,137,165],[233,141,195],[235,140,221],[237,136,235],[236,132,268],[238,128,299],[241,125,343],[243,123,372],[247,121,420],
+  [247,117,431],[247,113,418],[248,108,369],[247,103,362],[246,98,367],[247,93,351],[249,88,349],[248,84,350],[249,79,361],[253,77,385],[258,77,394]
+];
+const scrub = document.querySelector('#scrub');
+const yAt = height => 66 - height * .089;
+const peakIndex = samples.reduce((best, point, i) => point[2] > samples[best][2] ? i : best, 0);
+document.querySelector('#summit').setAttribute('transform',`translate(${peakIndex * 5} ${yAt(samples[peakIndex][2])})`);
+document.querySelector('#peak').onclick = () => {
+  scrub.valueAsNumber = peakIndex;
+  showPoint();
+};
+const profile = samples.map(([, , height], i) => `${i * 5},${yAt(height)}`).join(' ');
+document.querySelector('#outline').setAttribute('points',samples.map(([x,y])=>`${x},${y}`).join(' '));
+document.querySelector('#silhouette').setAttribute('points',profile);
+document.querySelector('#slope').setAttribute('points',`0,72 ${profile} 500,72`);
+function showPoint() {
+  const i = scrub.valueAsNumber;
+  const [x,y,height] = samples[i];
+  const value = `${(26.711205 * i / 100).toFixed(1).replace('.',',')} / 26,7 км · ${height} м`;
+  document.querySelector('#reading').value = value;
+  scrub.setAttribute('aria-valuetext',value);
+  document.querySelector('#bead').setAttribute('transform',`translate(${x} ${y})`);
+  document.querySelector('#needle').setAttribute('d',`M${i*5},0v72`);
+  document.querySelector('#altitude').setAttribute('transform',`translate(${i*5} ${yAt(height)})`);
+}
+scrub.oninput = showPoint;
+showPoint();
+</script>
+</body>
+</html>

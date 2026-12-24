@@ -1,0 +1,37 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://pro.domavoice.ru/#portal",
+      "name": "DomaVoice Pro",
+      "url": "https://pro.domavoice.ru",
+      "parentOrganization": {
+        "@type": "Organization",
+        "@id": "https://domavoice.ru/#organization",
+        "name": "DomaVoice",
+        "url": "https://domavoice.ru"
+      },
+      "description": "B2B-платформа экосистемы DomaVoice для застройщиков, отельеров, гидов и локального бизнеса: верификация карточек объектов и аналитика спроса.",
+      "areaServed": {
+        "@type": "Country",
+        "name": "Россия"
+      },
+      "knowsAbout": [
+        "Верификация объектов недвижимости по 214-ФЗ и эскроу-счетам",
+        "Управление геоинформационными карточками локального бизнеса",
+        "Туристическая и девелоперская аналитика Большого Сочи"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://pro.domavoice.ru/#website",
+      "url": "https://pro.domavoice.ru",
+      "name": "DomaVoice Pro",
+      "inLanguage": "ru-RU",
+      "publisher": {
+        "@id": "https://pro.domavoice.ru/#portal"
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+ "slug": "ak-fregat-south-rise",
+ "level": "siteplan",
+ "documents": [
+  {
+   "title": "Сайт АК «Фрегат» (планы 13-15 этажей)",
+   "url": "https://ak-fregat-sochi.ru/"
+  }
+ ],
+ "footprintSource": {
+  "label": "OpenStreetMap",
+  "url": "https://www.openstreetmap.org/way/53742305"
+ },
+ "footprintNote": "OSM outline of the tower named \"LAVICON HOTEL FREGAT\" (219А/8); its long axis (sea to Lenina street) matches the floor plans. Outline error 2-4 m; identification of the tower is by name only.",
+ "origin": {
+  "lat": 43.4728258,
+  "lng": 39.8951447,
+  "precisionM": 3
+ },
+ "buildings": [
+  {
+   "id": "1",
+   "kind": "hotel",
+   "floors": 15,
+   "floorsNote": "OSM building:levels=15 (built 1973); catalogues give 15-17",
+   "footprint": [
+    [
+     39.3,
+     1.0
+    ],
+    [
+     34.6,
+     18.6
+    ],
+    [
+     -39.3,
+     -1.0
+    ],
+    [
+     -34.7,
+     -18.5
+    ]
+   ]
+  }
+ ],
+ "facade": {
+  "base": "#e8eaec",
+  "accent": "#1f7f86",
+  "glass": "#3f87a8",
+  "roof": "flat",
+  "roofColor": "#c9ccd0",
+  "pattern": "vertical-fins",
+  "note": "Белые вертикальные членения с бирюзово-синим остеклением на рендерах реконструкции.",
+  "url": "https://ak-fregat-sochi.ru/"
+ },
+ "features": [],
+ "facts": {
+  "buildings": 1,
+  "floorsMin": 15,
+  "floorsMax": 15,
+  "siteAreaHa": null,
+  "architect": null
+ },
+ "conflicts": [
+  "Координата в наших данных (ул. Ленина, 219) находится примерно в 750 м южнее корпуса, который в OpenStreetMap назван «Фрегат» (219А/8). Рядом есть ещё две такие же башни без названия (219/28 — 15 этажей, 219М — 16 этажей); принадлежность проекта South Rise именно этому корпусу документом не подтверждена.",
+  "Этажность: в OpenStreetMap 15, в наших фактах 15–17.",
+  "Проектная декларация не найдена."
+ ],
+ "confidence": "Medium: tower chosen by OSM name."
+}

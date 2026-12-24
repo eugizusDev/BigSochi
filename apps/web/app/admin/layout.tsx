@@ -6,7 +6,7 @@ import './admin.css';
 // lives in the (app) route group so the login page is not dressed in logged-in
 // chrome. noindex: the cabinet must never appear in search results.
 export const metadata: Metadata = {
-  title: 'Кабинет - BigSochi',
+  title: 'Кабинет',
   robots: { index: false, follow: false },
 };
 

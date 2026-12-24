@@ -1,22 +1,18 @@
-/* BigSochi visual system - Phase 1 per docs/design/01 + 03.
-   Semantics: azure = water/movement, emerald = nature, terracotta = warnings
-   ONLY, slate = depth, sand = warm content surfaces. */
-
+/* Component aliases. Brand tokens live in public/brand/v1/identity.css. */
 :root {
-  --color-slate-deep: oklch(21% 0.04 265);
-  --color-slate-raised: oklch(28% 0.04 262);
-  --color-emerald: oklch(60% 0.11 183);
-  --color-emerald-active: oklch(60% 0.13 163);
-  --color-azure: oklch(59% 0.13 240);
-  --color-azure-light: oklch(75% 0.12 230);
-  --color-quartz: oklch(98% 0.005 248);
-  --color-quartz-dim: oklch(96% 0.007 247);
-  --color-sand: oklch(95% 0.015 90);
-  --color-terracotta: oklch(55% 0.21 17);
-
-  --color-text: oklch(25% 0.03 240);
-  --color-muted: oklch(55% 0.02 240);
-  --color-border: oklch(90% 0.01 240);
+  --color-slate-deep: var(--sea);
+  --color-slate-raised: var(--ink);
+  --color-emerald: var(--pine);
+  --color-emerald-active: var(--pine);
+  --color-azure: var(--bay);
+  --color-azure-light: var(--mist);
+  --color-quartz: var(--paper);
+  --color-quartz-dim: var(--wash);
+  --color-sand: var(--paper);
+  --color-terracotta: var(--clay);
+  --color-text: var(--ink);
+  --color-muted: var(--stone);
+  --color-border: var(--rule);
 
   /* Elevation scale (docs/design/01 section 2.2). Anchored on real regional
      heights. MapLibre cannot parse oklch(), so packages/ui/src/elevation.ts
@@ -33,22 +29,11 @@
   --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
 
   --space-section: clamp(2.5rem, 1.5rem + 4vw, 6rem);
-  --radius-badge: 8px;
-  --radius-panel: 16px;
-  --radius-sheet: 24px;
 
   /* Glass is for floating surfaces ABOVE the map only (docs/design/01 s.3). */
-  --glass-light: rgb(255 255 255 / 0.75);
-  --glass-dark: rgb(15 23 42 / 0.75);
-  --glass-blur: blur(16px) saturate(180%);
-
-  --shadow-float: 0 20px 25px -5px rgb(0 0 0 / 0.05), 0 10px 10px -5px rgb(0 0 0 / 0.02);
-  --shadow-press: 0 4px 10px -4px rgb(0 0 0 / 0.15);
-  --shadow-lift: 0 24px 50px -30px rgb(15 23 42 / 0.45);
-
-  --duration-fast: 150ms;
-  --duration-normal: 300ms;
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --glass-light: color-mix(in srgb, var(--paper) 94%, transparent);
+  --glass-dark: var(--veil);
+  --glass-blur: blur(16px);
 }
 
 * {
@@ -177,7 +162,7 @@ body {
 /* Fullscreen planner: no page padding, no scroll. The stage owns the whole
    viewport under the site header; every functional element (search, panel,
    controls, offline packs, elevation dock) floats over the map. */
-.page--planner {
+.page.page--planner {
   max-width: none;
   padding: 0;
   overflow: hidden;
@@ -212,7 +197,7 @@ body {
   padding-inline: 1.25rem;
 }
 
-/* Burger button - hidden on desktop, revealed under 780 px. It is 44 x 44
+/* Burger button - hidden on wide screens. It is 44 x 44
    because it is a fingertip target; the three bars sit inside. */
 .site-burger {
   display: none;
@@ -312,22 +297,30 @@ body {
   font-weight: 600;
 }
 
-/* Under 780 px: swap the desktop nav for the burger. The site-cta hides
-   because it is duplicated inside the drawer. */
-@media (max-width: 780px) {
+.site-mobile-flight { display: none; }
+
+/* The seven desktop links need one uninterrupted row. */
+@media (max-width: 1180px) {
   .site-header__inner {
-    gap: 0.75rem;
     padding-left: max(1rem, env(safe-area-inset-left));
     padding-right: max(1rem, env(safe-area-inset-right));
   }
-  .site-nav,
+  .site-header .site-nav,
   .site-header .site-cta {
     display: none;
   }
-  .site-burger {
-    display: flex;
+  .site-mobile-flight {
+    display: inline-flex;
+    align-items: center;
     margin-left: auto;
+    min-height: 44px;
+    text-decoration: none;
+    font-weight: 650;
+    color: #105861;
+    font-size: .85rem;
+    white-space: nowrap;
   }
+  .site-burger { display: flex; margin-left: 0; }
 }
 
 .site-logo {
@@ -347,7 +340,7 @@ body {
 }
 
 .site-logo__word {
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--wordmark);
   font-weight: 700;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
@@ -357,7 +350,14 @@ body {
   display: flex;
   gap: 0.25rem;
   margin-right: auto;
-  flex-wrap: wrap;
+}
+
+.site-nav__link,
+.site-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
 }
 
 .site-nav__link {
@@ -379,6 +379,12 @@ body {
   font-weight: 600;
 }
 
+/* Leave room for the flight link and the scrollbar on small laptops. */
+@media (max-width: 1260px) {
+  .site-header__inner { gap: 0.75rem; }
+  .site-nav__link { padding-inline: 0.35rem; }
+}
+
 .site-cta {
   padding: 0.45rem 0.9rem;
   border-radius: var(--radius-badge);
@@ -387,7 +393,6 @@ body {
   font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
-  white-space: nowrap;
   transition: transform var(--duration-fast) var(--ease-out-expo);
 }
 
@@ -609,12 +614,7 @@ body {
   box-shadow: none;
 }
 
-.stage--wide .stage__map {
-  /* Fill the whole viewport under the site header. Header is ~3.5rem on both
-     desktop and mobile. dvh instead of vh so iOS Safari's shrinking URL bar
-     does not leave a permanent gap under the map. */
-  height: calc(100dvh - 3.5rem);
-}
+.stage--wide .stage__map { height: calc(100dvh - var(--header-h)); }
 
 @media (max-width: 780px) {
   .stage--wide {
@@ -623,109 +623,15 @@ body {
   }
 }
 
-/* --------- Liquid glass planner panel v2 ---------------------------------
-
-   Two shapes: a floating desktop card and a mobile bottom-sheet. Both share
-   .glass-panel; the mode-specific rules layer on top.
-
-   The look is built from FOUR stacked layers, because a single translucent
-   background reads as "blurred div", not as glass:
-
-     1. backdrop-filter blur + saturate + brightness  - what is BEHIND the pane
-     2. ::before  SVG feTurbulence grain (overlay)    - the material itself
-     3. ::after   top-edge rim light                  - the lit leading edge
-     4. .glass-panel__specular  moving highlight      - light travelling across
-
-   Layer 4 is the one that sells it. On desktop it tracks the cursor; on mobile
-   it slides as the sheet is dragged. Both write CSS custom properties from
-   motion values, so the highlight moves on the compositor without a React
-   render per frame. */
-
+/* Floating planner and mobile sheet. Surface tokens: instruments.css. */
 .glass-panel {
   position: absolute;
   z-index: 20;
   border-radius: var(--radius-panel);
-  /* Slightly translucent so the map colours bleed through - the point of the
-     glass. Not too translucent: form legibility comes first. brightness lifts
-     the frosted plate off dark terrain so text contrast holds over any basemap. */
-  background: linear-gradient(
-    160deg,
-    rgb(255 255 255 / 0.66) 0%,
-    rgb(255 255 255 / 0.52) 45%,
-    rgb(252 253 255 / 0.58) 100%
-  );
-  backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
-  -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
-  border: 1px solid rgb(255 255 255 / 0.6);
-  /* Three-part shadow: a wide ambient drop, a tight contact shadow, and two
-     inset rims (bright top, dim bottom) that give the pane real thickness. */
-  box-shadow:
-    0 32px 70px -24px rgb(15 30 40 / 0.4),
-    0 4px 14px -6px rgb(15 30 40 / 0.18),
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    inset 0 -1px 0 rgb(15 30 40 / 0.06);
   overflow: hidden;
   isolation: isolate;
-  /* --spec-x / --spec-y are written by motion values in PlannerPanel.tsx.
-     Declared here so the surface has a sane highlight before first pointer
-     move and on touch devices that never fire one. */
-  --spec-x: 50%;
-  --spec-y: 12%;
 }
 
-/* Browser-native Perlin-ish noise via SVG feTurbulence. Fixed background
-   so the grain does not shift with content scroll (that would read as glitch).
-   mix-blend-mode: overlay keeps highlights from being muddied. */
-.glass-panel::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.3;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.6 0 0 0 0 0.65 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 240px 240px;
-}
-
-/* A soft highlight along the top edge - the "glass rim" that makes it read as
-   a lifted object rather than a taped-on rectangle. */
-.glass-panel::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 42%;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0.34),
-    rgb(255 255 255 / 0)
-  );
-  border-radius: inherit;
-}
-
-/* Layer 4: the travelling specular. A wide, very soft radial that is almost
-   invisible on its own - the eye reads it as the pane catching light, not as a
-   gradient. screen blend so it only ever ADDS light; a normal-blend white blob
-   would wash out the text underneath. */
-.glass-panel__specular {
-  position: absolute;
-  inset: -20%;
-  z-index: 0;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(
-    62% 44% at var(--spec-x) var(--spec-y),
-    rgb(255 255 255 / 0.5) 0%,
-    rgb(214 236 255 / 0.22) 38%,
-    rgb(255 255 255 / 0) 72%
-  );
-}
-
-/* Real content sits above every decorative layer. */
 .glass-panel > * {
   position: relative;
   z-index: 1;
@@ -794,12 +700,6 @@ body {
   box-shadow:
     0 -20px 60px -12px rgb(8 20 32 / 0.45),
     inset 0 1px 0 rgb(255 255 255 / 0.9);
-}
-
-/* The specular on the sheet only tracks the vertical drag, so pin it centred
-   horizontally and let --spec-y do the work. */
-.glass-panel--sheet .glass-panel__specular {
-  --spec-x: 50%;
 }
 
 /* Handle: 44px total hit height (WCAG 2.5.5) even though the visible grip is
@@ -1226,9 +1126,9 @@ body {
   white-space: nowrap;
 }
 
-/* A named stop pushes the coordinates to a secondary role. */
+/* Keep the stop name readable in the narrow side panel. */
 .wp-label + .wp-coords {
-  flex: 0 0 auto;
+  display: none;
 }
 
 .wp-reorder-btns {
@@ -2022,9 +1922,44 @@ body {
   filter: brightness(1.08);
 }
 
+.site-nav__flight {
+  color: #075e61;
+  font-weight: 700;
+}
+.eagle-action {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px;
+  margin-bottom: 12px;
+  font: 650 0.84rem/1.35 var(--font-text), sans-serif;
+  text-decoration: none;
+  border: none;
+  border-radius: 10px;
+  background: #105861;
+  color: white;
+  cursor: pointer;
+}
+.eagle-action:hover { background: #073f46; }
+.eagle-action svg { color: #ffce75; }
+.eagle-layers { margin: 12px 0; font-size: 0.85rem; }
+.eagle-layers summary { padding: 9px 0; cursor: pointer; font-weight: 600; }
+.eagle-layers label { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.eagle-layers input { accent-color: #105861; width: 18px; height: 18px; }
+.panel__modes .mode { padding-inline: 3px; min-height: 36px; }
+.panel__modes .mode:last-child .mode__pill { background: #105861; }
 .waypoint {
-  width: 16px;
-  height: 16px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font: 750 13px/1 var(--font-text),sans-serif;
+  color: white;
+  pointer-events: none;
+  z-index: 3;
   border-radius: 50%;
   border: 3px solid white;
   box-shadow: 0 2px 8px rgb(15 23 42 / 0.4);
@@ -2036,6 +1971,39 @@ body {
 
 .waypoint--end {
   background: var(--color-azure);
+}
+
+@media (max-width: 780px) {
+  .stage--wide .mapctl {
+    top: 10px;
+    left: max(10px,env(safe-area-inset-left));
+    right: 50px;
+    flex-direction: row;
+    gap: 6px;
+    align-items: center;
+  }
+  .mapctl__layers { flex: 1; }
+  .mapctl .layerbtn { flex: 1; padding-inline: 5px; font-size: .77rem; }
+  .mapctl__offline .offline--idle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .offline--idle span { display: none; }
+  .mapctl__offline .offline:not(.offline--idle) {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+  }
+  .stage--wide .waypoint { width: 22px; height: 22px; font-size: 11px; border-width: 2px; }
+}
+@media (min-width: 781px) {
+  .offline--idle svg { display: none; }
+}
+@media (min-width: 1041px) and (min-height: 526px) {
+  .eagle-layers .mobile-developments { display: none; }
 }
 
 .scrub-marker {
@@ -2317,9 +2285,10 @@ body {
      The mobile bottom-sheet handles its own width/positioning; the previous
      right:1rem/width:auto rule is no longer applicable. */
 
-  .dock {
-    display: none;
-  }
+}
+
+@media (max-width: 780px), (max-height: 525px) {
+  .dock { display: none; }
 }
 
 /* Motion policy (docs/design/03 section 6). Motion's MotionConfig covers the
@@ -2330,7 +2299,9 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* A non-zero duration activates the implicit `all` on every element.
+       Even one intermediate layout frame misaligns deep links on resize. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

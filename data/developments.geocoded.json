@@ -3,10 +3,10 @@
   "generatedFrom": "data/developments.source.json",
   "attribution": "Data (c) OpenStreetMap contributors, ODbL 1.0",
   "stats": {
-    "exact": 1,
+    "exact": 24,
     "street": 0,
     "failed": 0,
-    "cached": 42
+    "cached": 19
   },
   "developers": [
     {
@@ -256,14 +256,10 @@
       "slug": "zhk-kislorod",
       "query": "Россия, Сочи, Ясногорская улица, 16/2",
       "geo": {
-        "lng": 39.7658505,
-        "lat": 43.5689807,
-        "osmType": "relation",
-        "osmId": 17686071,
-        "displayName": "16/2, Ясногорская улица, Северная Бытха, Бытха, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354054, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.768192,
+        "lat": 43.568306,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Ясногорская улица, 16/2"
+        "matchedQuery": "data/development-plans/zhk-kislorod.json"
       }
     },
     {
@@ -271,14 +267,10 @@
       "slug": "zhk-letniy",
       "query": "Россия, Сочи, улица Искры, 88",
       "geo": {
-        "lng": 39.9101564,
-        "lat": 43.4948671,
-        "osmType": "way",
-        "osmId": 1008849332,
-        "displayName": "88, улица Искры, Адлер, Адлерский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354066, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.911194,
+        "lat": 43.49513,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, улица Искры, 88"
+        "matchedQuery": "data/development-plans/zhk-letniy.json"
       }
     },
     {
@@ -286,14 +278,10 @@
       "slug": "zhk-gornyy-kvartal",
       "query": "Россия, Сочи, Раздольное, Тепличная улица, 108",
       "geo": {
-        "lng": 39.7645528,
-        "lat": 43.6141278,
-        "osmType": "way",
-        "osmId": 1128182411,
-        "displayName": "108, Тепличная улица, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354004, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.765041,
+        "lat": 43.614916,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Раздольное, Тепличная улица, 108"
+        "matchedQuery": "data/development-plans/zhk-gornyy-kvartal.json"
       }
     },
     {
@@ -316,14 +304,10 @@
       "slug": "zhk-lestoriya",
       "query": "Россия, Сочи, улица Искры, 66",
       "geo": {
-        "lng": 39.9017776,
-        "lat": 43.4926595,
-        "osmType": "way",
-        "osmId": 1236294160,
-        "displayName": "66/9 с4, улица Искры, Кудепста, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354066, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.903687,
+        "lat": 43.492088,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, улица Искры, 66"
+        "matchedQuery": "data/development-plans/zhk-lestoriya.json"
       }
     },
     {
@@ -331,14 +315,10 @@
       "slug": "zhk-flora",
       "query": "Россия, Сочи, Кудепста, улица Искры",
       "geo": {
-        "lng": 39.8947281,
-        "lat": 43.4947431,
-        "osmType": "way",
-        "osmId": 52019435,
-        "displayName": "улица Искры, Кудепста, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354066, Россия",
-        "hasHouseNumber": false,
-        "precision": "street",
-        "matchedQuery": "Россия, Сочи, Кудепста, улица Искры"
+        "lng": 39.901789,
+        "lat": 43.49205,
+        "precision": "exact",
+        "matchedQuery": "data/development-plans/zhk-flora.json"
       }
     },
     {
@@ -346,14 +326,10 @@
       "slug": "zhk-svetskiy-les",
       "query": "Россия, Сочи, Краснодонская улица, 46",
       "geo": {
-        "lng": 39.7548364,
-        "lat": 43.6501282,
-        "osmType": "way",
-        "osmId": 55509266,
-        "displayName": "46, Краснодонская улица, КСМ, Центральный внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354539, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.754845,
+        "lat": 43.647631,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Краснодонская улица, 46"
+        "matchedQuery": "data/development-plans/zhk-svetskiy-les.json"
       }
     },
     {
@@ -361,14 +337,10 @@
       "slug": "amaya-residence",
       "query": "Россия, Сочи, Курортный проспект, 108",
       "geo": {
-        "lng": 39.7841289,
-        "lat": 43.5484363,
-        "osmType": "way",
-        "osmId": 50930793,
-        "displayName": "108/9, Курортный проспект, Ротонда, Новая Мацеста, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354024, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.780959,
+        "lat": 43.551166,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Курортный проспект, 108"
+        "matchedQuery": "data/development-plans/amaya-residence.json"
       }
     },
     {
@@ -376,29 +348,21 @@
       "slug": "zhk-olivia",
       "query": "Россия, Сочи, Адлер, улица Ленина, 290",
       "geo": {
-        "lng": 39.899948,
-        "lat": 43.4779345,
-        "osmType": "relation",
-        "osmId": 17705913,
-        "displayName": "290/6, улица Ленина, Курортный Городок, Адлер, Адлерский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354340, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.905067,
+        "lat": 43.476016,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Адлер, улица Ленина, 290"
+        "matchedQuery": "data/development-plans/zhk-olivia.json"
       }
     },
     {
       "kind": "development",
       "slug": "marine-garden-sochi",
-      "query": "Россия, Сочи, Хоста, Шоссейная улица, 9",
+      "query": "Россия, Сочи, Хоста, улица Володарского, 6",
       "geo": {
-        "lng": 39.8571064,
-        "lat": 43.5240731,
-        "osmType": "way",
-        "osmId": 59567703,
-        "displayName": "1/9, Шоссейная улица, Хоста, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354037, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.874668,
+        "lat": 43.517374,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Хоста, Шоссейная улица, 9"
+        "matchedQuery": "data/development-plans/marine-garden-sochi.json"
       }
     },
     {
@@ -406,14 +370,10 @@
       "slug": "zhk-sochi-park",
       "query": "Россия, Сочи, Ясногорская улица, 16/6",
       "geo": {
-        "lng": 39.7640631,
-        "lat": 43.5701883,
-        "osmType": "way",
-        "osmId": 1110234407,
-        "displayName": "16/6, Ясногорская улица, Северная Бытха, Бытха, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354054, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.764138,
+        "lat": 43.570845,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Ясногорская улица, 16/6"
+        "matchedQuery": "data/development-plans/zhk-sochi-park.json"
       }
     },
     {
@@ -421,14 +381,10 @@
       "slug": "grand-cascade",
       "query": "Россия, Сочи, Курортный проспект, 31",
       "geo": {
-        "lng": 39.723769,
-        "lat": 43.5801817,
-        "osmType": "way",
-        "osmId": 51386585,
-        "displayName": "31, Курортный проспект, Гостиница Сочи, Театральная, Центральный внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354009, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.723308,
+        "lat": 43.580314,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Курортный проспект, 31"
+        "matchedQuery": "data/development-plans/grand-cascade.json"
       }
     },
     {
@@ -436,14 +392,10 @@
       "slug": "polyana-pik",
       "query": "Россия, Сочи, Красная Поляна, улица Защитников Кавказа, 77",
       "geo": {
-        "lng": 40.2264116,
-        "lat": 43.6848546,
-        "osmType": "way",
-        "osmId": 273337191,
-        "displayName": "Катерина Альпик, 77/2, улица Защитников Кавказа, Красная Поляна, Адлерский внутригородской район, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354392, Россия",
-        "hasHouseNumber": true,
+        "lng": 40.218158,
+        "lat": 43.683322,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Красная Поляна, улица Защитников Кавказа, 77"
+        "matchedQuery": "data/development-plans/polyana-pik.json"
       }
     },
     {
@@ -451,14 +403,10 @@
       "slug": "ak-moraviya",
       "query": "Россия, Сочи, Курортный проспект, 96",
       "geo": {
-        "lng": 39.7705002,
-        "lat": 43.5560372,
-        "osmType": "way",
-        "osmId": 51790089,
-        "displayName": "96/5 к7, Курортный проспект, Искра, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354054, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.773272,
+        "lat": 43.559117,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Курортный проспект, 96"
+        "matchedQuery": "data/development-plans/ak-moraviya.json"
       }
     },
     {
@@ -466,14 +414,10 @@
       "slug": "grand-royal-residences",
       "query": "Россия, Сочи, Виноградная улица, 14",
       "geo": {
-        "lng": 39.7168129,
-        "lat": 43.6148033,
-        "osmType": "way",
-        "osmId": 52526481,
-        "displayName": "14, Виноградная улица, Новый Сочи, Центральный внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354008, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.716915,
+        "lat": 43.600797,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Виноградная улица, 14"
+        "matchedQuery": "data/development-plans/grand-royal-residences.json"
       }
     },
     {
@@ -481,14 +425,10 @@
       "slug": "ak-luchezarnyy",
       "query": "Россия, Краснодарский край, Сочи, Лучезарная улица, 1",
       "geo": {
-        "lng": 39.60761,
-        "lat": 43.6683436,
-        "osmType": "way",
-        "osmId": 729086704,
-        "displayName": "18/1, Лучезарная улица, Лазаревский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354208, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.609028,
+        "lat": 43.667272,
         "precision": "exact",
-        "matchedQuery": "Россия, Краснодарский край, Сочи, Лучезарная улица, 1"
+        "matchedQuery": "data/development-plans/ak-luchezarnyy.json"
       }
     },
     {
@@ -511,14 +451,10 @@
       "slug": "atrium-avenue",
       "query": "Россия, Сочи, улица Яна Фабрициуса, 33",
       "geo": {
-        "lng": 39.747875,
-        "lat": 43.5766563,
-        "osmType": "way",
-        "osmId": 53084831,
-        "displayName": "АК \"Atrium Avenue\", 33, улица Яна Фабрициуса, СНТ «Цирк», Театральная, Лысая Гора, Хостинский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354002, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.7479209,
+        "lat": 43.5767179,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, улица Яна Фабрициуса, 33"
+        "matchedQuery": "data/development-plans/atrium-avenue.json"
       }
     },
     {
@@ -526,14 +462,10 @@
       "slug": "mantera-residence",
       "query": "Россия, Сириус, Олимпийский проспект, 36",
       "geo": {
-        "lng": 39.9501836,
-        "lat": 43.3993194,
-        "osmType": "node",
-        "osmId": 11215257055,
-        "displayName": "Рикотта, 36, Олимпийский проспект, Сириус, Краснодарский край, Южный федеральный округ, 354354, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.960804,
+        "lat": 43.401055,
         "precision": "exact",
-        "matchedQuery": "Россия, Сириус, Олимпийский проспект, 36"
+        "matchedQuery": "data/development-plans/mantera-residence.json"
       }
     },
     {
@@ -556,14 +488,10 @@
       "slug": "gk-livingston",
       "query": "Россия, Сочи, Крымская улица, 44",
       "geo": {
-        "lng": 39.6937347,
-        "lat": 43.6314732,
-        "osmType": "way",
-        "osmId": 52119644,
-        "displayName": "44, Крымская улица, Грузинская Мамайка, Центральный внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354053, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.6937217,
+        "lat": 43.6310126,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Крымская улица, 44"
+        "matchedQuery": "data/development-plans/gk-livingston.json"
       }
     },
     {
@@ -571,29 +499,25 @@
       "slug": "benefit-sea-breeze",
       "query": "Россия, Сочи, Морской переулок, 8",
       "geo": {
-        "lng": 39.7257396,
-        "lat": 43.5763743,
-        "osmType": "way",
-        "osmId": 51352169,
-        "displayName": "Морской переулок, Гостиница Сочи, Театральная, Центральный внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354009, Россия",
-        "hasHouseNumber": false,
-        "precision": "street",
-        "matchedQuery": "Россия, Сочи, Морской переулок, 8"
+        "lng": 39.7283895,
+        "lat": 43.5779431,
+        "precision": "exact",
+        "matchedQuery": "data/development-plans/benefit-sea-breeze.json"
       }
     },
     {
       "kind": "development",
       "slug": "benefit-sky-breeze",
-      "query": "Россия, Сочи, Эстосадок, улица Медовея, 9",
+      "query": "Россия, Краснодарский край, Сочи, улица Пасека, 3",
       "geo": {
-        "lng": 40.2603962,
-        "lat": 43.6856443,
+        "lng": 40.3212996,
+        "lat": 43.6592287,
         "osmType": "relation",
-        "osmId": 1440681,
-        "displayName": "Эстосадок, Адлерский внутригородской район, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354392, Россия",
-        "hasHouseNumber": false,
-        "precision": "street",
-        "matchedQuery": "Россия, Сочи, Эстосадок"
+        "osmId": 7689068,
+        "displayName": "3, улица Пасека, Горная Олимпийская деревня, Адлерский внутригородской район, городской округ Сочи, Краснодарский край, Южный федеральный округ, Россия",
+        "hasHouseNumber": true,
+        "precision": "exact",
+        "matchedQuery": "Россия, Краснодарский край, Сочи, улица Пасека, 3"
       }
     },
     {
@@ -601,14 +525,10 @@
       "slug": "alean-resort-montvert",
       "query": "Россия, Сочи, Якорная Щель, Главная улица, 54",
       "geo": {
-        "lng": 39.5018069,
-        "lat": 43.7662136,
-        "osmType": "way",
-        "osmId": 70878217,
-        "displayName": "54, Главная улица, Якорная Щель, Лазаревский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354213, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.5048603,
+        "lat": 43.7651243,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Якорная Щель, Главная улица, 54"
+        "matchedQuery": "data/development-plans/alean-resort-montvert.json"
       }
     },
     {
@@ -616,14 +536,10 @@
       "slug": "ak-fregat-south-rise",
       "query": "Россия, Сочи, Адлер, улица Ленина, 219",
       "geo": {
-        "lng": 39.8957335,
-        "lat": 43.4662112,
-        "osmType": "way",
-        "osmId": 321097658,
-        "displayName": "219, улица Ленина, Адлер, Адлерский внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354340, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.8951447,
+        "lat": 43.4728258,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Адлер, улица Ленина, 219"
+        "matchedQuery": "data/development-plans/ak-fregat-south-rise.json"
       }
     },
     {
@@ -631,14 +547,10 @@
       "slug": "ak-matisse",
       "query": "Россия, Сочи, Морской переулок, 5",
       "geo": {
-        "lng": 39.7285565,
-        "lat": 43.5783807,
-        "osmType": "way",
-        "osmId": 45084885,
-        "displayName": "Морской переулок, Титаник, Театральная, Центральный внутригородской район, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354009, Россия",
-        "hasHouseNumber": false,
-        "precision": "street",
-        "matchedQuery": "Россия, Сочи, Морской переулок, 5"
+        "lng": 39.7256354,
+        "lat": 43.5766467,
+        "precision": "exact",
+        "matchedQuery": "data/development-plans/ak-matisse.json"
       }
     },
     {
@@ -646,14 +558,10 @@
       "slug": "le-rond-sochi",
       "query": "Россия, Сочи, Дагомыс, Ленинградская улица, 7",
       "geo": {
-        "lng": 39.6578767,
-        "lat": 43.6534876,
-        "osmType": "way",
-        "osmId": 53056977,
-        "displayName": "7, Ленинградская улица, 72-й километр, Сочи, городской округ Сочи, Краснодарский край, Южный федеральный округ, 354207, Россия",
-        "hasHouseNumber": true,
+        "lng": 39.6583606,
+        "lat": 43.6558376,
         "precision": "exact",
-        "matchedQuery": "Россия, Сочи, Дагомыс, Ленинградская улица, 7"
+        "matchedQuery": "data/development-plans/le-rond-sochi.json"
       }
     }
   ]

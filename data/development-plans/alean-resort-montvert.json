@@ -1,0 +1,491 @@
+{
+ "slug": "alean-resort-montvert",
+ "level": "siteplan",
+ "documents": [
+  {
+   "title": "Официальный сайт: аэрорендер комплекса и схема участка",
+   "url": "https://alean-resort.ru/"
+  },
+  {
+   "title": "Пресса о проекте: 6 гостиничных корпусов, 15,7 га",
+   "url": "https://www.frontdesk.ru/article/astrum-grupp-investiruet-44-mlrd-rub-v-stroitelstvo-otelya-v-mikrorayone-yakornaya-shchel"
+  }
+ ],
+ "footprintSource": {
+  "label": "Аэрорендер застройщика, привязанный к дорогам OpenStreetMap",
+  "url": "https://alean-resort.ru/"
+ },
+ "footprintNote": "Perspective camera fitted to the developer aerial render using the OSM coastal road and the existing 5-storey block (OSM way 70878217, used directly as building 1; fit residual about 10 px road, 7-19 px block ends). Roof outlines back-projected on a flat ground plane at 3.3 m per floor. Relief ignored and it is a render: expected error 15-30 m in position, 10-15 percent in size.",
+ "origin": {
+  "lat": 43.7651243,
+  "lng": 39.5048603,
+  "precisionM": 25
+ },
+ "buildings": [
+  {
+   "id": "1",
+   "kind": "residential",
+   "floors": 5,
+   "floorsNote": "OSM building:levels=5 and outline",
+   "footprint": [
+    [
+     -307.3,
+     142.1
+    ],
+    [
+     -189.7,
+     87.3
+    ],
+    [
+     -183.6,
+     100.4
+    ],
+    [
+     -301.2,
+     155.2
+    ]
+   ]
+  },
+  {
+   "id": "2",
+   "kind": "hotel",
+   "floors": 8,
+   "floorsNote": "counted on the developer aerial render",
+   "footprint": [
+    [
+     -48.0,
+     210.5
+    ],
+    [
+     -217.2,
+     177.0
+    ],
+    [
+     -213.4,
+     157.8
+    ],
+    [
+     -44.2,
+     191.3
+    ]
+   ]
+  },
+  {
+   "id": "3",
+   "kind": "hotel",
+   "floors": 8,
+   "floorsNote": "counted on the developer aerial render",
+   "footprint": [
+    [
+     -24.1,
+     119.6
+    ],
+    [
+     86.6,
+     52.2
+    ],
+    [
+     96.3,
+     68.1
+    ],
+    [
+     -14.4,
+     135.5
+    ]
+   ]
+  },
+  {
+   "id": "4",
+   "kind": "hotel",
+   "floors": 6,
+   "floorsNote": "counted on the developer aerial render",
+   "footprint": [
+    [
+     -210.3,
+     22.2
+    ],
+    [
+     -55.3,
+     12.3
+    ],
+    [
+     -54.3,
+     29.1
+    ],
+    [
+     -209.3,
+     39.0
+    ]
+   ]
+  },
+  {
+   "id": "5",
+   "kind": "hotel",
+   "floors": 4,
+   "floorsNote": "counted on the developer aerial render",
+   "footprint": [
+    [
+     -5.4,
+     -157.6
+    ],
+    [
+     30.1,
+     -106.4
+    ],
+    [
+     41.5,
+     -111.7
+    ],
+    [
+     45.3,
+     -114.5
+    ],
+    [
+     67.6,
+     -84.5
+    ],
+    [
+     68.6,
+     -77.0
+    ],
+    [
+     80.9,
+     -58.6
+    ],
+    [
+     122.5,
+     -92.8
+    ],
+    [
+     83.1,
+     -163.8
+    ],
+    [
+     107.7,
+     -156.1
+    ],
+    [
+     166.8,
+     -86.3
+    ],
+    [
+     165.1,
+     -75.2
+    ],
+    [
+     83.1,
+     -23.8
+    ],
+    [
+     49.2,
+     -55.5
+    ],
+    [
+     49.9,
+     -64.7
+    ],
+    [
+     28.0,
+     -90.4
+    ],
+    [
+     30.4,
+     -99.4
+    ],
+    [
+     16.6,
+     -90.6
+    ],
+    [
+     -26.5,
+     -148.8
+    ]
+   ]
+  },
+  {
+   "id": "6",
+   "kind": "hotel",
+   "floors": 8,
+   "floorsNote": "counted on the developer aerial render",
+   "footprint": [
+    [
+     198.6,
+     -64.0
+    ],
+    [
+     251.1,
+     -22.5
+    ],
+    [
+     238.5,
+     -6.4
+    ],
+    [
+     185.9,
+     -47.9
+    ]
+   ]
+  },
+  {
+   "id": "7",
+   "kind": "villa",
+   "floors": 2,
+   "floorsNote": "counted on the developer aerial render",
+   "footprint": [
+    [
+     144.0,
+     20.5
+    ],
+    [
+     176.8,
+     27.2
+    ],
+    [
+     218.5,
+     20.9
+    ],
+    [
+     223.1,
+     29.5
+    ],
+    [
+     180.0,
+     41.4
+    ],
+    [
+     172.7,
+     32.0
+    ],
+    [
+     152.7,
+     35.5
+    ],
+    [
+     141.4,
+     24.7
+    ]
+   ]
+  },
+  {
+   "id": "8",
+   "kind": "hotel",
+   "floors": 3,
+   "floorsNote": "counted on the developer aerial render",
+   "footprint": [
+    [
+     111.8,
+     23.2
+    ],
+    [
+     94.5,
+     48.4
+    ],
+    [
+     76.0,
+     35.7
+    ],
+    [
+     93.2,
+     10.5
+    ]
+   ]
+  },
+  {
+   "id": "9",
+   "kind": "podium",
+   "floors": 2,
+   "floorsNote": "counted on the developer aerial render",
+   "footprint": [
+    [
+     -27.9,
+     -207.9
+    ],
+    [
+     -8.1,
+     -178.7
+    ],
+    [
+     -10.3,
+     -168.5
+    ],
+    [
+     -41.1,
+     -148.3
+    ],
+    [
+     -71.8,
+     -182.3
+    ]
+   ]
+  }
+ ],
+ "facade": {
+  "base": "#e7e2d8",
+  "accent": "#b8a58e",
+  "glass": "#5f7d8c",
+  "roof": "flat",
+  "roofColor": "#c3c3c1",
+  "pattern": "loggia-grid",
+  "note": "Светлые корпуса с сеткой лоджий, плоские крыши; семейный корпус П-образный с террасами.",
+  "url": "https://alean-resort.ru/"
+ },
+ "features": [
+  {
+   "kind": "pool",
+   "footprint": [
+    [
+     -39.3,
+     143.4
+    ],
+    [
+     -28.6,
+     162.2
+    ],
+    [
+     -57.6,
+     168.0
+    ],
+    [
+     -71.0,
+     153.4
+    ]
+   ]
+  },
+  {
+   "kind": "pool",
+   "footprint": [
+    [
+     -36.6,
+     21.9
+    ],
+    [
+     -37.4,
+     46.0
+    ],
+    [
+     -50.1,
+     45.1
+    ],
+    [
+     -52.7,
+     25.2
+    ]
+   ]
+  },
+  {
+   "kind": "pool",
+   "footprint": [
+    [
+     -28.3,
+     19.3
+    ],
+    [
+     15.2,
+     21.1
+    ],
+    [
+     6.0,
+     43.5
+    ],
+    [
+     -31.2,
+     44.0
+    ]
+   ]
+  },
+  {
+   "kind": "pool",
+   "footprint": [
+    [
+     22.8,
+     -174.0
+    ],
+    [
+     37.1,
+     -138.7
+    ],
+    [
+     25.3,
+     -136.0
+    ],
+    [
+     10.2,
+     -161.1
+    ]
+   ]
+  },
+  {
+   "kind": "pool",
+   "footprint": [
+    [
+     56.9,
+     -163.1
+    ],
+    [
+     67.1,
+     -152.7
+    ],
+    [
+     56.1,
+     -137.1
+    ],
+    [
+     44.5,
+     -143.8
+    ]
+   ]
+  },
+  {
+   "kind": "pool",
+   "footprint": [
+    [
+     84.7,
+     -131.7
+    ],
+    [
+     97.8,
+     -107.0
+    ],
+    [
+     62.9,
+     -118.8
+    ]
+   ]
+  },
+  {
+   "kind": "pool",
+   "footprint": [
+    [
+     217.0,
+     -63.9
+    ],
+    [
+     240.6,
+     -48.8
+    ],
+    [
+     245.4,
+     -37.7
+    ],
+    [
+     216.3,
+     -59.7
+    ]
+   ]
+  }
+ ],
+ "facts": {
+  "buildings": 6,
+  "floorsMin": 2,
+  "floorsMax": 8,
+  "siteAreaHa": 15.7,
+  "architect": null
+ },
+ "conflicts": [
+  "Пресса называет шесть гостиничных корпусов; на рендере кроме них видны малые здания (вилла, зал, ресторанный подиум), они добавлены отдельно.",
+  "Этажность посчитана по рендеру (4–8); в наших фактах 5–8.",
+  "Число корпусов в наших фактах не указано; Яндекс Недвижимость пишет 3 корпуса, пресса 6.",
+  "Площадь участка 15,7 га по проекту; контур в OpenStreetMap охватывает только около 7,3 га."
+ ],
+ "confidence": "Layout from a marketing render; approximate."
+}

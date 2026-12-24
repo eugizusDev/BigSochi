@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { requireAdmin } from '../../../lib/adminSession';
 import { logoutAction } from '../actions';
 import { AdminNav } from './AdminNav';
+import { Brand } from '../../../components/Brand';
 
 // Authenticated shell for every cabinet page except login. requireAdmin is a
 // second gate behind the middleware: a layout is server-rendered per request, so
@@ -11,7 +12,7 @@ export default async function AdminAppLayout({ children }: { children: ReactNode
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <div className="admin-sidebar__brand">BigSochi · Кабинет</div>
+        <a className="admin-sidebar__brand" href="/" aria-label="BigSochi, на главную"><Brand /></a>
         <AdminNav />
         <div className="admin-sidebar__spacer" />
         <form action={logoutAction}>

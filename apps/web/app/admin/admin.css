@@ -3,15 +3,15 @@
    site. Tokens reuse the app palette rather than inventing a new one. */
 
 .admin {
-  --admin-bg: #eef2f4;
-  --admin-surface: #ffffff;
-  --admin-border: #d7dee2;
-  --admin-ink: #1b2a30;
-  --admin-muted: #5a6b75;
-  --admin-accent: #0b7285;
-  --admin-accent-ink: #ffffff;
-  --admin-danger: #b42318;
-  --admin-radius: 10px;
+  --admin-bg: var(--paper);
+  --admin-surface: var(--snow);
+  --admin-border: var(--rule);
+  --admin-ink: var(--ink);
+  --admin-muted: var(--stone);
+  --admin-accent: var(--pine);
+  --admin-accent-ink: var(--snow);
+  --admin-danger: var(--clay);
+  --admin-radius: var(--radius-badge);
   min-height: 100vh;
   background: var(--admin-bg);
   color: var(--admin-ink);
@@ -20,26 +20,35 @@
 
 /* ---- Login ---- */
 .admin-login {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
-  background: var(--admin-bg, #eef2f4);
-  padding: 2rem;
+  background: linear-gradient(var(--veil), var(--sea)), url("/hero/flight-v1/peaks.webp") center / cover;
+  padding: var(--gutter);
 }
 .admin-login__card {
-  width: min(100%, 380px);
-  background: #fff;
-  border: 1px solid #d7dee2;
-  border-radius: 14px;
-  padding: 2rem;
+  width: min(100%, 420px);
+  min-width: 0;
+  background: var(--paper);
+  border-radius: var(--radius-panel);
+  padding: clamp(24px, 3vw, 44px);
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  box-shadow: 0 24px 60px -30px rgba(11, 114, 133, 0.35);
+  box-shadow: var(--shadow-lift);
 }
+.admin-login__card > a {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.admin-login__card .brand-word img { filter: brightness(.18); }
 .admin-login__card h1 {
-  font-family: var(--font-display), sans-serif;
-  font-size: 1.5rem;
+  font: 520 32px/1.1 var(--font-text);
+  letter-spacing: -.05em;
   margin: 0;
 }
 .admin-login__card label {
@@ -47,10 +56,10 @@
   flex-direction: column;
   gap: 0.35rem;
   font-size: 0.85rem;
-  color: #5a6b75;
+  color: var(--stone);
 }
 .admin-login__error {
-  color: #b42318;
+  color: var(--clay);
   font-size: 0.9rem;
   margin: 0;
 }
@@ -62,8 +71,9 @@
   min-height: 100vh;
 }
 .admin-sidebar {
-  background: #12313a;
-  color: #d6e4e8;
+  --focus: var(--sun);
+  background: var(--sea);
+  color: var(--mist);
   padding: 1.5rem 1rem;
   display: flex;
   flex-direction: column;
@@ -73,18 +83,18 @@
   height: 100vh;
 }
 .admin-sidebar__brand {
-  font-family: var(--font-display), sans-serif;
-  font-weight: 700;
-  font-size: 1.15rem;
-  color: #fff;
+  text-decoration: none;
+  color: var(--snow);
   padding: 0 0.5rem 1rem;
-  letter-spacing: -0.01em;
 }
+.admin-sidebar__brand .brand-word { font-size: 18px; }
 .admin-sidebar__link {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.6rem 0.75rem;
   border-radius: 8px;
-  color: #cfe0e5;
+  color: var(--mist);
   text-decoration: none;
   font-size: 0.95rem;
   transition: background 150ms ease, color 150ms ease;
@@ -93,14 +103,15 @@
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
 }
-.admin-sidebar__link--active {
-  background: var(--admin-accent);
-  color: #fff;
+.admin-sidebar__link--active, .admin-sidebar__link--active:hover {
+  background: var(--sun);
+  color: var(--sea);
 }
 .admin-sidebar__spacer {
   flex: 1;
 }
 .admin-logout {
+  min-height: 44px;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #cfe0e5;
@@ -281,7 +292,7 @@
   display: inline-block;
 }
 .admin-btn--primary {
-  background: var(--admin-accent);
+  background: var(--sea);
   color: var(--admin-accent-ink);
 }
 .admin-btn--primary:disabled {
@@ -294,9 +305,25 @@
   color: var(--admin-ink);
 }
 .admin-btn--danger {
-  background: #fff;
+  background: var(--snow);
   border-color: var(--admin-danger);
   color: var(--admin-danger);
+}
+.admin .admin-btn {
+  min-height: 44px;
+  border-radius: var(--capsule);
+  transition: background-color var(--turn), color var(--turn);
+}
+.admin-btn--primary:hover:not(:disabled) { background: var(--pine); }
+.admin .admin-main__head h1 { font-weight: 520; letter-spacing: -.045em; }
+.admin :is(.admin-table, .admin-form, .admin-fieldset, .admin-photos__row) { background: var(--snow); }
+.admin .admin-table th { background: var(--wash); }
+.admin :is(.admin-login__card, .admin-form) :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  font-size: 16px;
+  border-color: var(--edge);
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
 }
 .admin-hint {
   color: var(--admin-muted);

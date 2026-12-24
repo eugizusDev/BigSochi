@@ -1,0 +1,55 @@
+# B2B Partner & Developer Portal (pro.domavoice.ru):
+# Public B2B landing pages and integration docs are indexable for commercial
+# search and generative answers; authenticated workspaces (/cabinet/, /auth/,
+# /billing/, /api/) are strictly excluded.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /cabinet/
+Disallow: /auth/
+Disallow: /billing/
+
+User-agent: Yandex
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /cabinet/
+Disallow: /auth/
+Disallow: /billing/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /cabinet/
+Disallow: /auth/
+Disallow: /billing/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /cabinet/
+Disallow: /auth/
+Disallow: /billing/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /cabinet/
+Disallow: /auth/
+Disallow: /billing/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /cabinet/
+Disallow: /auth/
+Disallow: /billing/
+
+Host: https://pro.domavoice.ru
+Sitemap: https://pro.domavoice.ru/sitemap.xml
